@@ -161,6 +161,7 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
 .form-input { width:100%; padding:.625rem .875rem; border-radius:.75rem; border:1px solid #cbd5e1; background-color:#fff; font-size:.875rem; color:#0f172a; transition:border-color .16s ease, box-shadow .16s ease; }
 .form-input:focus { outline:none; border-color:#0891b2; box-shadow:0 0 0 3px rgba(6,182,212,.16); }
 .form-input:disabled { background-color:#f8fafc; color:#64748b; cursor:not-allowed; }
+.form-input.pl-9 { padding-left: 2.25rem; }
 .data-table { width:100%; border-collapse:collapse; font-size:.85rem; }
 .data-table thead th { background-color:#f0f9ff; color:#0e7490; font-weight:700; text-transform:uppercase; font-size:.72rem; letter-spacing:.04em; padding:.8rem 1rem; text-align:left; border-bottom:1px solid #bae6fd; white-space:nowrap; }
 .data-table tbody td { padding:.8rem 1rem; border-bottom:1px solid #f1f5f9; color:#1e293b; vertical-align:middle; }
@@ -423,7 +424,7 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
 
 <div id="ui-toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-<div id="ui-modal-backdrop" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+<div id="ui-modal-backdrop" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
   <div class="bg-white rounded-2xl border border-cyan-100 shadow-2xl w-full max-w-lg overflow-hidden">
     <div class="px-6 py-4 bg-cyan-50/70 border-b border-cyan-100 flex items-center justify-between gap-3">
       <h3 id="ui-modal-title" class="text-base font-bold text-slate-900">Judul Modal</h3>
@@ -569,31 +570,36 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
     </div>
   </aside>
   <div id="main-wrapper" class="flex-1 flex flex-col min-w-0">
-    <header id="main-header" class="sticky top-0 z-20 bg-white/95 backdrop-blur-xs border-b border-cyan-100 px-4 sm:px-7 py-3.5">
-      <div class="flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <button type="button" onclick="Sidebar.openMobile()" class="lg:hidden p-2 rounded-xl text-cyan-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 cursor-pointer" aria-label="Buka Menu">
+    <header id="main-header" class="sticky top-0 z-20 bg-white border-b border-cyan-100 shadow-sm px-4 sm:px-7 py-3">
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <button type="button" onclick="Sidebar.openMobile()" class="lg:hidden p-2 rounded-xl text-cyan-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 cursor-pointer shrink-0" aria-label="Buka Menu">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
           <div class="min-w-0">
-            <h2 id="header-page-title" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Dashboard</h2>
-            <p id="header-page-subtitle" class="text-xs text-slate-500 truncate">Ringkasan pelaksanaan dan perhitungan honor SAS</p>
+            <h2 id="header-page-title" class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight truncate">Dashboard</h2>
+            <p id="header-page-subtitle" class="text-xs text-slate-500 truncate mt-0.5">Ringkasan pelaksanaan dan perhitungan honor SAS</p>
           </div>
         </div>
-        <div class="flex items-center gap-3 shrink-0">
-          <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-cyan-50 border border-cyan-200 text-xs">
-            <span class="w-2 h-2 rounded-full bg-cyan-600"></span>
-            <span class="text-slate-600">Kegiatan:</span>
-            <select id="header-kegiatan-select" onchange="KegiatanController.selectKegiatan(this.value)" class="bg-transparent font-bold text-cyan-900 focus:outline-none cursor-pointer max-w-60 truncate">
+
+        <div class="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
+          <div class="hidden md:flex items-center gap-2 h-9 px-3 rounded-xl bg-cyan-50/90 border border-cyan-200 text-xs">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+            <span class="text-slate-500 font-medium shrink-0">Kegiatan:</span>
+            <select id="header-kegiatan-select" onchange="KegiatanController.selectKegiatan(this.value)" class="bg-transparent font-bold text-cyan-900 focus:outline-none cursor-pointer max-w-44 lg:max-w-52 truncate">
               <option value="">Memuat kegiatan...</option>
             </select>
           </div>
-          <div class="hidden sm:flex flex-col items-end text-right">
-            <span id="header-user-name" class="text-xs font-bold text-slate-800 leading-tight">Administrator</span>
+
+          <span class="hidden md:block h-7 w-px bg-slate-200" aria-hidden="true"></span>
+
+          <div class="hidden sm:flex flex-col items-end text-right max-w-44">
+            <span id="header-user-name" class="text-xs font-bold text-slate-800 leading-tight truncate w-full">Administrator</span>
             <span id="header-user-role" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 text-cyan-800 border border-cyan-200 mt-0.5">Administrator</span>
           </div>
-          <button type="button" onclick="Auth.logout()" title="Akhiri Sesi &amp; Keluar" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-700 hover:text-white hover:bg-rose-600 bg-rose-50/80 border border-rose-200 transition cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+
+          <button type="button" onclick="Auth.logout()" title="Akhiri Sesi &amp; Keluar" class="inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-bold text-rose-700 hover:text-white hover:bg-rose-600 bg-rose-50 border border-rose-200 transition cursor-pointer shrink-0">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
             <span class="hidden sm:inline">Keluar</span>
           </button>
         </div>
@@ -5606,11 +5612,33 @@ kegiatanSas() {
     const canWrite = Auth.hasPermission('TARIF_WRITE');
     const activeKeg = AppState.getActiveKegiatan();
     const isArchived = AppState.isSelectedKegiatanArchived();
-    const panitiaTarifs = AppState.tarifList.filter(t => t.kategori === 'PANITIA').sort((a,b)=>Number(a.urutan||99)-Number(b.urutan||99));
-    const pekerjaanTarifs = AppState.tarifList.filter(t => t.kategori === 'PEKERJAAN_GURU');
+    const panitiaTarifs = AppState.tarifList
+      .filter(t => String(t.kategori || '').trim().toUpperCase() === 'PANITIA')
+      .sort((a, b) => Number(a.urutan || 99) - Number(b.urutan || 99));
+
+    const kodePekerjaanWajib = ['KOREKSI', 'NASKAH_SOAL', 'PENGAWAS_RUANG'];
+    const defaultPekerjaan = [
+      { id_tarif: 'TRF-KRJ-01', kategori: 'PEKERJAAN_GURU', kode_item: 'KOREKSI', nama_item: 'Koreksi Lembar Jawaban', satuan: 'Rombel', nominal_tarif: Number(activeKeg?.tarif_koreksi_snapshot || 25000), urutan: 1, status: 'Aktif' },
+      { id_tarif: 'TRF-NSK-01', kategori: 'PEKERJAAN_GURU', kode_item: 'NASKAH_SOAL', nama_item: 'Pembuatan Naskah Soal', satuan: 'Paket', nominal_tarif: Number(activeKeg?.tarif_naskah_snapshot || 30000), urutan: 2, status: 'Aktif' },
+      { id_tarif: 'TRF-PGW-01', kategori: 'PEKERJAAN_GURU', kode_item: 'PENGAWAS_RUANG', nama_item: 'Pengawas Ruang Ujian', satuan: 'Kali', nominal_tarif: Number(activeKeg?.tarif_pengawas_snapshot || 20000), urutan: 3, status: 'Aktif' }
+    ];
+
+    defaultPekerjaan.forEach(def => {
+      const exists = AppState.tarifList.some(t => String(t.kode_item || '').trim().toUpperCase() === def.kode_item);
+      if (!exists) AppState.tarifList.push(def);
+    });
+
+    const pekerjaanTarifs = AppState.tarifList
+      .filter(t => {
+        const kat = String(t.kategori || '').trim().toUpperCase();
+        const kode = String(t.kode_item || '').trim().toUpperCase();
+        return kat !== 'PANITIA' || kodePekerjaanWajib.includes(kode);
+      })
+      .sort((a, b) => Number(a.urutan || 99) - Number(b.urutan || 99));
+
     return `
       <form id="form-pengaturan-tarif" onsubmit="TarifController.saveAll(event)" class="space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div class="lg:col-span-7 card-surface overflow-hidden">
             <div class="p-5 border-b border-slate-100 bg-cyan-50/40 flex items-center justify-between gap-3">
               <div><h3 class="text-sm font-extrabold text-slate-900">1. Master Tarif Jabatan Panitia</h3><p class="text-xs text-slate-500 mt-0.5">Digunakan saat menambah panitia.</p></div>
@@ -5636,26 +5664,24 @@ kegiatanSas() {
                 </div>`).join('')}
             </div>
           </div>
-          <div class="lg:col-span-5 card-surface overflow-hidden flex flex-col justify-between">
-            <div>
-              <div class="p-5 border-b border-slate-100 bg-amber-50/40"><h3 class="text-sm font-extrabold text-slate-900">2. Tarif Pekerjaan Guru</h3><p class="text-xs text-slate-500 mt-0.5">Koreksi, Naskah Soal, & Pengawas Ruang.</p></div>
-              <div class="divide-y divide-slate-100">
-                ${pekerjaanTarifs.map(t => `
-                  <div class="p-4 flex items-center justify-between gap-4">
-                    <div><p class="text-sm font-bold text-slate-800">${LogoUtil.escapeAttr(t.nama_item)}</p><p class="text-xs text-slate-400">Satuan: ${LogoUtil.escapeAttr(t.satuan)}</p></div>
-                    <div class="relative w-40"><span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">Rp</span>
-                      <input type="text" id="tarif-input-${t.id_tarif}" data-tarif-id="${t.id_tarif}" class="form-input pl-9 text-right font-bold" value="${RupiahUtil.formatDotsOnly(t.nominal_tarif)}" oninput="RupiahUtil.handleInput(this)" ${!canWrite?'disabled':''} />
-                    </div>
-                  </div>`).join('')}
-              </div>
-              ${activeKeg?`
-              <div class="mx-4 mb-4 p-3.5 rounded-xl bg-cyan-50 border border-cyan-100 text-xs text-cyan-900 space-y-2">
-                <p class="font-bold">Snapshot Tarif Kegiatan Terpilih:</p>
-                <p><strong>${LogoUtil.escapeAttr(activeKeg.nama_kegiatan)}</strong></p>
-                <p>Koreksi: <strong>${RupiahUtil.format(activeKeg.tarif_koreksi_snapshot)}</strong>/rombel • Naskah: <strong>${RupiahUtil.format(activeKeg.tarif_naskah_snapshot)}</strong>/paket • Pengawas: <strong>${RupiahUtil.format(activeKeg.tarif_pengawas_snapshot||0)}</strong>/kali</p>
-                ${(canWrite&&!isArchived)?`<button type="button" onclick="TarifController.syncSnapshotToActiveKegiatan(this)" class="btn-secondary text-xs py-1.5 px-3 bg-white mt-1">Terapkan Tarif ke Kegiatan Ini</button>`:''}
-              </div>`:''}
+          <div class="lg:col-span-5 card-surface overflow-hidden">
+            <div class="p-5 border-b border-slate-100 bg-amber-50/40"><h3 class="text-sm font-extrabold text-slate-900">2. Tarif Pekerjaan Guru</h3><p class="text-xs text-slate-500 mt-0.5">Koreksi, Naskah Soal, &amp; Pengawas Ruang.</p></div>
+            <div class="divide-y divide-slate-100">
+              ${pekerjaanTarifs.map(t => `
+                <div class="p-4 flex items-center justify-between gap-4">
+                  <div><p class="text-sm font-bold text-slate-800">${LogoUtil.escapeAttr(t.nama_item)}</p><p class="text-xs text-slate-400">Satuan: ${LogoUtil.escapeAttr(t.satuan)}</p></div>
+                  <div class="relative w-40"><span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">Rp</span>
+                    <input type="text" id="tarif-input-${t.id_tarif}" data-tarif-id="${t.id_tarif}" class="form-input pl-9 text-right font-bold" value="${RupiahUtil.formatDotsOnly(t.nominal_tarif)}" oninput="RupiahUtil.handleInput(this)" ${!canWrite?'disabled':''} />
+                  </div>
+                </div>`).join('')}
             </div>
+            ${activeKeg?`
+            <div class="mx-4 mt-4 mb-4 p-3.5 rounded-xl bg-cyan-50 border border-cyan-100 text-xs text-cyan-900 space-y-2">
+              <p class="font-bold">Snapshot Tarif Kegiatan Terpilih:</p>
+              <p><strong>${LogoUtil.escapeAttr(activeKeg.nama_kegiatan)}</strong></p>
+              <p>Koreksi: <strong>${RupiahUtil.format(activeKeg.tarif_koreksi_snapshot)}</strong>/rombel • Naskah: <strong>${RupiahUtil.format(activeKeg.tarif_naskah_snapshot)}</strong>/paket • Pengawas: <strong>${RupiahUtil.format(activeKeg.tarif_pengawas_snapshot||0)}</strong>/kali</p>
+              ${(canWrite&&!isArchived)?`<button type="button" onclick="TarifController.syncSnapshotToActiveKegiatan(this)" class="btn-secondary text-xs py-1.5 px-3 bg-white mt-1">Terapkan Tarif ke Kegiatan Ini</button>`:''}
+            </div>`:''}
             ${canWrite?`<div class="p-5 bg-slate-50 border-t border-slate-100 flex justify-end"><button type="submit" id="btn-tarif-simpan-semua" class="btn-primary w-full sm:w-auto">Simpan Semua Tarif</button></div>`:''}
           </div>
         </div>
@@ -5692,7 +5718,7 @@ Terima kasih.`);
       const nasItems = parseRincianSafe(p.rincian_naskah);
 
       const korSummary = korItems.length
-        ? korItems.map(it => `${it.kode_mapel || it.nama_mapel} (Kls ${it.kelas}: ${it.jumlah_rombel}R)`).join(', ')
+        ? korItems.map(it => `${it.kode_mapel || it.nama_mapel} (Kls ${it.tingkat_kelas !== undefined ? it.tingkat_kelas : (it.kelas || '-')}: ${it.jumlah_rombel}R)`).join(', ')
         : '';
 
       const nasSummary = nasItems.length
@@ -5721,8 +5747,8 @@ Terima kasih.`);
       return `
         <tr>
           <td>${idx+1}</td>
-          <td>
-            <p class="font-semibold text-slate-900">${displayNamaGuru}</p>
+          <td class="min-w-64">
+            <p class="font-semibold text-slate-900 whitespace-nowrap">${displayNamaGuru}</p>
             ${korSummary?`<p class="text-[11px] text-cyan-800 mt-0.5">Koreksi: ${LogoUtil.escapeAttr(korSummary)}</p>`:''}
             ${nasSummary?`<p class="text-[11px] text-slate-600">Naskah: ${LogoUtil.escapeAttr(nasSummary)}</p>`:''}
             ${calc.keterangan_tambahan?`<p class="text-[11px] text-amber-700">+ ${LogoUtil.escapeAttr(calc.keterangan_tambahan)}</p>`:''}
@@ -5793,8 +5819,8 @@ Terima kasih.`);
               </tbody>
               <tfoot>
                 <tr class="bg-cyan-50/70 font-extrabold text-cyan-900">
-                  <td colspan="6" class="px-4 py-3 text-right">TOTAL HONOR PEKERJAAN GURU</td>
-                  <td class="px-4 py-3 text-right">${RupiahUtil.format(totalHonorSemua)}</td>
+                  <td colspan="6" class="px-4 py-3 text-right whitespace-nowrap">TOTAL HONOR PEKERJAAN GURU</td>
+                  <td class="px-4 py-3 text-right whitespace-nowrap">${RupiahUtil.format(totalHonorSemua)}</td>
                   ${(canWrite || canSetTambahan) ? '<td></td>' : ''}
                 </tr>
               </tfoot>
@@ -5946,8 +5972,8 @@ pembiayaanLainnya() {
       return `
         <tr>
           <td class="text-center">${idx + 1}</td>
-          <td>
-            <span class="font-semibold text-slate-900">${namaDisplay}</span>
+          <td class="whitespace-nowrap">
+            <span class="font-semibold text-slate-900 whitespace-nowrap">${namaDisplay}</span>
             ${c.keterangan_tambahan ? `<span class="block text-[10px] text-amber-700">+ ${LogoUtil.escapeAttr(c.keterangan_tambahan)}</span>` : ''}
           </td>
           <td class="text-center whitespace-nowrap">${c.jumlah_koreksi} Rbl</td>
@@ -5958,7 +5984,7 @@ pembiayaanLainnya() {
           <td class="text-right whitespace-nowrap">${RupiahUtil.format(c.honor_pengawas)}</td>
           <td class="text-right whitespace-nowrap">${c.honor_tambahan > 0 ? RupiahUtil.format(c.honor_tambahan) : '-'}</td>
           <td class="text-right whitespace-nowrap font-bold text-slate-900">${RupiahUtil.format(c.total_honor_pekerjaan)}</td>
-          <td class="text-xs text-slate-400 ${idx % 2 === 0 ? 'text-left pl-2' : 'text-right pr-2'}">${idx + 1}. ..............</td>
+          <td class="text-xs text-slate-400 whitespace-nowrap ${idx % 2 === 0 ? 'text-left pl-2' : 'text-right pr-2'}">${idx + 1}. ..............</td>
         </tr>`;
     }).join('');
 
@@ -6003,15 +6029,15 @@ pembiayaanLainnya() {
               </tbody>
               <tfoot>
                 <tr class="bg-cyan-50/70 font-extrabold text-cyan-900">
-                  <td colspan="2" class="px-4 py-3 text-right">TOTAL KESELURUHAN</td>
-                  <td class="text-center">${sumKorJml} Rbl</td>
-                  <td class="text-right">${RupiahUtil.format(sumKorNom)}</td>
-                  <td class="text-center">${sumNasJml} Pkt</td>
-                  <td class="text-right">${RupiahUtil.format(sumNasNom)}</td>
-                  <td class="text-center">${sumPenJml} Kali</td>
-                  <td class="text-right">${RupiahUtil.format(sumPenNom)}</td>
-                  <td class="text-right">${RupiahUtil.format(sumTambahan)}</td>
-                  <td class="text-right">${RupiahUtil.format(grandTotal)}</td>
+                  <td colspan="2" class="px-4 py-3 text-right whitespace-nowrap">TOTAL KESELURUHAN</td>
+                  <td class="text-center whitespace-nowrap">${sumKorJml} Rbl</td>
+                  <td class="text-right whitespace-nowrap">${RupiahUtil.format(sumKorNom)}</td>
+                  <td class="text-center whitespace-nowrap">${sumNasJml} Pkt</td>
+                  <td class="text-right whitespace-nowrap">${RupiahUtil.format(sumNasNom)}</td>
+                  <td class="text-center whitespace-nowrap">${sumPenJml} Kali</td>
+                  <td class="text-right whitespace-nowrap">${RupiahUtil.format(sumPenNom)}</td>
+                  <td class="text-right whitespace-nowrap">${RupiahUtil.format(sumTambahan)}</td>
+                  <td class="text-right whitespace-nowrap">${RupiahUtil.format(grandTotal)}</td>
                   <td></td>
                 </tr>
               </tfoot>
@@ -6099,18 +6125,18 @@ pembiayaanLainnya() {
       return `
         <tr>
           <td class="text-center">${idx + 1}</td>
-          <td>
-            <span class="font-semibold text-slate-900">${LogoUtil.escapeAttr(item.nama_guru)}</span>
+          <td class="whitespace-nowrap">
+            <span class="font-semibold text-slate-900 whitespace-nowrap">${LogoUtil.escapeAttr(item.nama_guru)}</span>
             ${item.keterangan_tambahan ? `<span class="block text-[10px] text-amber-700">+ ${LogoUtil.escapeAttr(item.keterangan_tambahan)}</span>` : ''}
           </td>
-          <td class="text-xs text-slate-700">${LogoUtil.escapeAttr(item.jabatan_panitia)}</td>
+          <td class="text-xs text-slate-700 whitespace-nowrap">${LogoUtil.escapeAttr(item.jabatan_panitia)}</td>
           <td class="text-right whitespace-nowrap">${item.honor_panitia > 0 ? RupiahUtil.format(item.honor_panitia) : '-'}</td>
           <td class="text-right whitespace-nowrap">${item.honor_koreksi > 0 ? RupiahUtil.format(item.honor_koreksi) : '-'}</td>
           <td class="text-right whitespace-nowrap">${item.honor_naskah > 0 ? RupiahUtil.format(item.honor_naskah) : '-'}</td>
           <td class="text-right whitespace-nowrap">${item.honor_pengawas > 0 ? RupiahUtil.format(item.honor_pengawas) : '-'}</td>
           <td class="text-right whitespace-nowrap">${item.honor_tambahan > 0 ? RupiahUtil.format(item.honor_tambahan) : '-'}</td>
           <td class="text-right whitespace-nowrap font-extrabold text-cyan-950">${RupiahUtil.format(rowTotal)}</td>
-          <td class="text-xs text-slate-400 ${idx % 2 === 0 ? 'text-left pl-2' : 'text-right pr-2'}">${idx + 1}. ..............</td>
+          <td class="text-xs text-slate-400 whitespace-nowrap ${idx % 2 === 0 ? 'text-left pl-2' : 'text-right pr-2'}">${idx + 1}. ..............</td>
         </tr>`;
     }).join('');
 
@@ -6154,13 +6180,13 @@ pembiayaanLainnya() {
               </tbody>
               <tfoot>
                 <tr class="bg-cyan-50/70 font-extrabold text-cyan-900">
-                  <td colspan="3" class="px-4 py-3 text-right">GRAND TOTAL HONOR SAS</td>
-                  <td class="text-right">${RupiahUtil.format(totPan)}</td>
-                  <td class="text-right">${RupiahUtil.format(totKor)}</td>
-                  <td class="text-right">${RupiahUtil.format(totNas)}</td>
-                  <td class="text-right">${RupiahUtil.format(totPen)}</td>
-                  <td class="text-right">${RupiahUtil.format(totTam)}</td>
-                  <td class="text-right">${RupiahUtil.format(grandTotal)}</td>
+                  <td colspan="3" class="px-4 py-3 text-right whitespace-nowrap">GRAND TOTAL HONOR SAS</td>
+                  <td class="text-right whitespace-nowrap">${RupiahUtil.format(totPan)}</td>
+                  <td class="text-right whitespace-nowrap">${RupiahUtil.format(totKor)}</td>
+                  <td class="text-right whitespace-nowrap">${RupiahUtil.format(totNas)}</td>
+                  <td class="text-right whitespace-nowrap">${RupiahUtil.format(totPen)}</td>
+                  <td class="text-right whitespace-nowrap">${RupiahUtil.format(totTam)}</td>
+                  <td class="text-right whitespace-nowrap">${RupiahUtil.format(grandTotal)}</td>
                   <td></td>
                 </tr>
               </tfoot>
