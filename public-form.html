@@ -1,0 +1,2012 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formulir Pendataan Pekerjaan Guru SAS — MI Miftahul Ulum Anggana</title>
+  <style>
+    :root {
+      --primary: #0e7490;
+      --primary-dark: #155e75;
+      --primary-light: #ecfeff;
+      --primary-border: #a5f3fc;
+      --accent: #0f766e;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --success: #047857;
+      --success-bg: #ecfdf5;
+      --success-border: #a7f3d0;
+      --warning: #b45309;
+      --warning-bg: #fffbeb;
+      --warning-border: #fde68a;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --radius: 14px;
+      --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px 12px 48px;
+    }
+
+    .container { max-width: 760px; margin: 0 auto; }
+
+    /* Header Banner */
+    .hero {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+      color: #ffffff;
+      border-radius: var(--radius);
+      padding: 24px 22px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .hero-logo {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      background: #ffffff;
+      padding: 4px;
+      object-fit: contain;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+    }
+
+    .hero-content { flex: 1; min-width: 0; }
+
+    .hero-badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      margin-bottom: 10px;
+    }
+
+    .hero h1 { font-size: 21px; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
+    .hero-sub { font-size: 14px; opacity: 0.92; }
+
+    .kegiatan-meta {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      font-size: 13px;
+    }
+
+    .kegiatan-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.2);
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .card-title-wrap h2 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .card-desc { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    .counter-badge {
+      flex-shrink: 0;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border: 1px solid var(--primary-border);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Form Controls */
+    label.field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .required { color: var(--danger); }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #ffffff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.15);
+    }
+
+    @media (max-width: 640px) {
+      input[type="text"],
+      input[type="number"],
+      select,
+      textarea {
+        font-size: 16px;
+      }
+    }
+
+    .search-guru-wrap {
+      margin-bottom: 8px;
+      position: relative;
+    }
+
+    .search-guru-wrap input {
+      width: 100%;
+    }
+
+    .guru-suggestions {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      max-height: 240px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+    }
+
+    .guru-suggestion-item {
+      display: block;
+      width: 100%;
+      padding: 11px 13px;
+      border: none;
+      border-bottom: 1px solid var(--border-light);
+      background: #ffffff;
+      color: var(--text);
+      text-align: left;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .guru-suggestion-item:last-child {
+      border-bottom: none;
+    }
+
+    .guru-suggestion-item:hover,
+    .guru-suggestion-item:focus {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      outline: none;
+    }
+
+    .guru-suggestion-empty {
+      padding: 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* Sembunyikan dropdown asli, tetap digunakan oleh JavaScript */
+    #selectGuru {
+      display: none;
+    }
+
+    .help-text { font-size: 12px; color: var(--muted); margin-top: 5px; }
+
+    /* Dynamic Item Row */
+    .empty-box {
+      border: 1px dashed var(--border);
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    .item-row {
+      border: 1px solid var(--border-light);
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      position: relative;
+    }
+
+    .item-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .item-row-num {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .btn-remove {
+      background: #fff;
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-remove:hover { background: var(--danger-bg); }
+
+    .grid-koreksi { display: grid; grid-template-columns: 2fr 1fr 1.1fr; gap: 10px; }
+    .grid-naskah { display: grid; grid-template-columns: 1.4fr 1.6fr; gap: 12px; align-items: start; }
+    .grid-pengawas { display: grid; grid-template-columns: 180px 1fr; gap: 12px; align-items: start; }
+
+    @media (max-width: 640px) {
+      .grid-koreksi, .grid-naskah { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 520px) {
+      .grid-pengawas { grid-template-columns: 1fr; }
+    }
+
+    /* Class Checkboxes */
+    .kelas-checks { display: flex; flex-wrap: wrap; gap: 7px; padding-top: 2px; }
+
+    .kelas-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s;
+    }
+
+    .kelas-chip input { accent-color: var(--primary); width: 15px; height: 15px; cursor: pointer; }
+    .kelas-chip.checked { background: var(--primary-light); border-color: var(--primary); color: var(--primary-dark); }
+
+    /* Stepper */
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+      width: 100%;
+    }
+
+    .stepper button {
+      width: 40px; height: 40px;
+      border: none;
+      background: #f1f5f9;
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .stepper button:hover { background: #e2e8f0; }
+    .stepper input { border: none; border-radius: 0; text-align: center; font-weight: 700; padding: 8px 4px; height: 40px; }
+    .stepper input:focus { box-shadow: none; }
+
+    /* Buttons */
+    .btn-add {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px dashed var(--primary);
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-add:hover { background: #cffafe; }
+
+    .btn-submit {
+      width: 100%;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(14, 116, 144, 0.25);
+      transition: transform 0.1s, opacity 0.15s;
+    }
+
+    .btn-submit:hover:not(:disabled) { opacity: 0.95; }
+    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 14px;
+    }
+
+    .btn-secondary:hover { background: #f8fafc; }
+
+    /* Summary Box */
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+
+    @media (max-width: 560px) { .summary-grid { grid-template-columns: 1fr; } }
+
+    .summary-stat {
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .summary-stat-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .summary-stat-val { font-size: 18px; font-weight: 800; color: var(--primary-dark); margin-top: 2px; }
+
+    .summary-detail-list {
+      font-size: 13px;
+      color: var(--text);
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--border-light);
+    }
+
+    .summary-detail-list ul { margin-left: 18px; margin-top: 4px; }
+    .summary-detail-list li { margin-bottom: 3px; }
+
+    /* Alerts & States */
+    .alert { border-radius: 12px; padding: 14px 16px; font-size: 13px; margin-bottom: 16px; border: 1px solid transparent; }
+    .alert-info { background: var(--primary-light); border-color: var(--primary-border); color: var(--primary-dark); }
+    .alert-warning { background: var(--warning-bg); border-color: var(--warning-border); color: var(--warning); }
+    .alert-danger { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }
+    .alert-success { background: var(--success-bg); border-color: var(--success-border); color: var(--success); }
+
+    .loader-wrap { text-align: center; padding: 48px 20px; color: var(--muted); }
+
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid var(--border-light);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Banner Header -->
+    <div class="hero">
+      <div class="hero-top">
+        <img id="heroLogo" class="hero-logo hidden" alt="Logo Madrasah" onerror="this.classList.add('hidden')" />
+        <div class="hero-content">
+          <div class="hero-badge" id="heroBadge">PENDATAAN SAS</div>
+          <h1 id="heroTitle">Formulir Pekerjaan Guru SAS</h1>
+          <p class="hero-sub">Isi rincian koreksi hasil ujian, pembuatan naskah soal, dan tugas mengawas ruang SAS.</p>
+        </div>
+      </div>
+      <div class="kegiatan-meta" id="kegiatanMeta">
+        <span>Memuat informasi kegiatan...</span>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div id="stateLoading" class="card loader-wrap">
+      <div class="spinner"></div>
+      <div>Memuat daftar guru dan mata pelajaran aktif...</div>
+    </div>
+
+    <!-- Blocked / Error State -->
+    <div id="stateBlocked" class="card hidden">
+      <div class="alert alert-danger" id="blockedMessage" style="margin-bottom:0;">
+        Formulir tidak tersedia saat ini.
+      </div>
+    </div>
+
+    <!-- Main Form -->
+    <form id="sasForm" class="hidden" novalidate>
+      <div class="alert alert-info">
+        <strong>Petunjuk Pengisian:</strong> Jika sebelumnya Anda sudah pernah mengirim formulir untuk kegiatan ini, pengiriman ulang akan otomatis <strong>memperbarui data lama</strong> Anda agar tidak terjadi data ganda.
+      </div>
+
+      <div id="formErrorAlert" class="alert alert-danger hidden"></div>
+
+      <!-- Langkah 1: Identitas Guru -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <h2><span class="step-pill">1</span> Identitas Guru</h2>
+            <p class="card-desc">Pilih nama Anda dari daftar guru aktif madrasah.</p>
+          </div>
+        </div>
+
+        <div class="search-guru-wrap">
+          <input
+            type="text"
+            id="searchGuru"
+            placeholder="Ketik nama guru untuk mencari..."
+            autocomplete="off"
+            aria-label="Cari nama guru"
+            aria-controls="guruSuggestions"
+            aria-autocomplete="list"
+          />
+
+          <div
+            id="guruSuggestions"
+            class="guru-suggestions hidden"
+            role="listbox"
+          ></div>
+        </div>
+
+        <label class="field-label" for="searchGuru">
+          Nama Lengkap Guru <span class="required">*</span>
+        </label>
+
+        <!-- Tetap dipertahankan untuk kompatibilitas dengan proses pengiriman data -->
+        <select id="selectGuru" required>
+          <option value="">-- Pilih Nama Guru --</option>
+        </select>
+
+        <div class="help-text" id="guruSearchStatus"></div>
+      </div>
+
+      <!-- Langkah 2: Koreksi Hasil SAS -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <h2><span class="step-pill">2</span> Koreksi Hasil SAS</h2>
+            <p class="card-desc">Pilih mata pelajaran aktif, tingkat kelas, dan jumlah rombel/kelas yang dikoreksi. Kosongkan jika tidak mengoreksi.</p>
+          </div>
+          <div class="counter-badge" id="badgeTotalKoreksi">Total: 0 Rombel</div>
+        </div>
+
+        <div id="koreksiContainer"></div>
+        <button type="button" class="btn-add" id="btnAddKoreksi">+ Tambah Mata Pelajaran yang Dikoreksi</button>
+      </div>
+
+      <!-- Langkah 3: Pembuatan Naskah Soal SAS -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <h2><span class="step-pill">3</span> Pembuatan Naskah Soal SAS</h2>
+            <p class="card-desc">Pilih mata pelajaran aktif lalu centang tingkat kelas yang dibuatkan naskah soalnya. Kosongkan jika tidak membuat soal.</p>
+          </div>
+          <div class="counter-badge" id="badgeTotalNaskah">Total: 0 Paket</div>
+        </div>
+
+        <div id="naskahContainer"></div>
+        <button type="button" class="btn-add" id="btnAddNaskah">+ Tambah Pembuatan Naskah Soal</button>
+      </div>
+
+      <!-- Langkah 4: Pengawas Ruang SAS -->
+      <div class="card" id="cardPengawas">
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <h2><span class="step-pill">4</span> Pengawas Ruang SAS</h2>
+            <p class="card-desc">Isi berapa kali Anda bertugas mengawas ruang ujian (dihitung per mata pelajaran/sesi yang diawasi).</p>
+          </div>
+          <div class="counter-badge" id="badgeTotalPengawas">Total: 0 Kali</div>
+        </div>
+
+        <div class="grid-pengawas">
+          <div>
+            <label class="field-label" for="inputPengawas">Jumlah Mengawas</label>
+            <div class="stepper">
+              <button type="button" id="btnDecPengawas" aria-label="Kurangi">−</button>
+              <input type="number" id="inputPengawas" min="0" max="50" step="1" value="0" />
+              <button type="button" id="btnIncPengawas" aria-label="Tambah">+</button>
+            </div>
+          </div>
+          <div>
+            <label class="field-label" for="inputKetPengawas">Keterangan Ruang / Mapel Diawasi (Opsional)</label>
+            <input type="text" id="inputKetPengawas" maxlength="300" placeholder="Contoh: Ruang 1 (6 mapel), Ruang 3 (2 mapel)" />
+            <div class="help-text">Isi 0 jika tidak bertugas sebagai pengawas ruang.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Langkah 5: Ringkasan & Kirim -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <h2><span class="step-pill">5</span> Ringkasan Isian Anda</h2>
+            <p class="card-desc">Periksa kembali rincian pekerjaan di bawah ini sebelum mengirim data.</p>
+          </div>
+        </div>
+
+        <div class="summary-grid">
+          <div class="summary-stat">
+            <div class="summary-stat-label">Koreksi Hasil SAS</div>
+            <div class="summary-stat-val" id="sumKoreksiVal">0 Rombel</div>
+          </div>
+          <div class="summary-stat">
+            <div class="summary-stat-label">Pembuatan Naskah</div>
+            <div class="summary-stat-val" id="sumNaskahVal">0 Paket</div>
+          </div>
+          <div class="summary-stat">
+            <div class="summary-stat-label">Pengawas Ruang</div>
+            <div class="summary-stat-val" id="sumPengawasVal">0 Kali</div>
+          </div>
+        </div>
+
+        <div class="summary-detail-list" id="summaryDetailBox">
+          Belum ada rincian pekerjaan yang ditambahkan.
+        </div>
+
+        <div style="margin-top: 16px;">
+          <button type="submit" class="btn-submit" id="btnSubmitForm">Kirim Data Pekerjaan SAS</button>
+        </div>
+      </div>
+    </form>
+
+    <!-- Success Receipt -->
+    <div id="stateSuccess" class="card hidden">
+      <div class="alert alert-success">
+        <strong id="successTitle">Data Berhasil Dikirim!</strong>
+        <p id="successMsg" style="margin-top:4px;"></p>
+      </div>
+      <div class="summary-detail-list" id="receiptBox"></div>
+      <button type="button" class="btn-secondary" id="btnEditAgain">Ubah / Kirim Ulang Data</button>
+    </div>
+  </div>
+
+  <!-- Pop-Up Apresiasi & Rincian Honor Guru -->
+  <style>
+    .honor-modal-backdrop {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+      opacity: 0; visibility: hidden;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+    .honor-modal-backdrop.is-open { opacity: 1; visibility: visible; }
+    .honor-modal-card {
+      width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto;
+      background: #ffffff; border-radius: 20px;
+      box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.28);
+      border: 1px solid #e2e8f0;
+      transform: translateY(20px) scale(0.96); opacity: 0;
+      transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease;
+    }
+    .honor-modal-backdrop.is-open .honor-modal-card { transform: translateY(0) scale(1); opacity: 1; }
+    .honor-modal-header {
+      background: linear-gradient(135deg, #0e7490 0%, #0891b2 100%);
+      color: #ffffff;
+      padding: 18px 22px 17px;
+      text-align: center;
+      border-radius: 20px 20px 0 0;
+    }
+    .honor-modal-icon {
+      width: 46px;
+      height: 46px;
+      margin: 0 auto 7px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+    .honor-modal-school {
+      margin-bottom: 11px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,.25);
+    }
+    .honor-modal-school-logo {
+      width: 50px;
+      height: 50px;
+      object-fit: contain;
+      display: none;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 0;
+      margin: 0 auto 5px;
+    }
+    .honor-modal-school-name {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: .04em;
+      line-height: 1.3;
+      color: #ffffff;
+    }
+    .honor-modal-school-tagline {
+      margin-top: 3px;
+      font-size: 10.5px;
+      font-style: italic;
+      color: #cffafe;
+    }
+    .honor-modal-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.18);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 7px;
+    }
+    .honor-modal-thanks {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.35;
+      color: #ffffff;
+    }
+    .honor-modal-sub {
+      margin: 4px 0 0;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #cffafe;
+    }
+    .honor-modal-body { padding: 18px 20px 20px; }
+    .honor-modal-section-label {
+      font-size: 11px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.05em; color: #0e7490; margin-bottom: 10px;
+    }
+    .honor-popup-row {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 10px 12px; border-radius: 12px;
+      background: #f8fafc; border: 1px solid #e2e8f0; margin-bottom: 8px;
+    }
+    .honor-popup-row > div:first-child { min-width: 0; flex: 1; }
+    .honor-popup-row-panitia { background: #ecfeff; border-color: #a5f3fc; }
+    .honor-popup-item-title { font-size: 13px; font-weight: 700; color: #0f172a; }
+    .honor-popup-item-sub { font-size: 11.5px; color: #64748b; margin-top: 2px; }
+    .honor-popup-amount { font-size: 13.5px; font-weight: 800; color: #0f172a; white-space: nowrap; }
+    .honor-popup-total {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 13px 15px; border-radius: 14px;
+      background: #fefce8; border: 1.5px solid #fde047;
+      color: #854d0e; font-size: 14px; font-weight: 800;
+    }
+    .honor-popup-total span:last-child { font-size: 17px; color: #0e7490; }
+    .honor-modal-note { margin: 10px 0 16px; font-size: 11.5px; line-height: 1.45; color: #64748b; }
+    .honor-modal-close-btn {
+      width: 100%; padding: 12px 16px; border: none; border-radius: 12px;
+      background: #0e7490; color: #ffffff; font-size: 13.5px; font-weight: 700;
+      cursor: pointer; transition: background 0.18s ease, transform 0.12s ease;
+    }
+    .honor-modal-close-btn:hover { background: #155e75; }
+    .honor-modal-close-btn:active { transform: scale(0.99); }
+    .honor-modal-footer {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid #e2e8f0;
+      text-align: center;
+    }
+    .honor-modal-footer-school {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0e7490;
+    }
+    .honor-modal-footer-tagline {
+      margin-top: 3px;
+      font-size: 11px;
+      font-style: italic;
+      color: #64748b;
+    }
+    .honor-modal-coordinator {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 10px;
+      background: #ecfeff;
+      color: #155e75;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.5;
+    }
+  </style>
+
+  <div id="honor-success-modal" class="honor-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="honor-modal-thanks-text">
+    <div class="honor-modal-card">
+      <div class="honor-modal-header">
+        <!-- Identitas Madrasah -->
+        <div class="honor-modal-school">
+          <img id="honor-modal-school-logo"
+               class="honor-modal-school-logo"
+               alt="Logo MI Miftahul Ulum Anggana">
+          <div class="honor-modal-school-name">
+            MI MIFTAHUL ULUM ANGGANA
+          </div>
+          <div class="honor-modal-school-tagline">
+            Madrasah Maju, Bermutu, Mendunia
+          </div>
+        </div>
+        <div class="honor-modal-icon">&#10003;</div>
+        <div id="honor-modal-badge" class="honor-modal-badge">DATA BERHASIL DISIMPAN</div>
+        <h3 id="honor-modal-thanks-text" class="honor-modal-thanks">Terima kasih Bapak/Ibu atas dedikasinya</h3>
+        <p id="honor-modal-sub-text" class="honor-modal-sub">Data pekerjaan SAS Anda telah tercatat ke dalam sistem.</p>
+      </div>
+      <div class="honor-modal-body">
+        <div class="honor-modal-section-label">Rincian Estimasi Honor Anda</div>
+        <div id="honor-modal-list"></div>
+        <div class="honor-popup-total">
+          <span>Total Honor Diterima</span>
+          <span id="honor-modal-total">Rp0</span>
+        </div>
+        <p id="honor-modal-note" class="honor-modal-note"></p>
+        <button type="button" id="honor-modal-close-btn" class="honor-modal-close-btn">
+          Tutup &amp; Lihat Bukti Pengisian
+        </button>
+
+        <!-- Footer Identitas Madrasah -->
+        <div class="honor-modal-footer">
+          <div class="honor-modal-footer-school">
+            MI Miftahul Ulum Anggana
+          </div>
+          <div class="honor-modal-footer-tagline">
+            Madrasah Maju, Bermutu, Mendunia
+          </div>
+          <div class="honor-modal-coordinator">
+            Koordinator Bidang Kurikulum<br>
+            Icad Septa Aganda, S.Pd, Gr
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* ===================================================================
+       * KONFIGURASI API BACKEND GOOGLE APPS SCRIPT (WAJIB DIISI URL /exec)
+       * =================================================================== */
+      const APPS_SCRIPT_API_URL = 'https://script.google.com/macros/s/AKfycbzKnFX7Z5M_hkI_xHTouLkL19QXNZzyzGeUU2qgjXvesNJ11B_75qPnzYyQqunKSbI-/exec';
+
+      /* ===================================================================
+       * SHIM / JEMBATAN OTOMATIS google.script.run -> fetch() REST API
+       * =================================================================== */
+      (function setupGoogleScriptShim() {
+        if (window.google && window.google.script && window.google.script.run) return;
+
+        function createRunner(successHandler, failureHandler) {
+          return new Proxy({}, {
+            get: function (_, prop) {
+              if (prop === 'withSuccessHandler') {
+                return function (fn) { return createRunner(fn, failureHandler); };
+              }
+              if (prop === 'withFailureHandler') {
+                return function (fn) { return createRunner(successHandler, fn); };
+              }
+              return function () {
+                const args = Array.prototype.slice.call(arguments);
+                fetch(APPS_SCRIPT_API_URL, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // Wajib text/plain agar lolos CORS
+                  body: JSON.stringify({ action: String(prop), args: args })
+                })
+                  .then(function (response) {
+                    if (!response.ok) {
+                      throw new Error('HTTP Error ' + response.status + ': Gagal terhubung ke server Apps Script.');
+                    }
+                    return response.json();
+                  })
+                  .then(function (data) {
+                    if (typeof successHandler === 'function') successHandler(data);
+                  })
+                  .catch(function (err) {
+                    if (typeof failureHandler === 'function') failureHandler(err);
+                    else console.error('[API Error - ' + String(prop) + ']', err);
+                  });
+              };
+            }
+          });
+        }
+
+        window.google = window.google || {};
+        window.google.script = window.google.script || {};
+        window.google.script.run = createRunner(null, null);
+      })();
+
+      const API_CONFIGURED = Boolean(
+        APPS_SCRIPT_API_URL &&
+        APPS_SCRIPT_API_URL.indexOf('GANTI_DENGAN_ID_DEPLOYMENT_ANDA') === -1 &&
+        APPS_SCRIPT_API_URL.indexOf('https://script.google.com/') === 0
+      );
+
+      const GAS_AVAILABLE = API_CONFIGURED && (
+        typeof window !== 'undefined' &&
+        typeof window.google !== 'undefined' &&
+        window.google && window.google.script && window.google.script.run
+      );
+
+      const state = {
+        idKegiatan: '',
+        kegiatan: null,
+        guruList: [],
+        mapelList: [],
+        madrasah: { nama: 'MI Miftahul Ulum Anggana', tagline: 'Madrasah Maju, Bermutu, Mendunia', logoUrl: '' },
+        koreksiRows: [],
+        naskahRows: [],
+        jumlahPengawas: 0,
+        keteranganPengawas: '',
+        rowCounter: 0,
+        canSubmit: false,
+        blockedReason: '',
+        isSubmitting: false
+      };
+
+      function applySchoolModalBranding() {
+        const schoolLogo = document.getElementById('honor-modal-school-logo');
+        const schoolNameEl = document.querySelector('.honor-modal-school-name');
+        const schoolTaglineEl = document.querySelector('.honor-modal-school-tagline');
+        const footerSchoolEl = document.querySelector('.honor-modal-footer-school');
+        const footerTaglineEl = document.querySelector('.honor-modal-footer-tagline');
+
+        if (schoolNameEl && state.madrasah.nama) {
+          schoolNameEl.textContent = state.madrasah.nama.toUpperCase();
+        }
+        if (schoolTaglineEl && state.madrasah.tagline) {
+          schoolTaglineEl.textContent = state.madrasah.tagline;
+        }
+        if (footerSchoolEl && state.madrasah.nama) {
+          footerSchoolEl.textContent = state.madrasah.nama;
+        }
+        if (footerTaglineEl && state.madrasah.tagline) {
+          footerTaglineEl.textContent = state.madrasah.tagline;
+        }
+
+        if (schoolLogo && state.madrasah && state.madrasah.logoUrl) {
+          schoolLogo.src = state.madrasah.logoUrl;
+          schoolLogo.style.display = 'block';
+          schoolLogo.onerror = function () {
+            this.style.display = 'none';
+          };
+        }
+      }
+
+      function isPengawasEnabled() {
+        return String(
+          (state.kegiatan && state.kegiatan.gunakan_pengawas) || 'YA'
+        ).trim().toUpperCase() !== 'TIDAK';
+      }
+
+      function applyPengawasVisibility() {
+        const enabled = isPengawasEnabled();
+        if (el.cardPengawas) {
+          el.cardPengawas.classList.toggle('hidden', !enabled);
+        }
+      }
+
+      const el = {
+        heroLogo: document.getElementById('heroLogo'),
+        heroBadge: document.getElementById('heroBadge'),
+        heroTitle: document.getElementById('heroTitle'),
+        kegiatanMeta: document.getElementById('kegiatanMeta'),
+        stateLoading: document.getElementById('stateLoading'),
+        stateBlocked: document.getElementById('stateBlocked'),
+        blockedMessage: document.getElementById('blockedMessage'),
+        sasForm: document.getElementById('sasForm'),
+        formErrorAlert: document.getElementById('formErrorAlert'),
+        searchGuru: document.getElementById('searchGuru'),
+        selectGuru: document.getElementById('selectGuru'),
+        guruSuggestions: document.getElementById('guruSuggestions'),
+        guruSearchStatus: document.getElementById('guruSearchStatus'),
+        koreksiContainer: document.getElementById('koreksiContainer'),
+        btnAddKoreksi: document.getElementById('btnAddKoreksi'),
+        badgeTotalKoreksi: document.getElementById('badgeTotalKoreksi'),
+        naskahContainer: document.getElementById('naskahContainer'),
+        btnAddNaskah: document.getElementById('btnAddNaskah'),
+        badgeTotalNaskah: document.getElementById('badgeTotalNaskah'),
+        cardPengawas: document.getElementById('cardPengawas'),
+        inputPengawas: document.getElementById('inputPengawas'),
+        btnDecPengawas: document.getElementById('btnDecPengawas'),
+        btnIncPengawas: document.getElementById('btnIncPengawas'),
+        inputKetPengawas: document.getElementById('inputKetPengawas'),
+        badgeTotalPengawas: document.getElementById('badgeTotalPengawas'),
+        sumKoreksiVal: document.getElementById('sumKoreksiVal'),
+        sumNaskahVal: document.getElementById('sumNaskahVal'),
+        sumPengawasVal: document.getElementById('sumPengawasVal'),
+        summaryDetailBox: document.getElementById('summaryDetailBox'),
+        btnSubmitForm: document.getElementById('btnSubmitForm'),
+        stateSuccess: document.getElementById('stateSuccess'),
+        successTitle: document.getElementById('successTitle'),
+        successMsg: document.getElementById('successMsg'),
+        receiptBox: document.getElementById('receiptBox'),
+        btnEditAgain: document.getElementById('btnEditAgain')
+      };
+
+      let pendingZeroConfirm = false;
+
+      function nextUid() {
+        state.rowCounter += 1;
+        return 'row_' + state.rowCounter;
+      }
+
+      function escapeHtml(str) {
+        return String(str === null || str === undefined ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showError(msg) {
+        if (!msg) {
+          el.formErrorAlert.classList.add('hidden');
+          el.formErrorAlert.textContent = '';
+          return;
+        }
+        el.formErrorAlert.textContent = msg;
+        el.formErrorAlert.classList.remove('hidden');
+        el.formErrorAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      function getMapelById(idMapel) {
+        const key = String(idMapel || '').trim();
+        if (!key) return null;
+        return state.mapelList.find(m => String(m.id_mapel || '').trim() === key) || null;
+      }
+
+      function applyMadrasahBranding() {
+        const nama = state.madrasah.nama || 'MI Miftahul Ulum Anggana';
+        const logoUrl = String(state.madrasah.logoUrl || '').trim();
+        if (el.heroLogo && logoUrl) {
+          el.heroLogo.src = logoUrl;
+          el.heroLogo.classList.remove('hidden');
+        }
+        if (el.heroBadge) {
+          el.heroBadge.textContent = (nama + ' • PENDATAAN SAS').toUpperCase();
+        }
+        document.title = 'Formulir Pendataan Pekerjaan Guru SAS — ' + nama;
+      }
+
+      function formatTanggalIndonesia(value) {
+        if (!value) return '';
+        const raw = String(value).trim();
+        const pad = n => String(n).padStart(2, '0');
+
+        const ymd = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (ymd) {
+          return pad(ymd[3]) + '/' + pad(ymd[2]) + '/' + ymd[1];
+        }
+
+        const dmy = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+        if (dmy) {
+          return pad(dmy[1]) + '/' + pad(dmy[2]) + '/' + dmy[3];
+        }
+
+        const dt = new Date(value);
+        if (Number.isNaN(dt.getTime())) return raw;
+
+        return pad(dt.getDate()) + '/' + pad(dt.getMonth() + 1) + '/' + dt.getFullYear();
+      }
+
+      function renderKegiatanMeta() {
+        if (!state.kegiatan) return;
+        const metaItems = [];
+        if (state.kegiatan.tahun_ajaran) metaItems.push('<span>TA ' + escapeHtml(state.kegiatan.tahun_ajaran) + '</span>');
+        if (state.kegiatan.semester) metaItems.push('<span>Semester ' + escapeHtml(state.kegiatan.semester) + '</span>');
+        if (state.kegiatan.batas_pengisian) {
+          metaItems.push(
+            '<span>Batas Pengisian: ' +
+            escapeHtml(formatTanggalIndonesia(state.kegiatan.batas_pengisian)) +
+            '</span>'
+          );
+        }
+        if (metaItems.length) {
+          el.kegiatanMeta.innerHTML = metaItems.join('');
+        }
+      }
+
+      function showBlocked(message) {
+        el.stateLoading.classList.add('hidden');
+        el.sasForm.classList.add('hidden');
+        el.stateBlocked.classList.remove('hidden');
+        el.blockedMessage.textContent = message || 'Formulir tidak tersedia saat ini.';
+      }
+
+      function activateFormUi() {
+        el.stateLoading.classList.add('hidden');
+
+        if (state.kegiatan) {
+          el.heroTitle.textContent =
+            state.kegiatan.nama_kegiatan || 'Formulir Pekerjaan Guru SAS';
+          renderKegiatanMeta();
+        }
+
+        if (!state.canSubmit) {
+          showBlocked(
+            state.blockedReason || 'Formulir pendataan sedang ditutup.'
+          );
+          return;
+        }
+
+        if (!state.mapelList.length) {
+          showBlocked(
+            'Belum ada mata pelajaran aktif yang dikonfigurasi untuk kegiatan ini. Hubungi Administrator SAS.'
+          );
+          return;
+        }
+
+        applyPengawasVisibility();
+        renderGuruOptions('');
+        renderKoreksiRows();
+        renderNaskahRows();
+        updateSummary();
+
+        el.sasForm.classList.remove('hidden');
+      }
+
+      function resolveKegiatanId(callback) {
+        if (state.idKegiatan) {
+          callback(state.idKegiatan.trim());
+          return;
+        }
+
+        const params = new URLSearchParams(window.location.search || '');
+        const fromSearch = (params.get('kegiatan') || params.get('id_kegiatan') || '').trim();
+        if (fromSearch) {
+          callback(fromSearch);
+          return;
+        }
+
+        callback('');
+      }
+
+      function showGASUnavailable() {
+        showBlocked('Konfigurasi URL API Apps Script pada file public-form.html belum diisi dengan benar. Hubungi administrator.');
+      }
+
+      function initForm() {
+        applyMadrasahBranding();
+        applySchoolModalBranding();
+
+        resolveKegiatanId(function (idKeg) {
+          state.idKegiatan = idKeg;
+
+          if (!idKeg) {
+            showBlocked('Tautan formulir tidak menyertakan ID kegiatan SAS. Silakan minta tautan resmi dari panitia.');
+            return;
+          }
+
+          if (!GAS_AVAILABLE) {
+            showGASUnavailable();
+            return;
+          }
+
+          google.script.run
+            .withSuccessHandler(function (res) {
+              if (!res || !res.success) {
+                showBlocked((res && res.message) || 'Gagal memuat konteks formulir.');
+                return;
+              }
+
+              const payload = res.data || {};
+              const data = payload.contextData || payload;
+              if (payload.madrasahData) {
+                state.madrasah = Object.assign({}, state.madrasah, payload.madrasahData);
+                applyMadrasahBranding();
+                applySchoolModalBranding();
+              }
+
+              state.kegiatan = data.kegiatan || null;
+              state.guruList = data.guru_list || [];
+              state.mapelList = data.mapel_list || [];
+              state.canSubmit = Boolean(data.can_submit);
+              state.blockedReason = data.blocked_reason || '';
+
+              activateFormUi();
+            })
+            .withFailureHandler(function (err) {
+              showBlocked('Terjadi kesalahan koneksi: ' + (err && err.message ? err.message : err));
+            })
+            .apiGetPublicFormInit(idKeg);
+        });
+      }
+
+      function renderGuruOptions(keyword) {
+        const q = String(keyword || '').trim().toLowerCase();
+        const currentVal = el.selectGuru.value;
+
+        let selectHtml = '<option value="">-- Pilih Nama Guru --</option>';
+
+        state.guruList.forEach(g => {
+          const sel = String(g.id_guru) === String(currentVal) ? ' selected' : '';
+          selectHtml += '<option value="' + escapeHtml(g.id_guru) + '"' + sel + '>' +
+            escapeHtml(g.nama_guru) + '</option>';
+        });
+
+        el.selectGuru.innerHTML = selectHtml;
+        el.selectGuru.value = currentVal;
+
+        if (!q) {
+          el.guruSuggestions.innerHTML = '';
+          el.guruSuggestions.classList.add('hidden');
+          el.guruSearchStatus.textContent =
+            'Total ' + state.guruList.length + ' guru aktif tersedia.';
+          el.guruSearchStatus.style.color = '';
+          return;
+        }
+
+        const filtered = state.guruList.filter(g =>
+          String(g.nama_guru || '').toLowerCase().includes(q)
+        );
+
+        if (filtered.length === 0) {
+          el.guruSuggestions.innerHTML =
+            '<div class="guru-suggestion-empty">Nama guru tidak ditemukan.</div>';
+          el.guruSuggestions.classList.remove('hidden');
+          el.guruSearchStatus.textContent =
+            'Tidak ada nama guru yang cocok. Periksa kembali kata kunci Anda.';
+          el.guruSearchStatus.style.color = 'var(--danger)';
+          return;
+        }
+
+        let html = '';
+        filtered.forEach(g => {
+          html += `
+            <button
+              type="button"
+              class="guru-suggestion-item"
+              data-guru-id="${escapeHtml(g.id_guru)}"
+              role="option"
+            >${escapeHtml(g.nama_guru)}</button>
+          `;
+        });
+
+        el.guruSuggestions.innerHTML = html;
+        el.guruSuggestions.classList.remove('hidden');
+        el.guruSearchStatus.textContent =
+          'Ditemukan ' + filtered.length + ' nama. Klik nama Anda untuk memilih.';
+        el.guruSearchStatus.style.color = 'var(--primary-dark)';
+      }
+
+      function buildMapelOptionsHtml(selectedId, disabledIds) {
+        let html = '<option value="">-- Pilih Mata Pelajaran --</option>';
+        const grouped = { PAI: [], Bahasa: [], Umum: [], Lainnya: [] };
+        const selKey = String(selectedId || '').trim();
+
+        state.mapelList.forEach(m => {
+          const kelRaw = String(m.kelompok || '').trim().toLowerCase();
+          if (kelRaw === 'pai') grouped.PAI.push(m);
+          else if (kelRaw === 'bahasa') grouped.Bahasa.push(m);
+          else if (kelRaw === 'umum') grouped.Umum.push(m);
+          else grouped.Lainnya.push(m);
+        });
+
+        const renderOption = function (m) {
+          const mId = String(m.id_mapel || '').trim();
+          const isSelected = mId === selKey;
+          const isDisabled = !isSelected && disabledIds && disabledIds.has(mId);
+          const label = m.nama_mapel + (m.kode_mapel ? ' (' + m.kode_mapel + ')' : '');
+          return '<option value="' + escapeHtml(mId) + '"' +
+            (isSelected ? ' selected' : '') +
+            (isDisabled ? ' disabled' : '') + '>' +
+            escapeHtml(label) + (isDisabled ? ' — sudah dipilih' : '') +
+            '</option>';
+        };
+
+        ['PAI', 'Bahasa', 'Umum', 'Lainnya'].forEach(grp => {
+          if (!grouped[grp].length) return;
+          const groupLabel = grp === 'Lainnya' ? 'Kelompok Lainnya' : 'Kelompok ' + grp;
+          html += '<optgroup label="' + escapeHtml(groupLabel) + '">';
+          grouped[grp].forEach(m => { html += renderOption(m); });
+          html += '</optgroup>';
+        });
+
+        return html;
+      }
+
+      function renderKoreksiRows() {
+        if (!state.koreksiRows.length) {
+          el.koreksiContainer.innerHTML = '<div class="empty-box">Belum ada mata pelajaran koreksi yang ditambahkan. Klik tombol di bawah jika Anda mengoreksi hasil SAS.</div>';
+          updateSummary();
+          return;
+        }
+
+        let html = '';
+        state.koreksiRows.forEach((row, idx) => {
+          const mapelObj = getMapelById(row.id_mapel);
+          const kelasOptions = (mapelObj && Array.isArray(mapelObj.kelas_list)) ? mapelObj.kelas_list : [];
+
+          let kelasHtml = '<option value="">-- Kelas --</option>';
+          kelasOptions.forEach(k => {
+            const sel = Number(row.tingkat_kelas) === Number(k) ? ' selected' : '';
+            kelasHtml += '<option value="' + Number(k) + '"' + sel + '>Kelas ' + Number(k) + '</option>';
+          });
+
+          html += `
+            <div class="item-row" data-uid="${row.uid}">
+              <div class="item-row-top">
+                <span class="item-row-num">Koreksi #${idx + 1}</span>
+                <button type="button" class="btn-remove" data-action="remove-koreksi" data-uid="${row.uid}">Hapus</button>
+              </div>
+              <div class="grid-koreksi">
+                <div>
+                  <label class="field-label">Mata Pelajaran <span class="required">*</span></label>
+                  <select data-field="koreksi-mapel" data-uid="${row.uid}">
+                    ${buildMapelOptionsHtml(row.id_mapel, null)}
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">Tingkat Kelas <span class="required">*</span></label>
+                  <select data-field="koreksi-kelas" data-uid="${row.uid}" ${!mapelObj ? 'disabled' : ''}>
+                    ${kelasHtml}
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">Jumlah Rombel/Kelas <span class="required">*</span></label>
+                  <div class="stepper">
+                    <button type="button" data-action="dec-rombel" data-uid="${row.uid}">−</button>
+                    <input type="number" min="1" max="20" step="1" value="${row.jumlah_rombel}" data-field="koreksi-rombel" data-uid="${row.uid}" />
+                    <button type="button" data-action="inc-rombel" data-uid="${row.uid}">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        });
+
+        el.koreksiContainer.innerHTML = html;
+        updateSummary();
+      }
+
+      function renderNaskahRows() {
+        if (!state.naskahRows.length) {
+          el.naskahContainer.innerHTML = '<div class="empty-box">Belum ada pembuatan naskah soal yang ditambahkan. Klik tombol di bawah jika Anda membuat naskah soal SAS.</div>';
+          updateSummary();
+          return;
+        }
+
+        const usedMapelIds = new Set(state.naskahRows.map(r => String(r.id_mapel || '').trim()).filter(Boolean));
+        let html = '';
+
+        state.naskahRows.forEach((row, idx) => {
+          const mapelObj = getMapelById(row.id_mapel);
+          const kelasOptions = (mapelObj && Array.isArray(mapelObj.kelas_list)) ? mapelObj.kelas_list : [];
+          const selectedSet = new Set((row.tingkat_kelas_list || []).map(Number));
+
+          let checksHtml = '';
+          if (!mapelObj) {
+            checksHtml = '<div class="help-text">Pilih mata pelajaran terlebih dahulu untuk memilih tingkat kelas.</div>';
+          } else {
+            checksHtml = '<div class="kelas-checks">';
+            kelasOptions.forEach(k => {
+              const kNum = Number(k);
+              const isChecked = selectedSet.has(kNum);
+              checksHtml += `
+                <label class="kelas-chip ${isChecked ? 'checked' : ''}">
+                  <input type="checkbox" value="${kNum}" data-field="naskah-kelas" data-uid="${row.uid}" ${isChecked ? 'checked' : ''} />
+                  Kelas ${kNum}
+                </label>
+              `;
+            });
+            checksHtml += '</div>';
+          }
+
+          html += `
+            <div class="item-row" data-uid="${row.uid}">
+              <div class="item-row-top">
+                <span class="item-row-num">Naskah Soal #${idx + 1}</span>
+                <button type="button" class="btn-remove" data-action="remove-naskah" data-uid="${row.uid}">Hapus</button>
+              </div>
+              <div class="grid-naskah">
+                <div>
+                  <label class="field-label">Mata Pelajaran <span class="required">*</span></label>
+                  <select data-field="naskah-mapel" data-uid="${row.uid}">
+                    ${buildMapelOptionsHtml(row.id_mapel, usedMapelIds)}
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">Tingkat Kelas Dibuatkan Soal <span class="required">*</span></label>
+                  ${checksHtml}
+                </div>
+              </div>
+            </div>
+          `;
+        });
+
+        el.naskahContainer.innerHTML = html;
+        updateSummary();
+      }
+
+      function computeTotals() {
+        const totalKoreksi = state.koreksiRows.reduce(
+          (sum, r) => sum + (Number(r.jumlah_rombel) || 0),
+          0
+        );
+
+        const totalNaskah = state.naskahRows.reduce(
+          (sum, r) => sum + (
+            Array.isArray(r.tingkat_kelas_list)
+              ? r.tingkat_kelas_list.length
+              : 0
+          ),
+          0
+        );
+
+        const totalPengawas = isPengawasEnabled()
+          ? (Number(state.jumlahPengawas) || 0)
+          : 0;
+
+        return { totalKoreksi, totalNaskah, totalPengawas };
+      }
+
+      function updateSummary() {
+        const totals = computeTotals();
+        const pengawasEnabled = isPengawasEnabled();
+
+        if (
+          totals.totalKoreksi > 0 ||
+          totals.totalNaskah > 0 ||
+          totals.totalPengawas > 0
+        ) {
+          pendingZeroConfirm = false;
+        }
+
+        el.badgeTotalKoreksi.textContent = 'Total: ' + totals.totalKoreksi + ' Rombel';
+        el.badgeTotalNaskah.textContent = 'Total: ' + totals.totalNaskah + ' Paket';
+
+        if (pengawasEnabled) {
+          el.badgeTotalPengawas.textContent = 'Total: ' + totals.totalPengawas + ' Kali';
+        }
+
+        el.sumKoreksiVal.textContent = totals.totalKoreksi + ' Rombel';
+        el.sumNaskahVal.textContent = totals.totalNaskah + ' Paket';
+        el.sumPengawasVal.textContent = pengawasEnabled ? totals.totalPengawas + ' Kali' : '-';
+
+        const lines = [];
+
+        state.koreksiRows.forEach(r => {
+          const m = getMapelById(r.id_mapel);
+          if (m && r.tingkat_kelas) {
+            lines.push(
+              '<li><strong>Koreksi:</strong> ' +
+              escapeHtml(m.nama_mapel) +
+              ' — Kelas ' + Number(r.tingkat_kelas) +
+              ' (' + Number(r.jumlah_rombel) + ' rombel)</li>'
+            );
+          }
+        });
+
+        state.naskahRows.forEach(r => {
+          const m = getMapelById(r.id_mapel);
+          if (m && r.tingkat_kelas_list.length) {
+            lines.push(
+              '<li><strong>Naskah Soal:</strong> ' +
+              escapeHtml(m.nama_mapel) +
+              ' — Kelas ' + r.tingkat_kelas_list.join(', ') +
+              ' (' + r.tingkat_kelas_list.length + ' paket)</li>'
+            );
+          }
+        });
+
+        if (pengawasEnabled && totals.totalPengawas > 0) {
+          const ket = state.keteranganPengawas
+            ? ' (' + escapeHtml(state.keteranganPengawas) + ')'
+            : '';
+
+          lines.push(
+            '<li><strong>Pengawas Ruang:</strong> ' +
+            totals.totalPengawas +
+            ' kali mengawas' + ket + '</li>'
+          );
+        }
+
+        if (!lines.length) {
+          el.summaryDetailBox.innerHTML =
+            'Belum ada rincian pekerjaan yang ditambahkan (seluruh komponen bernilai 0).';
+        } else {
+          el.summaryDetailBox.innerHTML =
+            '<strong>Rincian Pekerjaan Tercatat:</strong><ul>' +
+            lines.join('') +
+            '</ul>';
+        }
+      }
+
+      // Event Listeners: Guru search & select
+      el.searchGuru.addEventListener('input', function () {
+        el.selectGuru.value = '';
+        showError('');
+        pendingZeroConfirm = false;
+        renderGuruOptions(this.value);
+      });
+
+      el.guruSuggestions.addEventListener('click', function (event) {
+        const item = event.target.closest('.guru-suggestion-item');
+        if (!item) return;
+
+        const idGuru = item.dataset.guruId;
+        const guru = state.guruList.find(g => String(g.id_guru) === String(idGuru));
+        if (!guru) return;
+
+        el.selectGuru.value = idGuru;
+        el.searchGuru.value = guru.nama_guru;
+        el.guruSuggestions.innerHTML = '';
+        el.guruSuggestions.classList.add('hidden');
+        el.guruSearchStatus.textContent = 'Nama guru berhasil dipilih.';
+        el.guruSearchStatus.style.color = 'var(--success)';
+
+        showError('');
+        pendingZeroConfirm = false;
+      });
+
+      el.selectGuru.addEventListener('change', function () {
+        showError('');
+        pendingZeroConfirm = false;
+      });
+
+      document.addEventListener('click', function (event) {
+        if (
+          !el.searchGuru.contains(event.target) &&
+          !el.guruSuggestions.contains(event.target)
+        ) {
+          el.guruSuggestions.classList.add('hidden');
+        }
+      });
+
+      // Event Listeners: Koreksi
+      el.btnAddKoreksi.addEventListener('click', function () {
+        showError('');
+        pendingZeroConfirm = false;
+        state.koreksiRows.push({ uid: nextUid(), id_mapel: '', tingkat_kelas: '', jumlah_rombel: 1 });
+        renderKoreksiRows();
+      });
+
+      el.koreksiContainer.addEventListener('click', function (e) {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const uid = btn.getAttribute('data-uid');
+        const action = btn.getAttribute('data-action');
+        const idx = state.koreksiRows.findIndex(r => r.uid === uid);
+        if (idx === -1) return;
+
+        if (action === 'remove-koreksi') {
+          state.koreksiRows.splice(idx, 1);
+          renderKoreksiRows();
+        } else if (action === 'dec-rombel') {
+          state.koreksiRows[idx].jumlah_rombel = Math.max(1, Number(state.koreksiRows[idx].jumlah_rombel || 1) - 1);
+          renderKoreksiRows();
+        } else if (action === 'inc-rombel') {
+          state.koreksiRows[idx].jumlah_rombel = Math.min(20, Number(state.koreksiRows[idx].jumlah_rombel || 1) + 1);
+          renderKoreksiRows();
+        }
+      });
+
+      el.koreksiContainer.addEventListener('change', function (e) {
+        const target = e.target;
+        const uid = target.getAttribute('data-uid');
+        const field = target.getAttribute('data-field');
+        const row = state.koreksiRows.find(r => r.uid === uid);
+        if (!row) return;
+
+        if (field === 'koreksi-mapel') {
+          row.id_mapel = target.value;
+          const m = getMapelById(row.id_mapel);
+          row.tingkat_kelas = m && Array.isArray(m.kelas_list) && m.kelas_list.length === 1 ? Number(m.kelas_list[0]) : '';
+          renderKoreksiRows();
+        } else if (field === 'koreksi-kelas') {
+          row.tingkat_kelas = target.value ? Number(target.value) : '';
+          updateSummary();
+        } else if (field === 'koreksi-rombel') {
+          let val = parseInt(target.value, 10);
+          if (!Number.isFinite(val) || val < 1) val = 1;
+          if (val > 20) val = 20;
+          row.jumlah_rombel = val;
+          target.value = val;
+          updateSummary();
+        }
+      });
+
+      // Event Listeners: Naskah Soal
+      el.btnAddNaskah.addEventListener('click', function () {
+        showError('');
+        pendingZeroConfirm = false;
+        state.naskahRows.push({ uid: nextUid(), id_mapel: '', tingkat_kelas_list: [] });
+        renderNaskahRows();
+      });
+
+      el.naskahContainer.addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-action="remove-naskah"]');
+        if (!btn) return;
+        const uid = btn.getAttribute('data-uid');
+        const idx = state.naskahRows.findIndex(r => r.uid === uid);
+        if (idx !== -1) {
+          state.naskahRows.splice(idx, 1);
+          renderNaskahRows();
+        }
+      });
+
+      el.naskahContainer.addEventListener('change', function (e) {
+        const target = e.target;
+        const uid = target.getAttribute('data-uid');
+        const field = target.getAttribute('data-field');
+        const row = state.naskahRows.find(r => r.uid === uid);
+        if (!row) return;
+
+        if (field === 'naskah-mapel') {
+          row.id_mapel = target.value;
+          row.tingkat_kelas_list = [];
+          renderNaskahRows();
+        } else if (field === 'naskah-kelas') {
+          const kelasVal = Number(target.value);
+          if (target.checked) {
+            if (!row.tingkat_kelas_list.includes(kelasVal)) {
+              row.tingkat_kelas_list.push(kelasVal);
+              row.tingkat_kelas_list.sort((a, b) => a - b);
+            }
+          } else {
+            row.tingkat_kelas_list = row.tingkat_kelas_list.filter(k => k !== kelasVal);
+          }
+          renderNaskahRows();
+        }
+      });
+
+      // Event Listeners: Pengawas Ruang
+      function setPengawasVal(val) {
+        let n = parseInt(val, 10);
+        if (!Number.isFinite(n) || n < 0) n = 0;
+        if (n > 50) n = 50;
+        state.jumlahPengawas = n;
+        el.inputPengawas.value = n;
+        updateSummary();
+      }
+
+      el.btnDecPengawas.addEventListener('click', function () { setPengawasVal(state.jumlahPengawas - 1); });
+      el.btnIncPengawas.addEventListener('click', function () { setPengawasVal(state.jumlahPengawas + 1); });
+      el.inputPengawas.addEventListener('change', function () { setPengawasVal(this.value); });
+      el.inputKetPengawas.addEventListener('input', function () { state.keteranganPengawas = this.value; updateSummary(); });
+
+      // Form Submit
+      el.sasForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (state.isSubmitting) return;
+        showError('');
+
+        if (!GAS_AVAILABLE) {
+          showError('Koneksi ke server aplikasi tidak tersedia. Silakan buka formulir melalui tautan resmi dari panitia.');
+          return;
+        }
+
+        const idGuru = String(el.selectGuru.value || '').trim();
+        if (!idGuru) {
+          showError('Silakan pilih nama guru terlebih dahulu pada Langkah 1.');
+          return;
+        }
+
+        const seenPairs = new Set();
+        const rincianKoreksi = [];
+        for (let i = 0; i < state.koreksiRows.length; i++) {
+          const r = state.koreksiRows[i];
+          if (!r.id_mapel) {
+            showError('Pilih mata pelajaran pada baris Koreksi #' + (i + 1) + ', atau hapus baris tersebut jika tidak digunakan.');
+            return;
+          }
+          if (!r.tingkat_kelas) {
+            showError('Pilih tingkat kelas pada baris Koreksi #' + (i + 1) + '.');
+            return;
+          }
+
+          const m = getMapelById(r.id_mapel);
+          const rombelCount = Number(r.jumlah_rombel);
+          if (!Number.isInteger(rombelCount) || rombelCount < 1 || rombelCount > 20) {
+            showError('Jumlah rombel/kelas pada baris Koreksi #' + (i + 1) + ' harus antara 1 sampai 20.');
+            return;
+          }
+
+          const pairKey = r.id_mapel + '::' + r.tingkat_kelas;
+          if (seenPairs.has(pairKey)) {
+            showError('Mata pelajaran ' + (m ? m.nama_mapel : '') + ' Kelas ' + r.tingkat_kelas + ' tercatat lebih dari satu kali pada bagian Koreksi. Gabungkan jumlah rombelnya dalam satu baris.');
+            return;
+          }
+          seenPairs.add(pairKey);
+
+          rincianKoreksi.push({
+            id_mapel: r.id_mapel,
+            kode_mapel: m ? m.kode_mapel : '',
+            nama_mapel: m ? m.nama_mapel : '',
+            tingkat_kelas: Number(r.tingkat_kelas),
+            kelas: Number(r.tingkat_kelas),
+            jumlah_rombel: rombelCount
+          });
+        }
+
+        const rincianNaskah = [];
+        for (let i = 0; i < state.naskahRows.length; i++) {
+          const r = state.naskahRows[i];
+          if (!r.id_mapel) {
+            showError('Pilih mata pelajaran pada baris Naskah Soal #' + (i + 1) + ', atau hapus baris tersebut jika tidak digunakan.');
+            return;
+          }
+          const m = getMapelById(r.id_mapel);
+          if (!r.tingkat_kelas_list || !r.tingkat_kelas_list.length) {
+            showError('Centang minimal satu tingkat kelas untuk Naskah Soal ' + (m ? m.nama_mapel : '#' + (i + 1)) + '.');
+            return;
+          }
+
+          const kelasNums = r.tingkat_kelas_list.map(Number).sort(function (a, b) { return a - b; });
+          rincianNaskah.push({
+            id_mapel: r.id_mapel,
+            kode_mapel: m ? m.kode_mapel : '',
+            nama_mapel: m ? m.nama_mapel : '',
+            tingkat_kelas_list: kelasNums,
+            kelas_list: kelasNums,
+            jumlah_paket: kelasNums.length
+          });
+        }
+
+        const totals = computeTotals();
+        const pengawasEnabled = isPengawasEnabled();
+
+        if (
+          totals.totalKoreksi === 0 &&
+          totals.totalNaskah === 0 &&
+          totals.totalPengawas === 0
+        ) {
+          if (!pendingZeroConfirm) {
+            pendingZeroConfirm = true;
+            const komponen = pengawasEnabled
+              ? 'Koreksi, Naskah Soal, dan Pengawas Ruang'
+              : 'Koreksi dan Naskah Soal';
+
+            showError(
+              'Seluruh isian pekerjaan (' + komponen +
+              ') bernilai 0. Klik tombol "Kirim Data Pekerjaan SAS" sekali lagi jika Anda yakin ingin mengirim laporan nihil.'
+            );
+            return;
+          }
+        }
+
+        pendingZeroConfirm = false;
+
+        const payload = {
+          id_kegiatan: state.idKegiatan,
+          id_guru: idGuru,
+          rincian_koreksi: rincianKoreksi,
+          rincian_naskah: rincianNaskah,
+          jumlah_koreksi: totals.totalKoreksi,
+          jumlah_naskah: totals.totalNaskah,
+          jumlah_pengawas: totals.totalPengawas,
+          keterangan_pengawas: String(state.keteranganPengawas || '').trim()
+        };
+
+        state.isSubmitting = true;
+        el.btnSubmitForm.disabled = true;
+        el.btnSubmitForm.textContent = 'Menyimpan Data...';
+
+        google.script.run
+          .withSuccessHandler(function (res) {
+            state.isSubmitting = false;
+            el.btnSubmitForm.disabled = false;
+            el.btnSubmitForm.textContent = 'Kirim Data Pekerjaan SAS';
+
+            if (!res || !res.success) {
+              showError((res && res.message) || 'Gagal menyimpan data formulir.');
+              return;
+            }
+
+            const d = res.data || {};
+            const rh = d.rincian_honor || {};
+            const namaKegiatanLabel = (state.kegiatan && state.kegiatan.nama_kegiatan) || d.nama_kegiatan || 'Kegiatan SAS';
+            const fmtRp = function (n) {
+              return 'Rp' + Math.round(Number(n || 0)).toLocaleString('id-ID');
+            };
+
+            let waktuLabel = '';
+            if (d.waktu_simpan) {
+              const dt = new Date(d.waktu_simpan);
+              if (!Number.isNaN(dt.getTime())) {
+                waktuLabel =
+                  formatTanggalIndonesia(dt) + ' ' +
+                  dt.toLocaleTimeString('id-ID', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  });
+              }
+            }
+
+            el.sasForm.classList.add('hidden');
+            el.stateSuccess.classList.remove('hidden');
+            el.successTitle.textContent = d.mode === 'UPDATED' ? 'Data Pekerjaan Berhasil Diperbarui!' : 'Data Pekerjaan Berhasil Dikirim!';
+            el.successMsg.textContent = res.message || 'Terima kasih, data pekerjaan SAS Anda telah tercatat.';
+
+            const honorRowsHtml = [
+              '<div class="honor-popup-row">',
+              '  <div>',
+              '    <div class="honor-popup-item-title">Pengoreksian Lembar Jawaban</div>',
+              '    <div class="honor-popup-item-sub">' +
+                (d.jumlah_koreksi || 0) +
+                ' rombel/kelas &times; ' +
+                fmtRp(rh.tarif_koreksi) +
+                '</div>',
+              '  </div>',
+              '  <div class="honor-popup-amount">' +
+                fmtRp(rh.honor_koreksi) +
+              '</div>',
+              '</div>',
+
+              '<div class="honor-popup-row">',
+              '  <div>',
+              '    <div class="honor-popup-item-title">Pembuatan Naskah Soal</div>',
+              '    <div class="honor-popup-item-sub">' +
+                (d.jumlah_naskah || 0) +
+                ' paket soal &times; ' +
+                fmtRp(rh.tarif_naskah) +
+                '</div>',
+              '  </div>',
+              '  <div class="honor-popup-amount">' +
+                fmtRp(rh.honor_naskah) +
+              '</div>',
+              '</div>'
+            ];
+
+            if (isPengawasEnabled()) {
+              honorRowsHtml.push(
+                '<div class="honor-popup-row">',
+                '  <div>',
+                '    <div class="honor-popup-item-title">Pengawas Ruang SAS</div>',
+                '    <div class="honor-popup-item-sub">' +
+                  (d.jumlah_pengawas || 0) +
+                  ' kali mengawas &times; ' +
+                  fmtRp(rh.tarif_pengawas) +
+                '</div>',
+                '  </div>',
+                '  <div class="honor-popup-amount">' +
+                  fmtRp(rh.honor_pengawas) +
+                '</div>',
+                '</div>'
+              );
+            }
+
+            if (rh.is_panitia) {
+              honorRowsHtml.push(
+                '<div class="honor-popup-row honor-popup-row-panitia">',
+                '  <div>',
+                '    <div class="honor-popup-item-title">Honor Panitia SAS' + (rh.jabatan_panitia ? ' (' + escapeHtml(rh.jabatan_panitia) + ')' : '') + '</div>',
+                '    <div class="honor-popup-item-sub">Terdata dalam struktur kepanitiaan kegiatan ini</div>',
+                '  </div>',
+                '  <div class="honor-popup-amount">' + fmtRp(rh.honor_panitia) + '</div>',
+                '</div>'
+              );
+            }
+
+            if (Number(rh.honor_tambahan || 0) > 0) {
+              honorRowsHtml.push(
+                '<div class="honor-popup-row">',
+                '  <div>',
+                '    <div class="honor-popup-item-title">Komponen Tambahan</div>',
+                '    <div class="honor-popup-item-sub">' + escapeHtml(rh.keterangan_tambahan || 'Tugas tambahan terverifikasi') + '</div>',
+                '  </div>',
+                '  <div class="honor-popup-amount">' + fmtRp(rh.honor_tambahan) + '</div>',
+                '</div>'
+              );
+            }
+
+            const totalHonorAkhir = rh.is_panitia ? rh.total_honor_keseluruhan : rh.total_honor_pekerjaan;
+
+            const rincianPekerjaanItems = [];
+            (d.detail_koreksi || rincianKoreksi).forEach(function (item) {
+              rincianPekerjaanItems.push(
+                '<li><strong>Koreksi:</strong> ' + escapeHtml(item.nama_mapel || '') +
+                ' — Kelas ' + Number(item.tingkat_kelas || item.kelas || 0) +
+                ' (' + Number(item.jumlah_rombel || 1) + ' rombel)</li>'
+              );
+            });
+            (d.detail_naskah || rincianNaskah).forEach(function (item) {
+              const kList = Array.isArray(item.tingkat_kelas_list) ? item.tingkat_kelas_list : [];
+              rincianPekerjaanItems.push(
+                '<li><strong>Naskah Soal:</strong> ' + escapeHtml(item.nama_mapel || '') +
+                ' — Kelas ' + escapeHtml(kList.join(', ')) +
+                ' (' + Number(item.jumlah_paket || kList.length) + ' paket)</li>'
+              );
+            });
+            if (isPengawasEnabled() && Number(d.jumlah_pengawas || 0) > 0) {
+              const ketPengawas = d.keterangan_pengawas ? ' (' + escapeHtml(d.keterangan_pengawas) + ')' : '';
+              rincianPekerjaanItems.push(
+                '<li><strong>Pengawas Ruang:</strong> ' + Number(d.jumlah_pengawas) + ' kali mengawas' + ketPengawas + '</li>'
+              );
+            }
+
+            const receiptLines = [
+              '<div><strong>Nama Guru:</strong> ' + escapeHtml(d.nama_guru || '') + '</div>',
+              '<div><strong>Kegiatan:</strong> ' + escapeHtml(namaKegiatanLabel) + '</div>',
+              waktuLabel ? '<div><strong>Waktu Tercatat:</strong> ' + escapeHtml(waktuLabel) + '</div>' : '',
+              '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #cbd5e1;"><strong>Rincian Pekerjaan Tercatat:</strong></div>',
+              rincianPekerjaanItems.length
+                ? '<ul>' + rincianPekerjaanItems.join('') + '</ul>'
+                : '<div style="color:#64748b;margin-top:4px;">' +
+                (isPengawasEnabled()
+                 ? 'Laporan nihil (0 koreksi, 0 naskah, 0 pengawas).'
+                 : 'Laporan nihil (0 koreksi dan 0 naskah soal).') +
+              '</div>',
+              '<div style="margin-top:10px;padding-top:10px;border-top:1px dashed #cbd5e1;"><strong>Rincian Estimasi Honor:</strong></div>',
+              '<div style="margin-top:6px;">' + honorRowsHtml.join('') + '</div>',
+              '<div class="honor-popup-total" style="margin-top:10px;">',
+              '  <span>Total Estimasi Honor</span>',
+              '  <span>' + fmtRp(totalHonorAkhir) + '</span>',
+              '</div>'
+            ];
+            el.receiptBox.innerHTML = receiptLines.filter(Boolean).join('');
+
+            if (typeof window.openHonorSuccessPopup === 'function') {
+              window.openHonorSuccessPopup({
+                namaGuru: d.nama_guru || '',
+                namaKegiatan: namaKegiatanLabel,
+                mode: d.mode || 'CREATED',
+                rowsHtml: honorRowsHtml.join(''),
+                totalFormatted: fmtRp(totalHonorAkhir),
+                isPanitia: Boolean(rh.is_panitia)
+              });
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          })
+          .withFailureHandler(function (err) {
+            state.isSubmitting = false;
+            el.btnSubmitForm.disabled = false;
+            el.btnSubmitForm.textContent = 'Kirim Data Pekerjaan SAS';
+            showError('Terjadi kesalahan saat mengirim data: ' + (err && err.message ? err.message : err));
+          })
+          .apiSubmitPublicForm(payload);
+      });
+
+      el.btnEditAgain.addEventListener('click', function () {
+        el.stateSuccess.classList.add('hidden');
+        el.sasForm.classList.remove('hidden');
+        showError('');
+      });
+
+      initForm();
+    })();
+  </script>
+
+  <script>
+    (function () {
+      const modal = document.getElementById('honor-success-modal');
+      const badgeEl = document.getElementById('honor-modal-badge');
+      const thanksEl = document.getElementById('honor-modal-thanks-text');
+      const subEl = document.getElementById('honor-modal-sub-text');
+      const listEl = document.getElementById('honor-modal-list');
+      const totalEl = document.getElementById('honor-modal-total');
+      const noteEl = document.getElementById('honor-modal-note');
+      const closeBtn = document.getElementById('honor-modal-close-btn');
+
+      function closeHonorSuccessPopup() {
+        if (!modal) return;
+        modal.classList.remove('is-open');
+      }
+
+      window.openHonorSuccessPopup = function (info) {
+        if (!modal) return;
+        const nama = String((info && info.namaGuru) || 'Guru').trim();
+        const keg = String((info && info.namaKegiatan) || 'SAS').trim();
+        const isUpdate = info && info.mode === 'UPDATED';
+
+        badgeEl.textContent = isUpdate ? 'DATA BERHASIL DIPERBARUI' : 'DATA BERHASIL DIKIRIM';
+        thanksEl.textContent = 'Terima kasih Bapak/Ibu ' + nama + ' atas dedikasinya dalam menyukseskan ' + keg + '.';
+        subEl.textContent = 'Berikut rincian estimasi honor berdasarkan data pekerjaan yang telah Anda kirimkan:';
+        listEl.innerHTML = (info && info.rowsHtml) || '';
+        totalEl.textContent = (info && info.totalFormatted) || 'Rp0';
+        noteEl.textContent = (info && info.isPanitia)
+          ? '* Total sudah menggabungkan honor pekerjaan guru dan honor jabatan kepanitiaan Anda pada kegiatan ini.'
+          : '* Estimasi dihitung otomatis berdasarkan standar tarif kegiatan SAS yang berlaku.';
+
+        requestAnimationFrame(function () {
+          modal.classList.add('is-open');
+        });
+      };
+
+      if (closeBtn) closeBtn.addEventListener('click', closeHonorSuccessPopup);
+      if (modal) {
+        modal.addEventListener('click', function (e) {
+          if (e.target === modal) closeHonorSuccessPopup();
+        });
+      }
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && modal && modal.classList.contains('is-open')) {
+          closeHonorSuccessPopup();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
