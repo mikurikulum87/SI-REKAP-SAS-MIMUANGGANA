@@ -182,11 +182,13 @@
 
     // =========================================================================
     // [KONFIGURASI BACKEND GOOGLE APPS SCRIPT UNTUK GITHUB PAGES]
-    // Ganti URL di bawah dengan URL Web App (/exec) dari deployment Code.gs Infaq
+    // Tempelkan URL Web App (/exec) dari deployment Code.gs Infaq di dalam tanda kutip
     // =========================================================================
     const APPS_SCRIPT_API_URL = "https://script.google.com/macros/s/AKfycbwXS1Uo6_1a_-gQRAMudKObAvrwt7RRcL4VgzcNiedhef5f6eUYv33H6K8lUnLZTw20/exec";
 
     const SESSION_STORAGE_KEY = "mimu_infaq_session";
+    const LOCAL_AUTH_STORAGE_KEY = "mimu_infaq_local_auth";
+
     const isGAS = typeof google !== 'undefined' && google.script && google.script.run;
     const isApiConfigured = Boolean(
       typeof APPS_SCRIPT_API_URL === 'string' &&
@@ -1589,14 +1591,38 @@
     };
 
     // =========================================================================
-    // 5. PENGATURAN & MANAJEMEN KELAS
+    // 5. PENGATURAN, UBAH AKUN & MANAJEMEN KELAS
     // =========================================================================
-    const Pengaturan = ({ settings, saveSettings, classes, saveKelas, deleteKelas, setIsLoading, setLoadingText }) => {
+    const Pengaturan = ({
+      settings,
+      saveSettings,
+      classes,
+      saveKelas,
+      deleteKelas,
+      currentUser,
+      updateCredentials,
+      setIsLoading,
+      setLoadingText
+    }) => {
       const [formSettings, setFormSettings] = useState(settings);
       const [namaKelasBaru, setNamaKelasBaru] = useState('');
       const [modal, setModal] = useState({ isOpen: false, title: '', message: '', type: 'confirm', onConfirm: null });
 
+      // State Form Ubah Username & Kata Sandi
+      const [authForm, setAuthForm] = useState({
+        newUsername: currentUser?.username || 'admin',
+        oldPassword: '',
+        newPassword: '',
+        confirmPassword: ''
+      });
+      const [showAuthPass, setShowAuthPass] = useState({ old: false, next: false, confirm: false });
+
       useEffect(() => { setFormSettings(settings); }, [settings]);
+      useEffect(() => {
+        if (currentUser?.username) {
+          setAuthForm(prev => ({ ...prev, newUsername: currentUser.username }));
+        }
+      }, [currentUser]);
 
       const handleSaveSettings = async (e) => {
         e.preventDefault();
@@ -1620,6 +1646,90 @@
             isOpen: true,
             title: "Gagal Menyimpan",
             message: err.message || "Terjadi kesalahan saat menyimpan pengaturan.",
+            type: "danger",
+            confirmText: "Tutup",
+            onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+            onCancel: null
+          });
+        }
+      };
+
+      const handleUpdateAuth = async (e) => {
+        e.preventDefault();
+        const cleanUser = String(authForm.newUsername || '').trim();
+        const cleanOld = String(authForm.oldPassword || '').trim();
+        const cleanNew = String(authForm.newPassword || '').trim();
+        const cleanConfirm = String(authForm.confirmPassword || '').trim();
+
+        if (cleanUser.length < 3) {
+          setModal({
+            isOpen: true,
+            title: "Username Terlalu Pendek",
+            message: "Username baru minimal terdiri dari 3 karakter.",
+            type: "danger",
+            confirmText: "Mengerti",
+            onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+            onCancel: null
+          });
+          return;
+        }
+
+        if (cleanNew.length < 4) {
+          setModal({
+            isOpen: true,
+            title: "Kata Sandi Terlalu Pendek",
+            message: "Kata sandi baru minimal terdiri dari 4 karakter.",
+            type: "danger",
+            confirmText: "Mengerti",
+            onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+            onCancel: null
+          });
+          return;
+        }
+
+        if (cleanNew !== cleanConfirm) {
+          setModal({
+            isOpen: true,
+            title: "Konfirmasi Tidak Cocok",
+            message: "Kata sandi baru dan konfirmasi kata sandi baru tidak sama.",
+            type: "danger",
+            confirmText: "Periksa Kembali",
+            onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+            onCancel: null
+          });
+          return;
+        }
+
+        setIsLoading(true);
+        setLoadingText("Memperbarui username & kata sandi...");
+        try {
+          await updateCredentials({
+            oldPassword: cleanOld,
+            newUsername: cleanUser,
+            newPassword: cleanNew
+          });
+          setIsLoading(false);
+          setAuthForm(prev => ({
+            ...prev,
+            oldPassword: '',
+            newPassword: '',
+            confirmPassword: ''
+          }));
+          setModal({
+            isOpen: true,
+            title: "Akun Berhasil Diperbarui!",
+            message: `Username baru Anda adalah "${cleanUser}". Gunakan kredensial baru ini untuk login berikutnya.`,
+            type: "success",
+            confirmText: "Selesai",
+            onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+            onCancel: null
+          });
+        } catch (err) {
+          setIsLoading(false);
+          setModal({
+            isOpen: true,
+            title: "Gagal Mengubah Akun",
+            message: err.message || "Kata sandi saat ini tidak sesuai.",
             type: "danger",
             confirmText: "Tutup",
             onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
@@ -1701,8 +1811,9 @@
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <Modal {...modal} />
 
-          {/* Identitas Madrasah */}
+          {/* Kolom Kiri: Identitas Madrasah + Keamanan Akun */}
           <div className="lg:col-span-7 space-y-6">
+            {/* 1. Identitas Madrasah */}
             <div className="card-surface overflow-hidden">
               <div className="p-5 sm:p-6 border-b border-slate-100 bg-cyan-50/40">
                 <h2 className="text-base font-extrabold text-slate-900">Identitas Madrasah &amp; Kop Laporan</h2>
@@ -1749,7 +1860,109 @@
               </form>
             </div>
 
-            {/* Status Koneksi Backend */}
+            {/* 2. Keamanan Akun (Ubah Username & Kata Sandi) */}
+            <div className="card-surface overflow-hidden">
+              <div className="p-5 sm:p-6 border-b border-slate-100 bg-amber-50/50 flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-extrabold text-slate-900">Keamanan Akun Administrator</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">Ubah username dan kata sandi untuk masuk ke SI-REKAP INFAQ.</p>
+                </div>
+                <span className="w-9 h-9 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+                  <i className="fas fa-key"></i>
+                </span>
+              </div>
+
+              <form onSubmit={handleUpdateAuth} className="p-5 sm:p-6 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="form-label">Username Baru</label>
+                    <input
+                      type="text"
+                      required
+                      minLength={3}
+                      value={authForm.newUsername}
+                      onChange={e => setAuthForm({ ...authForm, newUsername: e.target.value })}
+                      placeholder="Minimal 3 karakter"
+                      className="form-input font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="form-label">Kata Sandi Saat Ini (Verifikasi)</label>
+                    <div className="relative">
+                      <input
+                        type={showAuthPass.old ? "text" : "password"}
+                        required
+                        value={authForm.oldPassword}
+                        onChange={e => setAuthForm({ ...authForm, oldPassword: e.target.value })}
+                        placeholder="Masukkan sandi lama"
+                        className="form-input pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowAuthPass(p => ({ ...p, old: !p.old }))}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-800 cursor-pointer"
+                      >
+                        <i className={`fas ${showAuthPass.old ? 'fa-eye-slash' : 'fa-eye'} text-xs`}></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="form-label">Kata Sandi Baru</label>
+                    <div className="relative">
+                      <input
+                        type={showAuthPass.next ? "text" : "password"}
+                        required
+                        minLength={4}
+                        value={authForm.newPassword}
+                        onChange={e => setAuthForm({ ...authForm, newPassword: e.target.value })}
+                        placeholder="Minimal 4 karakter"
+                        className="form-input pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowAuthPass(p => ({ ...p, next: !p.next }))}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-800 cursor-pointer"
+                      >
+                        <i className={`fas ${showAuthPass.next ? 'fa-eye-slash' : 'fa-eye'} text-xs`}></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="form-label">Konfirmasi Kata Sandi Baru</label>
+                    <div className="relative">
+                      <input
+                        type={showAuthPass.confirm ? "text" : "password"}
+                        required
+                        minLength={4}
+                        value={authForm.confirmPassword}
+                        onChange={e => setAuthForm({ ...authForm, confirmPassword: e.target.value })}
+                        placeholder="Ulangi sandi baru"
+                        className="form-input pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowAuthPass(p => ({ ...p, confirm: !p.confirm }))}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-800 cursor-pointer"
+                      >
+                        <i className={`fas ${showAuthPass.confirm ? 'fa-eye-slash' : 'fa-eye'} text-xs`}></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-2 flex justify-end">
+                  <button type="submit" className="btn-primary">
+                    <i className="fas fa-shield-alt"></i>
+                    <span>Simpan Username &amp; Sandi</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            {/* 3. Status Koneksi Backend */}
             <div className="card-surface p-5 text-xs space-y-2">
               <div className="flex items-center justify-between">
                 <span className="font-extrabold text-slate-800">Status Koneksi Backend Apps Script</span>
@@ -1765,7 +1978,7 @@
             </div>
           </div>
 
-          {/* Manajemen Kelas */}
+          {/* Kolom Kanan: Manajemen Kelas */}
           <div className="lg:col-span-5 card-surface overflow-hidden self-start">
             <div className="p-5 sm:p-6 border-b border-slate-100 bg-cyan-50/40">
               <h2 className="text-base font-extrabold text-slate-900">Manajemen Kelas</h2>
@@ -1786,7 +1999,7 @@
                 </button>
               </form>
 
-              <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
                 {activeClasses.length === 0 && (
                   <p className="text-xs text-slate-400 text-center py-6">Belum ada kelas terdaftar.</p>
                 )}
@@ -1913,10 +2126,15 @@
             });
             userObj = res.user;
           } else {
-            // Simulasi jeda singkat pada mode lokal agar feedback loading terasa halus
             await new Promise(r => setTimeout(r, 450));
-            if (loginForm.username.trim() === 'admin' && loginForm.password === 'admin123') {
-              userObj = { username: 'admin', nama: 'Administrator Infaq', role: 'Administrator' };
+            let localCreds = { username: 'admin', password: 'admin123' };
+            try {
+              const savedAuth = localStorage.getItem(LOCAL_AUTH_STORAGE_KEY);
+              if (savedAuth) localCreds = JSON.parse(savedAuth);
+            } catch (err) {}
+
+            if (loginForm.username.trim() === localCreds.username && loginForm.password === localCreds.password) {
+              userObj = { username: localCreds.username, nama: 'Administrator Infaq', role: 'Administrator' };
             } else {
               throw new Error('Username atau kata sandi tidak sesuai!');
             }
@@ -1930,6 +2148,63 @@
           setLoginError(err.message || 'Gagal masuk ke aplikasi.');
         } finally {
           setIsLoading(false);
+        }
+      };
+
+      // Proses Ubah Username & Kata Sandi
+      const updateCredentialsHandler = async ({ oldPassword, newUsername, newPassword }) => {
+        if (isApiConfigured) {
+          const res = await ApiBridge.post('updateCredentials', {
+            currentUsername: currentUser?.username || 'admin',
+            oldPassword,
+            newUsername,
+            newPassword
+          });
+          if (res && res.user) {
+            localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(res.user));
+            setCurrentUser(res.user);
+          }
+        } else if (isGAS) {
+          await new Promise((resolve, reject) => {
+            google.script.run
+              .withSuccessHandler((resStr) => {
+                const parsed = typeof resStr === 'string' ? JSON.parse(resStr) : resStr;
+                if (parsed && parsed.status === 'ERROR') {
+                  reject(new Error(parsed.message));
+                  return;
+                }
+                if (parsed && parsed.user) {
+                  localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(parsed.user));
+                  setCurrentUser(parsed.user);
+                }
+                resolve();
+              })
+              .withFailureHandler(reject)
+              .updateCredentialsGas(JSON.stringify({
+                currentUsername: currentUser?.username || 'admin',
+                oldPassword,
+                newUsername,
+                newPassword
+              }));
+          });
+        } else {
+          await new Promise(r => setTimeout(r, 350));
+          let localCreds = { username: 'admin', password: 'admin123' };
+          try {
+            const savedAuth = localStorage.getItem(LOCAL_AUTH_STORAGE_KEY);
+            if (savedAuth) localCreds = JSON.parse(savedAuth);
+          } catch (err) {}
+
+          if (oldPassword !== localCreds.password) {
+            throw new Error('Kata sandi saat ini tidak sesuai!');
+          }
+
+          const updatedCreds = { username: newUsername, password: newPassword };
+          localStorage.setItem(LOCAL_AUTH_STORAGE_KEY, JSON.stringify(updatedCreds));
+
+          const updatedUser = { ...(currentUser || {}), username: newUsername, nama: 'Administrator Infaq', role: 'Administrator' };
+          localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(updatedUser));
+          setCurrentUser(updatedUser);
         }
       };
 
@@ -2268,7 +2543,7 @@
               <div className="flex items-center justify-between bg-white/10 rounded-xl p-3">
                 <div className="min-w-0">
                   <p className="text-xs font-extrabold text-white truncate">{currentUser.nama || currentUser.username}</p>
-                  <p className="text-[10px] text-amber-300 font-semibold">{currentUser.role || 'Administrator'}</p>
+                  <p className="text-[10px] text-amber-300 font-semibold">@{currentUser.username}</p>
                 </div>
                 <button
                   type="button"
@@ -2326,6 +2601,8 @@
                   classes={classes}
                   saveKelas={saveKelasHandler}
                   deleteKelas={deleteKelasHandler}
+                  currentUser={currentUser}
+                  updateCredentials={updateCredentialsHandler}
                   setIsLoading={setIsLoading}
                   setLoadingText={setLoadingText}
                 />
