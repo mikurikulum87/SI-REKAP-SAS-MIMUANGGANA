@@ -1,0 +1,2342 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SI-REKAP INFAQ — MI Miftahul Ulum Anggana</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans (Seragam dengan SI-REKAP SAS) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- React & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Gradien Identitas Madrasah (Seragam dengan SI-REKAP SAS) */
+    .sidebar-gradient {
+      background: linear-gradient(180deg, #0f4c5c 0%, #115e73 55%, #0e7490 100%);
+    }
+
+    .card-surface {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      background: linear-gradient(135deg, #0e7490 0%, #0f4c5c 100%);
+      color: #ffffff;
+      font-weight: 700;
+      border-radius: 0.75rem;
+      padding: 0.625rem 1.15rem;
+      transition: all 0.18s ease;
+      cursor: pointer;
+    }
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      box-shadow: 0 6px 18px rgba(14, 116, 144, 0.25);
+    }
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      background-color: #ffffff;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      font-weight: 600;
+      border-radius: 0.75rem;
+      padding: 0.625rem 1.15rem;
+      transition: all 0.18s ease;
+      cursor: pointer;
+    }
+    .btn-secondary:hover {
+      background-color: #f8fafc;
+      border-color: #94a3b8;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 0.375rem;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 0.625rem 0.875rem;
+      font-size: 0.875rem;
+      color: #0f172a;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.75rem;
+      outline: none;
+      transition: all 0.15s ease;
+    }
+    .form-input:focus {
+      border-color: #0e7490;
+      box-shadow: 0 0 0 3px rgba(14, 116, 144, 0.14);
+    }
+
+    /* Tabel Laporan Standar SI-REKAP SAS */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8125rem;
+    }
+    .data-table th {
+      background-color: #ecfeff;
+      color: #164e63;
+      font-weight: 800;
+      text-transform: uppercase;
+      font-size: 0.7rem;
+      letter-spacing: 0.04em;
+      padding: 0.75rem 0.85rem;
+      border-bottom: 2px solid #a5f3fc;
+    }
+    .data-table td {
+      padding: 0.65rem 0.85rem;
+      border-bottom: 1px solid #e2e8f0;
+      color: #1e293b;
+    }
+    .data-table tbody tr:hover {
+      background-color: #f8fafc;
+    }
+
+    /* Mode Cetak Resmi (Print A4) */
+    @media print {
+      .no-print { display: none !important; }
+      body {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .print-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      .data-table th,
+      .data-table td {
+        border: 1px solid #334155 !important;
+        padding: 6px 8px !important;
+        color: #000000 !important;
+      }
+      .data-table th {
+        background-color: #f1f5f9 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .print-highlight {
+        background-color: #ecfeff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #0e7490; border-radius: 9999px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // =========================================================================
+    // [KONFIGURASI BACKEND GOOGLE APPS SCRIPT UNTUK GITHUB PAGES]
+    // Ganti URL di bawah dengan URL Web App (/exec) dari deployment Code.gs Infaq
+    // =========================================================================
+    const APPS_SCRIPT_API_URL = "https://script.google.com/macros/s/AKfycbwXS1Uo6_1a_-gQRAMudKObAvrwt7RRcL4VgzcNiedhef5f6eUYv33H6K8lUnLZTw20/exec";
+
+    const SESSION_STORAGE_KEY = "mimu_infaq_session";
+    const isGAS = typeof google !== 'undefined' && google.script && google.script.run;
+    const isApiConfigured = Boolean(
+      typeof APPS_SCRIPT_API_URL === 'string' &&
+      APPS_SCRIPT_API_URL.indexOf('GANTI_DENGAN_ID_DEPLOYMENT') === -1 &&
+      APPS_SCRIPT_API_URL.indexOf('https://script.google.com/') === 0
+    );
+
+    // =========================================================================
+    // INDEXEDDB FALLBACK (Jika dijalankan lokal sebelum URL /exec dipasang)
+    // =========================================================================
+    const DB_NAME = 'InfaqMIMiftahulUlum';
+    const initDB = () => new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('classes')) db.createObjectStore('classes', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('transactions')) db.createObjectStore('transactions', { keyPath: 'id' });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+
+    const dbOp = async (storeName, operation, data = null) => {
+      const db = await initDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, operation === 'get' || operation === 'getAll' ? 'readonly' : 'readwrite');
+        const store = tx.objectStore(storeName);
+        let request;
+        if (operation === 'getAll') request = store.getAll();
+        else if (operation === 'get') request = store.get(data);
+        else if (operation === 'put') request = store.put(data);
+        else if (operation === 'delete') request = store.delete(data);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    };
+
+    // =========================================================================
+    // API BRIDGE (FETCH KE APPS SCRIPT / GAS / INDEXEDDB)
+    // =========================================================================
+    const ApiBridge = {
+      async post(action, payload = {}) {
+        if (isApiConfigured) {
+          const response = await fetch(APPS_SCRIPT_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action, ...payload })
+          });
+          if (!response.ok) throw new Error('Gagal terhubung ke server Google Apps Script');
+          const res = await response.json();
+          if (res && res.status === 'ERROR') throw new Error(res.message || 'Terjadi kesalahan server');
+          return res;
+        }
+        return null;
+      }
+    };
+
+    const defaultSettings = {
+      id: 'config',
+      namaMadrasah: 'MI Miftahul Ulum Anggana',
+      npsn: '60723235',
+      alamat: 'Jl. Samarinda No. 194, Desa Sungai Mariam, Kec. Anggana, Kab. Kutai Kartanegara 75381',
+      slogan: 'Madrasah Maju, Bermutu, Mendunia',
+      namaKepala: 'Handayani Saputri, S.Pd, Gr',
+      namaBendahara: 'Imroatul Hamidah, S.Pd.I',
+      tahunAjaran: '2026/2027'
+    };
+
+    // =========================================================================
+    // HELPER FORMAT RUPIAH & TANGGAL
+    // =========================================================================
+    const formatRp = (num) =>
+      new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(num || 0);
+
+    const formatNumberDots = (num) =>
+      new Intl.NumberFormat('id-ID').format(Number(num) || 0);
+
+    const generateId = () => 'TRX-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+
+    const formatDateWithDay = (dateStr) => {
+      if (!dateStr) return '-';
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      const [y, m, d] = parts;
+      const dateObj = new Date(parseInt(y, 10), parseInt(m, 10) - 1, parseInt(d, 10));
+      const dayName = dateObj.toLocaleDateString('id-ID', { weekday: 'long' });
+      const formattedDay = dayName === 'Jumat' ? "Jum'at" : dayName;
+      return `${formattedDay}, ${String(d).padStart(2, '0')}-${String(m).padStart(2, '0')}-${y}`;
+    };
+
+    // =========================================================================
+    // KOMPONEN LOGO MADRASAH (OTOMATIS CARI ./logo.png -> FALLBACK -> SVG)
+    // =========================================================================
+    const MadrasahLogo = ({ className = "w-12 h-12" }) => {
+      const [srcIdx, setSrcIdx] = useState(0);
+      const sources = [
+        "./logo.png",
+        "./logo.jpg",
+        "./Logo.png",
+        "https://iili.io/BtQtIft.png"
+      ];
+
+      if (srcIdx >= sources.length) {
+        return (
+          <svg className="w-7 h-7 text-cyan-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l9-5-9-5-9 5 9 5z"/>
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
+          </svg>
+        );
+      }
+
+      return (
+        <img
+          src={sources[srcIdx]}
+          onError={() => setSrcIdx(prev => prev + 1)}
+          alt="Logo MI Miftahul Ulum Anggana"
+          className={`${className} object-contain`}
+        />
+      );
+    };
+
+    // =========================================================================
+    // LOADING OVERLAY MODAL (TAMPIL SAAT LOGIN, LOGOUT & SINKRONISASI)
+    // =========================================================================
+    const LoadingModal = ({ isOpen, message = "Memproses data...", subMessage = "Mohon tunggu sebentar..." }) => {
+      if (!isOpen) return null;
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl border border-cyan-100 shadow-2xl p-6 text-center max-w-sm w-full flex flex-col items-center">
+            <div className="w-12 h-12 border-4 border-cyan-700 border-t-amber-400 rounded-full animate-spin mb-4"></div>
+            <h3 className="text-base font-extrabold text-slate-900">{message}</h3>
+            <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">{subMessage}</p>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // MODAL KONFIRMASI & NOTIFIKASI
+    // =========================================================================
+    const Modal = ({ isOpen, title, message, type = 'confirm', confirmText = 'Ya, Lanjutkan', cancelText = 'Batal', onConfirm, onCancel }) => {
+      if (!isOpen) return null;
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl border border-slate-100 shadow-2xl max-w-md w-full p-6 text-center">
+            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4 ${
+              type === 'danger' ? 'bg-rose-50 text-rose-600 border border-rose-200' :
+              type === 'success' ? 'bg-emerald-50 text-emerald-600 border border-emerald-200' :
+              type === 'info' ? 'bg-cyan-50 text-cyan-700 border border-cyan-200' :
+              'bg-amber-50 text-amber-600 border border-amber-200'
+            }`}>
+              <i className={`fas ${
+                type === 'danger' ? 'fa-trash-alt' :
+                type === 'success' ? 'fa-check-circle' :
+                type === 'info' ? 'fa-info-circle' : 'fa-question-circle'
+              } text-2xl`}></i>
+            </div>
+            {title && <h3 className="text-lg font-extrabold text-slate-900 mb-2">{title}</h3>}
+            <p className="text-slate-600 text-xs sm:text-sm mb-6 whitespace-pre-line leading-relaxed">{message}</p>
+            <div className="flex justify-center gap-3">
+              {onCancel && (
+                <button type="button" onClick={onCancel} className="btn-secondary text-xs sm:text-sm">
+                  {cancelText}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onConfirm}
+                className={`px-5 py-2.5 text-white text-xs sm:text-sm font-bold rounded-xl transition shadow-sm cursor-pointer ${
+                  type === 'danger' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-cyan-800 hover:bg-cyan-900'
+                }`}
+              >
+                {confirmText}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 1. DASHBOARD STATISTIK
+    // =========================================================================
+    const Dashboard = ({ transactions, classes, deleteTransaction, setIsLoading, setLoadingText, setCurrentTab }) => {
+      const chartRef = useRef(null);
+      const chartInstance = useRef(null);
+      const [modal, setModal] = useState({ isOpen: false, title: '', message: '', type: 'confirm', onConfirm: null, onCancel: null });
+
+      const { saldo, totalPemasukan, totalPengeluaran } = useMemo(() => {
+        let p = 0, e = 0;
+        transactions.filter(t => t.status !== 'void').forEach(t => {
+          if (t.tipe === 'pemasukan') p += Number(t.nominal);
+          if (t.tipe === 'pengeluaran') e += Number(t.nominal);
+        });
+        return { saldo: p - e, totalPemasukan: p, totalPengeluaran: e };
+      }, [transactions]);
+
+      useEffect(() => {
+        if (!chartRef.current) return;
+        if (chartInstance.current) chartInstance.current.destroy();
+
+        const ctx = chartRef.current.getContext('2d');
+        const monthlyData = transactions
+          .filter(t => t.tipe === 'pemasukan' && t.status !== 'void' && t.tanggal)
+          .reduce((acc, curr) => {
+            const month = curr.tanggal.substring(0, 7);
+            acc[month] = (acc[month] || 0) + Number(curr.nominal);
+            return acc;
+          }, {});
+
+        const labels = Object.keys(monthlyData).sort().slice(-6);
+        const data = labels.map(l => monthlyData[l]);
+
+        chartInstance.current = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: labels.length ? labels : ['Belum ada data'],
+            datasets: [{
+              label: 'Pemasukan Infaq Bulanan (Rp)',
+              data: data.length ? data : [0],
+              backgroundColor: '#0e7490',
+              hoverBackgroundColor: '#0f4c5c',
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false }
+            }
+          }
+        });
+
+        return () => {
+          if (chartInstance.current) chartInstance.current.destroy();
+        };
+      }, [transactions]);
+
+      const handleHapusTrx = (t) => {
+        const label = t.tipe === 'pemasukan'
+          ? `Infaq ${classes.find(c => c.id === t.kelasId)?.nama || 'Kelas'}`
+          : t.keterangan;
+
+        setModal({
+          isOpen: true,
+          title: "Hapus Transaksi",
+          message: `Hapus transaksi "${label}" sebesar ${formatRp(t.nominal)} pada tanggal ${t.tanggal}?\n\nData akan dihapus permanen dari database.`,
+          type: "danger",
+          confirmText: "Ya, Hapus Data",
+          cancelText: "Batal",
+          onConfirm: async () => {
+            setModal(m => ({ ...m, isOpen: false }));
+            setIsLoading(true);
+            setLoadingText("Menghapus transaksi dari database...");
+            try {
+              await deleteTransaction(t.id);
+              setIsLoading(false);
+              setModal({
+                isOpen: true,
+                title: "Berhasil Dihapus",
+                message: `Transaksi "${label}" telah berhasil dihapus.`,
+                type: "success",
+                confirmText: "Selesai",
+                onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+                onCancel: null
+              });
+            } catch (err) {
+              setIsLoading(false);
+              setModal({
+                isOpen: true,
+                title: "Gagal Menghapus",
+                message: err.message || "Terjadi kesalahan saat menghapus data.",
+                type: "danger",
+                confirmText: "Tutup",
+                onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+                onCancel: null
+              });
+            }
+          },
+          onCancel: () => setModal(m => ({ ...m, isOpen: false }))
+        });
+      };
+
+      return (
+        <div className="space-y-6">
+          <Modal {...modal} />
+
+          {/* Banner Sambutan Seragam SI-REKAP SAS */}
+          <div className="sidebar-gradient text-white p-6 sm:p-7 rounded-2xl shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <span className="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold bg-amber-400/20 text-amber-200 border border-amber-300/30 mb-2">
+                SI-REKAP INFAQ MADRASAH
+              </span>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">Assalamu'alaikum, Administrator Infaq!</h2>
+              <p className="text-cyan-100 text-xs sm:text-sm mt-1">
+                Sistem pengelolaan penerimaan infaq Jum'at, pengeluaran kas, dan pelaporan keuangan MI Miftahul Ulum Anggana.
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setCurrentTab('input')}
+                className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-xs sm:text-sm shadow-sm transition cursor-pointer flex items-center gap-2"
+              >
+                <i className="fas fa-plus-circle"></i>
+                <span>Input Infaq Jum'at</span>
+              </button>
+            </div>
+          </div>
+
+          {/* 3 Kartu KPI */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+            <div className="card-surface p-5 border-l-4 border-l-cyan-700">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Saldo Kas Infaq</p>
+                <span className="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-800 flex items-center justify-center">
+                  <i className="fas fa-wallet"></i>
+                </span>
+              </div>
+              <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">{formatRp(saldo)}</h3>
+              <p className="text-[11px] text-slate-400 mt-1">Selisih pemasukan dikurangi pengeluaran</p>
+            </div>
+
+            <div className="card-surface p-5 border-l-4 border-l-emerald-600">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Pemasukan</p>
+                <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                  <i className="fas fa-arrow-down"></i>
+                </span>
+              </div>
+              <h3 className="text-2xl font-extrabold text-emerald-700 mt-2">{formatRp(totalPemasukan)}</h3>
+              <p className="text-[11px] text-slate-400 mt-1">Akumulasi setoran infaq seluruh kelas</p>
+            </div>
+
+            <div className="card-surface p-5 border-l-4 border-l-amber-500">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Pengeluaran</p>
+                <span className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+                  <i className="fas fa-arrow-up"></i>
+                </span>
+              </div>
+              <h3 className="text-2xl font-extrabold text-rose-600 mt-2">{formatRp(totalPengeluaran)}</h3>
+              <p className="text-[11px] text-slate-400 mt-1">Penggunaan kas untuk kegiatan &amp; sosial</p>
+            </div>
+          </div>
+
+          {/* Grafik & Transaksi Terbaru */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className="lg:col-span-6 card-surface p-5 sm:p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900">Grafik Pemasukan Infaq Bulanan</h3>
+                  <p className="text-xs text-slate-400">6 periode bulan terakhir yang tercatat</p>
+                </div>
+              </div>
+              <div className="relative h-64 w-full">
+                <canvas ref={chartRef}></canvas>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 card-surface p-5 sm:p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900">Aktivitas Transaksi Terbaru</h3>
+                  <p className="text-xs text-slate-400">5 pencatatan masuk/keluar terakhir</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCurrentTab('laporan')}
+                  className="text-xs font-bold text-cyan-800 hover:underline cursor-pointer"
+                >
+                  Lihat Laporan →
+                </button>
+              </div>
+              <div className="space-y-2.5">
+                {transactions
+                  .filter(t => t.status !== 'void')
+                  .sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal))
+                  .slice(0, 5)
+                  .map(t => (
+                    <div key={t.id} className="flex justify-between items-center p-3 bg-slate-50/70 hover:bg-cyan-50/40 rounded-xl border border-slate-100 transition">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0 ${t.tipe === 'pemasukan' ? 'bg-cyan-700' : 'bg-rose-600'}`}>
+                          <i className={`fas ${t.tipe === 'pemasukan' ? 'fa-hand-holding-heart' : 'fa-receipt'} text-xs`}></i>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs sm:text-sm font-bold text-slate-800 truncate">
+                            {t.tipe === 'pemasukan' ? `Infaq ${classes.find(c => c.id === t.kelasId)?.nama || 'Kelas'}` : t.keterangan}
+                          </p>
+                          <p className="text-[11px] text-slate-400">{formatDateWithDay(t.tanggal)}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <span className={`text-xs sm:text-sm font-extrabold ${t.tipe === 'pemasukan' ? 'text-emerald-700' : 'text-rose-600'}`}>
+                          {t.tipe === 'pemasukan' ? '+' : '-'}{formatRp(t.nominal)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleHapusTrx(t)}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                          title="Hapus Transaksi"
+                        >
+                          <i className="fas fa-trash-alt text-xs"></i>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                {transactions.filter(t => t.status !== 'void').length === 0 && (
+                  <p className="text-slate-400 text-xs text-center py-8">Belum ada transaksi tercatat.</p>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 2. INPUT INFAQ JUM'AT (GRID COMPACT + QUICK NOMINAL + FILTER STATUS)
+    // =========================================================================
+    const InputInfaq = ({ classes, addTransactions, deleteTransaction, transactions, setIsLoading, setLoadingText }) => {
+      const [tanggal, setTanggal] = useState(() => localStorage.getItem('infaqDraftTanggal') || new Date().toISOString().split('T')[0]);
+      const [inputs, setInputs] = useState(() => JSON.parse(localStorage.getItem('infaqDraftInputs') || '{}'));
+      const [filterStatus, setFilterStatus] = useState('all'); // 'all' | 'pending' | 'saved'
+      const [searchQuery, setSearchQuery] = useState('');
+      const [modal, setModal] = useState({ isOpen: false, title: '', message: '', type: 'confirm', onConfirm: null, onCancel: null });
+
+      useEffect(() => { localStorage.setItem('infaqDraftTanggal', tanggal); }, [tanggal]);
+      useEffect(() => { localStorage.setItem('infaqDraftInputs', JSON.stringify(inputs)); }, [inputs]);
+
+      const activeClasses = useMemo(() => {
+        return classes.filter(c => !c.deleted).sort((a, b) => Number(a.urutan) - Number(b.urutan));
+      }, [classes]);
+
+      const existingDataToday = useMemo(
+        () => transactions.filter(t => t.tanggal === tanggal && t.tipe === 'pemasukan' && t.status !== 'void'),
+        [transactions, tanggal]
+      );
+
+      const savedCount = activeClasses.filter(c => existingDataToday.some(t => t.kelasId === c.id)).length;
+      const pendingCount = Math.max(0, activeClasses.length - savedCount);
+      const progressPercent = activeClasses.length > 0 ? Math.round((savedCount / activeClasses.length) * 100) : 0;
+      const allFilled = activeClasses.length > 0 && pendingCount === 0;
+
+      const filteredClasses = useMemo(() => {
+        return activeClasses.filter(c => {
+          const isSaved = existingDataToday.some(t => t.kelasId === c.id);
+          if (filterStatus === 'pending' && isSaved) return false;
+          if (filterStatus === 'saved' && !isSaved) return false;
+          if (searchQuery.trim()) {
+            return String(c.nama || '').toLowerCase().includes(searchQuery.trim().toLowerCase());
+          }
+          return true;
+        });
+      }, [activeClasses, existingDataToday, filterStatus, searchQuery]);
+
+      const handleInputChange = (classId, value) => {
+        const num = String(value || '').replace(/[^0-9]/g, '');
+        setInputs(prev => ({ ...prev, [classId]: num }));
+      };
+
+      const handleQuickAdd = (classId, delta) => {
+        const current = Number(inputs[classId] || 0);
+        setInputs(prev => ({ ...prev, [classId]: String(current + delta) }));
+      };
+
+      const handleClearSingle = (classId) => {
+        setInputs(prev => {
+          const copy = { ...prev };
+          delete copy[classId];
+          return copy;
+        });
+      };
+
+      const handleKeyDown = (e, currentClassId) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const unsavedIds = filteredClasses
+            .filter(c => !existingDataToday.some(t => t.kelasId === c.id))
+            .map(c => c.id);
+          const pos = unsavedIds.indexOf(currentClassId);
+          if (pos !== -1 && pos + 1 < unsavedIds.length) {
+            const nextEl = document.getElementById(`infaq-card-input-${unsavedIds[pos + 1]}`);
+            if (nextEl) nextEl.focus();
+          }
+        }
+      };
+
+      const draftEntries = useMemo(() => {
+        return activeClasses.filter(c => {
+          const isSaved = existingDataToday.some(t => t.kelasId === c.id);
+          return !isSaved && inputs[c.id] !== undefined && inputs[c.id] !== '' && Number(inputs[c.id]) > 0;
+        });
+      }, [activeClasses, existingDataToday, inputs]);
+
+      const totalDraft = draftEntries.reduce((sum, c) => sum + (Number(inputs[c.id]) || 0), 0);
+      const totalSaved = existingDataToday.reduce((sum, t) => sum + Number(t.nominal), 0);
+
+      const handleReset = () => {
+        setInputs({});
+        localStorage.removeItem('infaqDraftInputs');
+      };
+
+      const handleDeleteSavedClassTrx = (cls, trx) => {
+        setModal({
+          isOpen: true,
+          title: "Batalkan Setoran Kelas?",
+          message: `Hapus data setoran ${cls.nama} sebesar ${formatRp(trx.nominal)} pada tanggal ${formatDateWithDay(tanggal)} agar dapat diinput ulang?`,
+          type: "danger",
+          confirmText: "Ya, Hapus Setoran",
+          cancelText: "Batal",
+          onConfirm: async () => {
+            setModal(m => ({ ...m, isOpen: false }));
+            setIsLoading(true);
+            setLoadingText(`Menghapus setoran ${cls.nama}...`);
+            try {
+              await deleteTransaction(trx.id);
+              setIsLoading(false);
+            } catch (err) {
+              setIsLoading(false);
+              setModal({
+                isOpen: true,
+                title: "Gagal Menghapus",
+                message: err.message || "Gagal menghapus setoran kelas.",
+                type: "danger",
+                confirmText: "Tutup",
+                onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+                onCancel: null
+              });
+            }
+          },
+          onCancel: () => setModal(m => ({ ...m, isOpen: false }))
+        });
+      };
+
+      const handleSimpan = () => {
+        if (draftEntries.length === 0) {
+          setModal({
+            isOpen: true,
+            title: "Belum Ada Nominal Diisi",
+            message: "Silakan isi nominal infaq minimal pada satu kelas terlebih dahulu.",
+            type: "info",
+            confirmText: "Mengerti",
+            onConfirm: () => setModal(m => ({ ...m, isOpen: false }))
+          });
+          return;
+        }
+
+        const newTransactions = draftEntries.map(c => ({
+          id: generateId(),
+          tipe: 'pemasukan',
+          tanggal: tanggal,
+          nominal: Number(inputs[c.id]) || 0,
+          kelasId: c.id,
+          kategori: 'Infaq Jumat',
+          keterangan: `Infaq Jumat ${c.nama}`,
+          timestamp: new Date().toISOString(),
+          status: 'valid'
+        }));
+
+        setModal({
+          isOpen: true,
+          title: "Konfirmasi Simpan Infaq Jum'at",
+          message: `Simpan setoran infaq untuk ${newTransactions.length} kelas pada ${formatDateWithDay(tanggal)} dengan total ${formatRp(totalDraft)}?`,
+          type: "confirm",
+          confirmText: "Ya, Simpan Sekarang",
+          cancelText: "Batal",
+          onConfirm: async () => {
+            setModal(m => ({ ...m, isOpen: false }));
+            setIsLoading(true);
+            setLoadingText("Menyimpan data infaq ke Google Sheets...");
+            try {
+              await addTransactions(newTransactions);
+              setIsLoading(false);
+              handleReset();
+              setModal({
+                isOpen: true,
+                title: "Setoran Berhasil Disimpan!",
+                message: `Data infaq ${newTransactions.length} kelas (${formatRp(totalDraft)}) telah tersimpan ke database.`,
+                type: "success",
+                confirmText: "Selesai",
+                onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+                onCancel: null
+              });
+            } catch (err) {
+              setIsLoading(false);
+              setModal({
+                isOpen: true,
+                title: "Gagal Menyimpan",
+                message: err.message || "Terjadi kesalahan saat menyimpan data ke database.",
+                type: "danger",
+                confirmText: "Tutup",
+                onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+                onCancel: null
+              });
+            }
+          },
+          onCancel: () => setModal(m => ({ ...m, isOpen: false }))
+        });
+      };
+
+      return (
+        <div className="space-y-5 pb-24">
+          <Modal {...modal} />
+
+          {/* Panel Kontrol Atas: Tanggal, Progres Setoran & Filter */}
+          <div className="card-surface p-5 sm:p-6">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+              <div>
+                <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-50 text-cyan-800 border border-cyan-200 mb-1">
+                  Penginputan Cepat Per Kelas
+                </span>
+                <h2 className="text-xl font-extrabold text-slate-900">Input Infaq Jum'at</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Pilih tanggal Jum'at, lalu ketik nominal atau gunakan tombol cepat pada kartu masing-masing kelas.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-end gap-3">
+                <div>
+                  <label className="form-label">Tanggal Jum'at</label>
+                  <input
+                    type="date"
+                    value={tanggal}
+                    onChange={(e) => setTanggal(e.target.value)}
+                    className="form-input text-xs sm:text-sm font-semibold"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTanggal(new Date().toISOString().split('T')[0])}
+                  className="btn-secondary text-xs py-2.5"
+                >
+                  Hari Ini
+                </button>
+              </div>
+            </div>
+
+            {/* Ringkasan Progres & Total Hari Ini */}
+            <div className="mt-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+              <div className="md:col-span-5 bg-slate-50 rounded-xl p-3.5 border border-slate-200/70">
+                <div className="flex items-center justify-between text-xs font-bold mb-1.5">
+                  <span className="text-slate-600">Progres Setoran Kelas</span>
+                  <span className="text-cyan-800">{savedCount} / {activeClasses.length} Kelas ({progressPercent}%)</span>
+                </div>
+                <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-cyan-700 to-emerald-500 transition-all duration-300"
+                    style={{ width: `${progressPercent}%` }}
+                  ></div>
+                </div>
+              </div>
+
+              <div className="md:col-span-7 grid grid-cols-3 gap-2.5">
+                <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3">
+                  <p className="text-[10px] font-bold uppercase text-emerald-800">Sudah Tersimpan</p>
+                  <p className="text-xs sm:text-sm font-extrabold text-emerald-900 mt-0.5 truncate">{formatRp(totalSaved)}</p>
+                </div>
+                <div className="bg-amber-50/80 border border-amber-200/80 rounded-xl p-3">
+                  <p className="text-[10px] font-bold uppercase text-amber-800">Draft Baru ({draftEntries.length})</p>
+                  <p className="text-xs sm:text-sm font-extrabold text-amber-900 mt-0.5 truncate">{formatRp(totalDraft)}</p>
+                </div>
+                <div className="bg-cyan-50/80 border border-cyan-200/80 rounded-xl p-3">
+                  <p className="text-[10px] font-bold uppercase text-cyan-800">Total Hari Ini</p>
+                  <p className="text-xs sm:text-sm font-extrabold text-cyan-950 mt-0.5 truncate">{formatRp(totalSaved + totalDraft)}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Filter Tab & Pencarian Kelas */}
+            <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="inline-flex p-1 bg-slate-100 rounded-xl self-start">
+                <button
+                  type="button"
+                  onClick={() => setFilterStatus('all')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${filterStatus === 'all' ? 'bg-white text-cyan-900 shadow-xs' : 'text-slate-600'}`}
+                >
+                  Semua ({activeClasses.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterStatus('pending')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${filterStatus === 'pending' ? 'bg-white text-amber-700 shadow-xs' : 'text-slate-600'}`}
+                >
+                  Belum Setor ({pendingCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilterStatus('saved')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${filterStatus === 'saved' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600'}`}
+                >
+                  Sudah Setor ({savedCount})
+                </button>
+              </div>
+
+              <div className="relative w-full sm:w-60">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  placeholder="Cari nama kelas..."
+                  className="form-input pl-9 py-2 text-xs"
+                />
+                <i className="fas fa-search absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+              </div>
+            </div>
+          </div>
+
+          {/* Grid Kartu Kelas (2-3 Kolom Compact, Bebas Scroll Panjang) */}
+          {activeClasses.length === 0 ? (
+            <div className="card-surface p-10 text-center">
+              <p className="text-sm font-bold text-slate-700">Belum ada data kelas terdaftar.</p>
+              <p className="text-xs text-slate-500 mt-1">Silakan tambahkan daftar kelas terlebih dahulu melalui menu <strong>Pengaturan</strong>.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+              {filteredClasses.map((c, idx) => {
+                const existingTrx = existingDataToday.find(t => t.kelasId === c.id);
+                const isSaved = !!existingTrx;
+                const rawDraft = inputs[c.id] || '';
+                const hasDraft = !isSaved && Number(rawDraft) > 0;
+
+                return (
+                  <div
+                    key={c.id}
+                    className={`rounded-2xl border p-4 transition-all ${
+                      isSaved
+                        ? 'bg-emerald-50/40 border-emerald-200'
+                        : hasDraft
+                          ? 'bg-amber-50/40 border-amber-300 shadow-sm'
+                          : 'bg-white border-slate-200/90 hover:border-cyan-300'
+                    }`}
+                  >
+                    {/* Header Kartu Kelas */}
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className={`w-7 h-7 rounded-lg text-xs font-extrabold flex items-center justify-center shrink-0 ${
+                          isSaved ? 'bg-emerald-600 text-white' : hasDraft ? 'bg-amber-400 text-slate-900' : 'bg-cyan-50 text-cyan-800'
+                        }`}>
+                          {idx + 1}
+                        </span>
+                        <h3 className="text-sm font-extrabold text-slate-900 truncate">{c.nama}</h3>
+                      </div>
+
+                      {isSaved ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 shrink-0">
+                          <i className="fas fa-check-circle"></i> Tersimpan
+                        </span>
+                      ) : hasDraft ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 shrink-0">
+                          Draft Baru
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 shrink-0">
+                          Belum Setor
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Isi Kartu: Mode Sudah Tersimpan vs Mode Input Cepat */}
+                    {isSaved ? (
+                      <div className="flex items-center justify-between bg-white rounded-xl px-3.5 py-2.5 border border-emerald-200/80">
+                        <div>
+                          <p className="text-[10px] text-slate-400 font-semibold">Nominal Tercatat</p>
+                          <p className="text-base font-extrabold text-emerald-800">{formatRp(existingTrx.nominal)}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSavedClassTrx(c, existingTrx)}
+                          className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                          title="Hapus & Input Ulang"
+                        >
+                          <i className="fas fa-trash-alt text-xs"></i>
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5">
+                        <div className="relative">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-400">Rp</span>
+                          <input
+                            id={`infaq-card-input-${c.id}`}
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="0"
+                            value={rawDraft ? formatNumberDots(rawDraft) : ''}
+                            onChange={(e) => handleInputChange(c.id, e.target.value)}
+                            onKeyDown={(e) => handleKeyDown(e, c.id)}
+                            className="w-full pl-9 pr-8 py-2 border border-slate-300 rounded-xl text-right font-extrabold text-base text-slate-900 bg-white focus:border-cyan-700 focus:ring-2 focus:ring-cyan-700/15 outline-none"
+                          />
+                          {rawDraft && (
+                            <button
+                              type="button"
+                              onClick={() => handleClearSingle(c.id)}
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600 text-xs cursor-pointer"
+                              title="Kosongkan"
+                            >
+                              <i className="fas fa-times-circle"></i>
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Tombol Cepat Nominal */}
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {[10000, 20000, 50000, 100000].map(nom => (
+                            <button
+                              key={nom}
+                              type="button"
+                              onClick={() => handleQuickAdd(c.id, nom)}
+                              className="flex-1 py-1 px-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-cyan-100 text-slate-700 hover:text-cyan-900 transition cursor-pointer"
+                            >
+                              +{nom / 1000}rb
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Bilah Simpan Melayang di Bawah (Sticky Action Bar) */}
+          <div className="fixed bottom-4 inset-x-4 md:left-72 md:right-8 z-30">
+            <div className="max-w-5xl mx-auto bg-slate-900/95 backdrop-blur-md text-white rounded-2xl px-4 sm:px-6 py-3.5 shadow-2xl border border-slate-700/80 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-amber-400 text-slate-900 flex items-center justify-center font-extrabold shrink-0">
+                  <i className="fas fa-coins"></i>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-300">
+                    Input Baru ({draftEntries.length} Kelas) • <span className="text-cyan-300 font-semibold">{formatDateWithDay(tanggal)}</span>
+                  </p>
+                  <p className="text-base sm:text-lg font-extrabold text-amber-300">{formatRp(totalDraft)}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5 ml-auto">
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  disabled={draftEntries.length === 0}
+                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 disabled:opacity-40 transition cursor-pointer"
+                >
+                  Reset Draft
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSimpan}
+                  disabled={allFilled || activeClasses.length === 0 || totalDraft === 0}
+                  className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed shadow-md transition cursor-pointer flex items-center gap-2"
+                >
+                  <i className="fas fa-save"></i>
+                  <span>Simpan Input Baru</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 3. CATAT PENGELUARAN
+    // =========================================================================
+    const Pengeluaran = ({ addTransactions, setIsLoading, setLoadingText }) => {
+      const [form, setForm] = useState({
+        tanggal: new Date().toISOString().split('T')[0],
+        nominal: '',
+        kategori: 'Kegiatan Keagamaan',
+        keterangan: ''
+      });
+      const [modal, setModal] = useState({ isOpen: false, title: '', message: '', type: 'confirm', onConfirm: null });
+
+      const handleSimpan = async (e) => {
+        e.preventDefault();
+        const num = Number(form.nominal.replace(/[^0-9]/g, ''));
+        if (num <= 0) {
+          setModal({
+            isOpen: true,
+            title: "Nominal Tidak Valid",
+            message: "Silakan masukkan nominal pengeluaran lebih dari Rp 0.",
+            type: "danger",
+            confirmText: "Mengerti",
+            onConfirm: () => setModal({ isOpen: false })
+          });
+          return;
+        }
+
+        const trx = {
+          id: generateId(),
+          tipe: 'pengeluaran',
+          tanggal: form.tanggal,
+          nominal: num,
+          kategori: form.kategori,
+          keterangan: form.keterangan.trim(),
+          timestamp: new Date().toISOString(),
+          status: 'valid'
+        };
+
+        setIsLoading(true);
+        setLoadingText("Menyimpan pengeluaran ke Google Sheets...");
+        try {
+          await addTransactions([trx]);
+          setIsLoading(false);
+          setForm({ ...form, nominal: '', keterangan: '' });
+          setModal({
+            isOpen: true,
+            title: "Pengeluaran Berhasil Disimpan!",
+            message: `Pengeluaran "${trx.keterangan}" sebesar ${formatRp(num)} telah tercatat.`,
+            type: "success",
+            confirmText: "Selesai",
+            onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+            onCancel: null
+          });
+        } catch (err) {
+          setIsLoading(false);
+          setModal({
+            isOpen: true,
+            title: "Gagal Menyimpan",
+            message: err.message || "Terjadi kesalahan saat menyimpan pengeluaran.",
+            type: "danger",
+            confirmText: "Tutup",
+            onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+            onCancel: null
+          });
+        }
+      };
+
+      return (
+        <div className="max-w-2xl mx-auto">
+          <Modal {...modal} />
+          <div className="card-surface overflow-hidden">
+            <div className="p-5 sm:p-6 border-b border-slate-100 bg-cyan-50/40">
+              <h2 className="text-lg font-extrabold text-slate-900">Catat Pengeluaran Kas Infaq</h2>
+              <p className="text-xs text-slate-500 mt-0.5">Digunakan untuk mencatat penyaluran atau penggunaan dana infaq Jum'at.</p>
+            </div>
+
+            <form onSubmit={handleSimpan} className="p-5 sm:p-6 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="form-label">Tanggal Pengeluaran</label>
+                  <input
+                    type="date"
+                    required
+                    value={form.tanggal}
+                    onChange={e => setForm({ ...form, tanggal: e.target.value })}
+                    className="form-input"
+                  />
+                </div>
+                <div>
+                  <label className="form-label">Kategori Pengeluaran</label>
+                  <select
+                    value={form.kategori}
+                    onChange={e => setForm({ ...form, kategori: e.target.value })}
+                    className="form-input"
+                  >
+                    <option value="Kegiatan Keagamaan">Kegiatan Keagamaan</option>
+                    <option value="Bantuan Sosial">Bantuan Sosial / Santunan</option>
+                    <option value="Kegiatan Madrasah">Kegiatan Madrasah</option>
+                    <option value="Sarana Ibadah">Sarana &amp; Kebersihan Musholla</option>
+                    <option value="Perlengkapan">Perlengkapan</option>
+                    <option value="Operasional">Operasional Lainnya</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="form-label">Uraian / Tujuan Pengeluaran</label>
+                <input
+                  type="text"
+                  required
+                  value={form.keterangan}
+                  onChange={e => setForm({ ...form, keterangan: e.target.value })}
+                  placeholder="Contoh: Santunan siswa yatim / pembelian perlengkapan musholla"
+                  className="form-input"
+                />
+              </div>
+
+              <div>
+                <label className="form-label">Nominal Pengeluaran (Rp)</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  required
+                  value={form.nominal ? formatNumberDots(form.nominal.replace(/[^0-9]/g, '')) : ''}
+                  onChange={e => setForm({ ...form, nominal: e.target.value })}
+                  placeholder="0"
+                  className="form-input font-extrabold text-lg text-rose-700"
+                />
+              </div>
+
+              <div className="pt-2 flex justify-end">
+                <button type="submit" className="btn-primary w-full sm:w-auto py-3 px-6">
+                  <i className="fas fa-save"></i>
+                  <span>Simpan Pengeluaran</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 4. LAPORAN & CETAK (DESAIN KOP & TABEL RESMI STANDAR SI-REKAP SAS)
+    // =========================================================================
+    const Laporan = ({ transactions, settings, classes }) => {
+      const [jenisLaporan, setJenisLaporan] = useState('mingguan');
+      const [filterTanggal, setFilterTanggal] = useState(new Date().toISOString().split('T')[0]);
+      const [filterBulan, setFilterBulan] = useState(new Date().toISOString().substring(0, 7));
+      const [filterTahunAjaran, setFilterTahunAjaran] = useState(settings.tahunAjaran || '2026/2027');
+
+      useEffect(() => {
+        if (settings.tahunAjaran) setFilterTahunAjaran(settings.tahunAjaran);
+      }, [settings.tahunAjaran]);
+
+      const dataMingguan = useMemo(() => {
+        const txsDate = transactions.filter(t => t.status !== 'void' && t.tanggal === filterTanggal);
+        const pemasukanKelas = classes
+          .filter(c => !c.deleted)
+          .sort((a, b) => Number(a.urutan) - Number(b.urutan))
+          .map(c => {
+            const trx = txsDate.find(t => t.tipe === 'pemasukan' && t.kelasId === c.id);
+            return { kelasId: c.id, namaKelas: c.nama, nominal: trx ? Number(trx.nominal) : 0 };
+          });
+        const totalPemasukan = pemasukanKelas.reduce((sum, item) => sum + item.nominal, 0);
+        const pengeluaranList = txsDate.filter(t => t.tipe === 'pengeluaran');
+        const totalPengeluaran = pengeluaranList.reduce((sum, item) => sum + Number(item.nominal), 0);
+        return { pemasukanKelas, totalPemasukan, pengeluaranList, totalPengeluaran, saldoHari: totalPemasukan - totalPengeluaran };
+      }, [transactions, classes, filterTanggal]);
+
+      const dataBulanan = useMemo(() => {
+        const txsMonth = transactions
+          .filter(t => t.status !== 'void' && t.tanggal && t.tanggal.startsWith(filterBulan))
+          .sort((a, b) => new Date(a.tanggal) - new Date(b.tanggal));
+        let totalPemasukan = 0, totalPengeluaran = 0;
+        txsMonth.forEach(t => {
+          if (t.tipe === 'pemasukan') totalPemasukan += Number(t.nominal);
+          else if (t.tipe === 'pengeluaran') totalPengeluaran += Number(t.nominal);
+        });
+        const perKelas = classes
+          .filter(c => !c.deleted)
+          .sort((a, b) => Number(a.urutan) - Number(b.urutan))
+          .map(c => {
+            const totalClassInfaq = txsMonth
+              .filter(t => t.tipe === 'pemasukan' && t.kelasId === c.id)
+              .reduce((acc, curr) => acc + Number(curr.nominal), 0);
+            return { namaKelas: c.nama, total: totalClassInfaq };
+          });
+        return { list: txsMonth, totalPemasukan, totalPengeluaran, saldoBulan: totalPemasukan - totalPengeluaran, perKelas };
+      }, [transactions, classes, filterBulan]);
+
+      const dataTahunan = useMemo(() => {
+        const parts = (filterTahunAjaran || '2026/2027').split('/');
+        const y1 = parts[0] || '2026';
+        const y2 = parts[1] || String(Number(y1) + 1);
+
+        const monthsInAcademicYear = [
+          { nama: 'Juli', monthNum: '07', year: y1 },
+          { nama: 'Agustus', monthNum: '08', year: y1 },
+          { nama: 'September', monthNum: '09', year: y1 },
+          { nama: 'Oktober', monthNum: '10', year: y1 },
+          { nama: 'November', monthNum: '11', year: y1 },
+          { nama: 'Desember', monthNum: '12', year: y1 },
+          { nama: 'Januari', monthNum: '01', year: y2 },
+          { nama: 'Februari', monthNum: '02', year: y2 },
+          { nama: 'Maret', monthNum: '03', year: y2 },
+          { nama: 'April', monthNum: '04', year: y2 },
+          { nama: 'Mei', monthNum: '05', year: y2 },
+          { nama: 'Juni', monthNum: '06', year: y2 }
+        ];
+
+        const rekapBulan = monthsInAcademicYear.map(m => {
+          const monthKey = `${m.year}-${m.monthNum}`;
+          const txs = transactions.filter(t => t.status !== 'void' && t.tanggal && t.tanggal.startsWith(monthKey));
+          let p = 0, e = 0;
+          txs.forEach(t => {
+            if (t.tipe === 'pemasukan') p += Number(t.nominal);
+            else if (t.tipe === 'pengeluaran') e += Number(t.nominal);
+          });
+          return { bulan: `${m.nama} ${m.year}`, monthKey, pemasukan: p, pengeluaran: e, saldo: p - e };
+        });
+
+        const totalPemasukan = rekapBulan.reduce((s, b) => s + b.pemasukan, 0);
+        const totalPengeluaran = rekapBulan.reduce((s, b) => s + b.pengeluaran, 0);
+
+        return { rekapBulan, totalPemasukan, totalPengeluaran, saldoTahun: totalPemasukan - totalPengeluaran };
+      }, [transactions, filterTahunAjaran]);
+
+      return (
+        <div className="space-y-5">
+          {/* Panel Kontrol Cetak (Tersembunyi saat print) */}
+          <div className="no-print card-surface p-5 sm:p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div>
+                <h2 className="text-lg font-extrabold text-slate-900">Laporan &amp; Rekapitulasi Infaq Jum'at</h2>
+                <p className="text-xs text-slate-500 mt-0.5">Pratinjau laporan resmi madrasah siap cetak atau simpan PDF.</p>
+              </div>
+              <button type="button" onClick={() => window.print()} className="btn-primary shrink-0">
+                <i className="fas fa-print"></i>
+                <span>Cetak Laporan</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex p-1 bg-slate-100 rounded-xl">
+                <button
+                  type="button"
+                  onClick={() => setJenisLaporan('mingguan')}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${jenisLaporan === 'mingguan' ? 'bg-white text-cyan-900 shadow-xs' : 'text-slate-600'}`}
+                >
+                  Rekap Mingguan (Jum'at)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setJenisLaporan('bulanan')}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${jenisLaporan === 'bulanan' ? 'bg-white text-cyan-900 shadow-xs' : 'text-slate-600'}`}
+                >
+                  Rekap Bulanan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setJenisLaporan('tahunan')}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${jenisLaporan === 'tahunan' ? 'bg-white text-cyan-900 shadow-xs' : 'text-slate-600'}`}
+                >
+                  Rekap Tahunan (T.A.)
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-slate-600">Periode:</span>
+                {jenisLaporan === 'mingguan' && (
+                  <input type="date" value={filterTanggal} onChange={e => setFilterTanggal(e.target.value)} className="form-input py-1.5 text-xs w-auto" />
+                )}
+                {jenisLaporan === 'bulanan' && (
+                  <input type="month" value={filterBulan} onChange={e => setFilterBulan(e.target.value)} className="form-input py-1.5 text-xs w-auto" />
+                )}
+                {jenisLaporan === 'tahunan' && (
+                  <select value={filterTahunAjaran} onChange={e => setFilterTahunAjaran(e.target.value)} className="form-input py-1.5 text-xs w-auto font-semibold">
+                    {['2024/2025', '2025/2026', '2026/2027', '2027/2028', '2028/2029', '2029/2030'].map(ta => (
+                      <option key={ta} value={ta}>Tahun Ajaran {ta}</option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* LEMBAR CETAK RESMI (Gaya SI-REKAP SAS) */}
+          <div className="card-surface print-sheet p-6 sm:p-10 max-w-4xl mx-auto">
+            {/* Kop Surat Madrasah */}
+            <div className="flex items-center justify-center gap-4 border-b-4 border-double border-slate-900 pb-4 mb-6 text-center">
+              <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 flex items-center justify-center">
+                <MadrasahLogo className="w-16 h-16 sm:w-20 sm:h-20" />
+              </div>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-slate-600">Kementerian Agama Republik Indonesia</p>
+                <h1 className="text-lg sm:text-2xl font-extrabold uppercase tracking-wide text-slate-900 mt-0.5">
+                  {settings.namaMadrasah}
+                </h1>
+                <p className="text-xs font-bold text-cyan-900">
+                  NPSN: {settings.npsn} &bull; “{settings.slogan}”
+                </p>
+                <p className="text-[11px] text-slate-600 mt-0.5">{settings.alamat}</p>
+              </div>
+            </div>
+
+            {/* LAPORAN MINGGUAN */}
+            {jenisLaporan === 'mingguan' && (
+              <div>
+                <div className="text-center mb-6">
+                  <h2 className="text-base sm:text-lg font-extrabold uppercase tracking-wide underline text-slate-900">
+                    REKAPITULASI PENERIMAAN &amp; PENGELUARAN INFAQ JUM'AT
+                  </h2>
+                  <p className="text-xs font-semibold text-slate-600 mt-1">
+                    Hari / Tanggal: <strong className="text-slate-900">{formatDateWithDay(filterTanggal)}</strong>
+                  </p>
+                </div>
+
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-cyan-950 mb-2">A. Rincian Pemasukan Infaq Per Kelas</h3>
+                <table className="data-table mb-6">
+                  <thead>
+                    <tr>
+                      <th className="w-12 text-center">No</th>
+                      <th className="text-left">Nama Kelas</th>
+                      <th className="text-right w-48">Nominal Infaq</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dataMingguan.pemasukanKelas.map((item, idx) => (
+                      <tr key={item.kelasId}>
+                        <td className="text-center">{idx + 1}</td>
+                        <td className="font-semibold">{item.namaKelas}</td>
+                        <td className="text-right font-semibold tabular-nums">
+                          {item.nominal > 0 ? formatRp(item.nominal) : '-'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="print-highlight bg-cyan-50/90 font-extrabold text-cyan-950">
+                      <td colSpan="2" className="text-right uppercase text-xs">Total Pemasukan Infaq Jum'at</td>
+                      <td className="text-right tabular-nums">{formatRp(dataMingguan.totalPemasukan)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+
+                {dataMingguan.pengeluaranList.length > 0 && (
+                  <div className="mb-6">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-cyan-950 mb-2">B. Rincian Pengeluaran Pada Tanggal Ini</h3>
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th className="w-12 text-center">No</th>
+                          <th className="text-left">Kategori</th>
+                          <th className="text-left">Uraian Pengeluaran</th>
+                          <th className="text-right w-48">Nominal</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {dataMingguan.pengeluaranList.map((p, idx) => (
+                          <tr key={p.id}>
+                            <td className="text-center">{idx + 1}</td>
+                            <td className="text-xs font-semibold">{p.kategori}</td>
+                            <td>{p.keterangan}</td>
+                            <td className="text-right font-semibold tabular-nums">{formatRp(p.nominal)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr className="bg-rose-50/80 font-extrabold text-rose-900">
+                          <td colSpan="3" className="text-right uppercase text-xs">Total Pengeluaran</td>
+                          <td className="text-right tabular-nums">{formatRp(dataMingguan.totalPengeluaran)}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* LAPORAN BULANAN */}
+            {jenisLaporan === 'bulanan' && (
+              <div>
+                <div className="text-center mb-6">
+                  <h2 className="text-base sm:text-lg font-extrabold uppercase tracking-wide underline text-slate-900">
+                    REKAPITULASI KEUANGAN BULANAN INFAQ JUM'AT
+                  </h2>
+                  <p className="text-xs font-semibold text-slate-600 mt-1">
+                    Periode Bulan: <strong className="text-slate-900">{new Date(filterBulan + '-01').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}</strong>
+                  </p>
+                </div>
+
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-cyan-950 mb-2">A. Akumulasi Pemasukan Infaq Per Kelas</h3>
+                <table className="data-table mb-6">
+                  <thead>
+                    <tr>
+                      <th className="w-12 text-center">No</th>
+                      <th className="text-left">Nama Kelas</th>
+                      <th className="text-right w-48">Total Infaq Bulan Ini</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dataBulanan.perKelas.map((item, idx) => (
+                      <tr key={idx}>
+                        <td className="text-center">{idx + 1}</td>
+                        <td className="font-semibold">{item.namaKelas}</td>
+                        <td className="text-right font-semibold tabular-nums">{formatRp(item.total)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="print-highlight bg-cyan-50/90 font-extrabold text-cyan-950">
+                      <td colSpan="2" className="text-right uppercase text-xs">Total Pemasukan Bulan Ini</td>
+                      <td className="text-right tabular-nums">{formatRp(dataBulanan.totalPemasukan)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+
+                {dataBulanan.list.filter(t => t.tipe === 'pengeluaran').length > 0 && (
+                  <div className="mb-6">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-cyan-950 mb-2">B. Rincian Pengeluaran Bulanan</h3>
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          <th className="w-12 text-center">No</th>
+                          <th className="w-40 text-left">Tanggal</th>
+                          <th className="text-left">Keterangan Pengeluaran</th>
+                          <th className="text-right w-44">Nominal</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {dataBulanan.list.filter(t => t.tipe === 'pengeluaran').map((p, idx) => (
+                          <tr key={p.id}>
+                            <td className="text-center">{idx + 1}</td>
+                            <td className="text-xs whitespace-nowrap">{formatDateWithDay(p.tanggal)}</td>
+                            <td>{p.keterangan}</td>
+                            <td className="text-right font-semibold tabular-nums">{formatRp(p.nominal)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr className="bg-rose-50/80 font-extrabold text-rose-900">
+                          <td colSpan="3" className="text-right uppercase text-xs">Total Pengeluaran Bulan Ini</td>
+                          <td className="text-right tabular-nums">{formatRp(dataBulanan.totalPengeluaran)}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                )}
+
+                <div className="flex justify-end mb-6">
+                  <div className="w-full sm:w-80 border border-slate-300 rounded-xl p-4 bg-slate-50/80">
+                    <p className="text-xs font-extrabold uppercase tracking-wider text-slate-800 border-b border-slate-200 pb-2 mb-2.5 text-center">
+                      Ikhtisar Kas Bulan Ini
+                    </p>
+                    <div className="flex justify-between text-xs mb-1.5">
+                      <span className="text-slate-600">Total Pemasukan</span>
+                      <span className="font-bold text-emerald-700">{formatRp(dataBulanan.totalPemasukan)}</span>
+                    </div>
+                    <div className="flex justify-between text-xs pb-2 mb-2 border-b border-slate-200">
+                      <span className="text-slate-600">Total Pengeluaran</span>
+                      <span className="font-bold text-rose-700">{formatRp(dataBulanan.totalPengeluaran)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm font-extrabold text-cyan-950">
+                      <span>SALDO BERSIH</span>
+                      <span>{formatRp(dataBulanan.saldoBulan)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* LAPORAN TAHUNAN */}
+            {jenisLaporan === 'tahunan' && (
+              <div>
+                <div className="text-center mb-6">
+                  <h2 className="text-base sm:text-lg font-extrabold uppercase tracking-wide underline text-slate-900">
+                    REKAPITULASI LAPORAN KEUANGAN TAHUNAN INFAQ
+                  </h2>
+                  <p className="text-xs font-semibold text-slate-600 mt-1">
+                    Tahun Ajaran: <strong className="text-slate-900">{filterTahunAjaran}</strong>
+                  </p>
+                </div>
+
+                <table className="data-table mb-6">
+                  <thead>
+                    <tr>
+                      <th className="w-12 text-center">No</th>
+                      <th className="text-left">Bulan</th>
+                      <th className="text-right w-40">Pemasukan</th>
+                      <th className="text-right w-40">Pengeluaran</th>
+                      <th className="text-right w-40">Saldo</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dataTahunan.rekapBulan.map((rb, idx) => (
+                      <tr key={rb.monthKey}>
+                        <td className="text-center">{idx + 1}</td>
+                        <td className="font-semibold">{rb.bulan}</td>
+                        <td className="text-right tabular-nums">{formatRp(rb.pemasukan)}</td>
+                        <td className="text-right tabular-nums">{formatRp(rb.pengeluaran)}</td>
+                        <td className="text-right font-bold tabular-nums">{formatRp(rb.saldo)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="print-highlight bg-cyan-50/90 font-extrabold text-cyan-950">
+                      <td colSpan="2" className="text-right uppercase text-xs">Total Keseluruhan T.A. {filterTahunAjaran}</td>
+                      <td className="text-right tabular-nums">{formatRp(dataTahunan.totalPemasukan)}</td>
+                      <td className="text-right tabular-nums">{formatRp(dataTahunan.totalPengeluaran)}</td>
+                      <td className="text-right tabular-nums">{formatRp(dataTahunan.saldoTahun)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            )}
+
+            {/* Blok Tanda Tangan Resmi Madrasah */}
+            <div className="mt-10 grid grid-cols-2 gap-8 text-xs text-slate-900 px-2 sm:px-10">
+              <div className="text-center">
+                <p>Mengetahui,</p>
+                <p className="font-bold">Kepala Madrasah</p>
+                <div className="h-16"></div>
+                <p className="font-extrabold underline">{settings.namaKepala}</p>
+              </div>
+              <div className="text-center">
+                <p>Anggana, {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                <p className="font-bold">Bendahara Infaq</p>
+                <div className="h-16"></div>
+                <p className="font-extrabold underline">{settings.namaBendahara}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 5. PENGATURAN & MANAJEMEN KELAS
+    // =========================================================================
+    const Pengaturan = ({ settings, saveSettings, classes, saveKelas, deleteKelas, setIsLoading, setLoadingText }) => {
+      const [formSettings, setFormSettings] = useState(settings);
+      const [namaKelasBaru, setNamaKelasBaru] = useState('');
+      const [modal, setModal] = useState({ isOpen: false, title: '', message: '', type: 'confirm', onConfirm: null });
+
+      useEffect(() => { setFormSettings(settings); }, [settings]);
+
+      const handleSaveSettings = async (e) => {
+        e.preventDefault();
+        setIsLoading(true);
+        setLoadingText("Menyimpan pengaturan identitas madrasah...");
+        try {
+          await saveSettings(formSettings);
+          setIsLoading(false);
+          setModal({
+            isOpen: true,
+            title: "Pengaturan Tersimpan",
+            message: "Identitas madrasah & pejabat berhasil diperbarui.",
+            type: "success",
+            confirmText: "Selesai",
+            onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+            onCancel: null
+          });
+        } catch (err) {
+          setIsLoading(false);
+          setModal({
+            isOpen: true,
+            title: "Gagal Menyimpan",
+            message: err.message || "Terjadi kesalahan saat menyimpan pengaturan.",
+            type: "danger",
+            confirmText: "Tutup",
+            onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+            onCancel: null
+          });
+        }
+      };
+
+      const handleTambahKelas = async (e) => {
+        e.preventDefault();
+        if (!namaKelasBaru.trim()) return;
+        const maxUrutan = classes.reduce((max, c) => (Number(c.urutan) > max ? Number(c.urutan) : max), 0);
+        const newClass = {
+          id: 'CLS-' + Date.now(),
+          nama: namaKelasBaru.trim(),
+          aktif: true,
+          urutan: maxUrutan + 1,
+          deleted: false
+        };
+
+        setIsLoading(true);
+        setLoadingText("Menambahkan kelas baru...");
+        try {
+          await saveKelas(newClass);
+          setIsLoading(false);
+          setNamaKelasBaru('');
+        } catch (err) {
+          setIsLoading(false);
+          setModal({
+            isOpen: true,
+            title: "Gagal Menambahkan Kelas",
+            message: err.message || "Terjadi kesalahan saat menyimpan kelas baru.",
+            type: "danger",
+            confirmText: "Tutup",
+            onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+            onCancel: null
+          });
+        }
+      };
+
+      const handleEditNamaKelas = async (cls, newName) => {
+        if (!newName.trim() || newName.trim() === cls.nama) return;
+        setIsLoading(true);
+        setLoadingText("Memperbarui nama kelas...");
+        try {
+          await saveKelas({ ...cls, nama: newName.trim() });
+          setIsLoading(false);
+        } catch (err) {
+          setIsLoading(false);
+        }
+      };
+
+      const handleConfirmHapus = (cls) => {
+        setModal({
+          isOpen: true,
+          title: "Hapus Kelas",
+          message: `Hapus "${cls.nama}" dari daftar kelas aktif?`,
+          type: "danger",
+          confirmText: "Ya, Hapus Kelas",
+          cancelText: "Batal",
+          onConfirm: async () => {
+            setModal(m => ({ ...m, isOpen: false }));
+            setIsLoading(true);
+            setLoadingText(`Menghapus ${cls.nama}...`);
+            try {
+              await deleteKelas(cls.id);
+              setIsLoading(false);
+            } catch (err) {
+              setIsLoading(false);
+            }
+          },
+          onCancel: () => setModal(m => ({ ...m, isOpen: false }))
+        });
+      };
+
+      const activeClasses = classes.filter(c => !c.deleted).sort((a, b) => Number(a.urutan) - Number(b.urutan));
+
+      return (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <Modal {...modal} />
+
+          {/* Identitas Madrasah */}
+          <div className="lg:col-span-7 space-y-6">
+            <div className="card-surface overflow-hidden">
+              <div className="p-5 sm:p-6 border-b border-slate-100 bg-cyan-50/40">
+                <h2 className="text-base font-extrabold text-slate-900">Identitas Madrasah &amp; Kop Laporan</h2>
+                <p className="text-xs text-slate-500 mt-0.5">Otomatis diterapkan pada header aplikasi dan kop cetak laporan.</p>
+              </div>
+              <form onSubmit={handleSaveSettings} className="p-5 sm:p-6 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="form-label">Nama Madrasah</label>
+                    <input type="text" value={formSettings.namaMadrasah || ''} onChange={e => setFormSettings({ ...formSettings, namaMadrasah: e.target.value })} className="form-input" />
+                  </div>
+                  <div>
+                    <label className="form-label">NPSN</label>
+                    <input type="text" value={formSettings.npsn || ''} onChange={e => setFormSettings({ ...formSettings, npsn: e.target.value })} className="form-input" />
+                  </div>
+                </div>
+                <div>
+                  <label className="form-label">Alamat Lengkap</label>
+                  <input type="text" value={formSettings.alamat || ''} onChange={e => setFormSettings({ ...formSettings, alamat: e.target.value })} className="form-input" />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="form-label">Nama Kepala Madrasah</label>
+                    <input type="text" value={formSettings.namaKepala || ''} onChange={e => setFormSettings({ ...formSettings, namaKepala: e.target.value })} className="form-input" />
+                  </div>
+                  <div>
+                    <label className="form-label">Nama Bendahara Infaq</label>
+                    <input type="text" value={formSettings.namaBendahara || ''} onChange={e => setFormSettings({ ...formSettings, namaBendahara: e.target.value })} className="form-input" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="form-label">Tahun Ajaran Aktif</label>
+                    <input type="text" value={formSettings.tahunAjaran || ''} onChange={e => setFormSettings({ ...formSettings, tahunAjaran: e.target.value })} className="form-input" />
+                  </div>
+                  <div>
+                    <label className="form-label">Slogan / Motto</label>
+                    <input type="text" value={formSettings.slogan || ''} onChange={e => setFormSettings({ ...formSettings, slogan: e.target.value })} className="form-input" />
+                  </div>
+                </div>
+                <div className="pt-2 flex justify-end">
+                  <button type="submit" className="btn-primary">Simpan Pengaturan</button>
+                </div>
+              </form>
+            </div>
+
+            {/* Status Koneksi Backend */}
+            <div className="card-surface p-5 text-xs space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-extrabold text-slate-800">Status Koneksi Backend Apps Script</span>
+                <span className={`px-2.5 py-0.5 rounded-full font-bold ${isApiConfigured ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}`}>
+                  {isApiConfigured ? 'Terhubung (/exec)' : 'Mode Lokal / Perlu URL /exec'}
+                </span>
+              </div>
+              <p className="text-slate-500 leading-relaxed">
+                {isApiConfigured
+                  ? 'Aplikasi ini telah terhubung langsung dengan Google Sheets SI-REKAP INFAQ.'
+                  : 'Pastikan konstanta APPS_SCRIPT_API_URL pada file infaq.html telah diisi dengan URL Web App (/exec) dari Google Apps Script Infaq.'}
+              </p>
+            </div>
+          </div>
+
+          {/* Manajemen Kelas */}
+          <div className="lg:col-span-5 card-surface overflow-hidden self-start">
+            <div className="p-5 sm:p-6 border-b border-slate-100 bg-cyan-50/40">
+              <h2 className="text-base font-extrabold text-slate-900">Manajemen Kelas</h2>
+              <p className="text-xs text-slate-500 mt-0.5">Daftar kelas yang muncul pada kartu input infaq &amp; laporan.</p>
+            </div>
+
+            <div className="p-5 sm:p-6 space-y-4">
+              <form onSubmit={handleTambahKelas} className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="Nama kelas (misal: Kelas 1A)"
+                  value={namaKelasBaru}
+                  onChange={e => setNamaKelasBaru(e.target.value)}
+                  className="form-input text-xs"
+                />
+                <button type="submit" className="btn-primary text-xs shrink-0">
+                  <i className="fas fa-plus"></i> Tambah
+                </button>
+              </form>
+
+              <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+                {activeClasses.length === 0 && (
+                  <p className="text-xs text-slate-400 text-center py-6">Belum ada kelas terdaftar.</p>
+                )}
+                {activeClasses.map((cls, idx) => (
+                  <div key={cls.id} className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <span className="w-7 h-7 rounded-lg bg-cyan-800 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                      {idx + 1}
+                    </span>
+                    <input
+                      type="text"
+                      defaultValue={cls.nama}
+                      onBlur={e => handleEditNamaKelas(cls, e.target.value)}
+                      className="flex-1 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-800 focus:border-cyan-700 outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleConfirmHapus(cls)}
+                      className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                      title="Hapus Kelas"
+                    >
+                      <i className="fas fa-trash-alt text-xs"></i>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // 6. MAIN APP (SESSION PERSISTENCE + LOADING LOGIN/LOGOUT)
+    // =========================================================================
+    const App = () => {
+      // Pulihkan sesi login dari localStorage agar tidak terkeluar saat refresh
+      const [currentUser, setCurrentUser] = useState(() => {
+        try {
+          const saved = localStorage.getItem(SESSION_STORAGE_KEY);
+          return saved ? JSON.parse(saved) : null;
+        } catch (e) {
+          return null;
+        }
+      });
+
+      const [loginForm, setLoginForm] = useState({ username: '', password: '' });
+      const [showPassword, setShowPassword] = useState(false);
+      const [loginError, setLoginError] = useState('');
+
+      const [currentTab, setCurrentTab] = useState('dashboard');
+      const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+      const [settings, setSettings] = useState(defaultSettings);
+      const [classes, setClasses] = useState([]);
+      const [transactions, setTransactions] = useState([]);
+
+      const [isLoading, setIsLoading] = useState(false);
+      const [loadingText, setLoadingText] = useState('Memproses data...');
+      const [loadingSubText, setLoadingSubText] = useState('Mohon tunggu sebentar...');
+      const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+
+      const syncAllData = async (showSpinner = false) => {
+        if (showSpinner) {
+          setIsLoading(true);
+          setLoadingText("Menyinkronkan data SI-REKAP INFAQ...");
+          setLoadingSubText("Mengambil data terbaru dari Google Sheets...");
+        }
+        try {
+          if (isApiConfigured) {
+            const res = await ApiBridge.post('getInitialData');
+            const data = res && res.data ? res.data : {};
+            if (data.settings) setSettings(data.settings);
+            if (data.classes) setClasses(data.classes);
+            if (data.transactions) setTransactions(data.transactions);
+          } else if (isGAS) {
+            await new Promise((resolve) => {
+              google.script.run.withSuccessHandler((jsonStr) => {
+                if (jsonStr) {
+                  const data = JSON.parse(jsonStr);
+                  if (data.settings) setSettings(data.settings);
+                  if (data.classes) setClasses(data.classes);
+                  if (data.transactions) setTransactions(data.transactions);
+                }
+                resolve();
+              }).getInitialData();
+            });
+          } else {
+            const setRes = await dbOp('settings', 'get', 'config');
+            if (setRes) setSettings(setRes);
+            else await dbOp('settings', 'put', defaultSettings);
+
+            const clsRes = await dbOp('classes', 'getAll');
+            if (clsRes) setClasses(clsRes);
+
+            const trxRes = await dbOp('transactions', 'getAll');
+            if (trxRes) setTransactions(trxRes);
+          }
+        } catch (err) {
+          console.error("Gagal sinkronisasi awal:", err);
+        } finally {
+          if (showSpinner) setIsLoading(false);
+        }
+      };
+
+      // Sinkronkan data otomatis saat aplikasi dibuka / di-refresh
+      useEffect(() => {
+        syncAllData(Boolean(currentUser));
+      }, []);
+
+      // Proses Login dengan Loading Overlay & Simpan Sesi
+      const handleLogin = async (e) => {
+        e.preventDefault();
+        setLoginError('');
+        setIsLoading(true);
+        setLoadingText("Memverifikasi akun Administrator...");
+        setLoadingSubText("Menghubungkan ke server & memuat database...");
+
+        try {
+          let userObj = null;
+
+          if (isApiConfigured) {
+            const res = await ApiBridge.post('login', {
+              username: loginForm.username,
+              password: loginForm.password
+            });
+            userObj = res.user;
+          } else {
+            // Simulasi jeda singkat pada mode lokal agar feedback loading terasa halus
+            await new Promise(r => setTimeout(r, 450));
+            if (loginForm.username.trim() === 'admin' && loginForm.password === 'admin123') {
+              userObj = { username: 'admin', nama: 'Administrator Infaq', role: 'Administrator' };
+            } else {
+              throw new Error('Username atau kata sandi tidak sesuai!');
+            }
+          }
+
+          localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(userObj));
+          setCurrentUser(userObj);
+          setLoginForm({ username: '', password: '' });
+          await syncAllData(false);
+        } catch (err) {
+          setLoginError(err.message || 'Gagal masuk ke aplikasi.');
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
+      // Proses Logout dengan Loading Overlay
+      const executeLogout = async () => {
+        setLogoutModalOpen(false);
+        setIsLoading(true);
+        setLoadingText("Keluar dari aplikasi...");
+        setLoadingSubText("Membersihkan sesi pengguna dengan aman...");
+        await new Promise(r => setTimeout(r, 450));
+        localStorage.removeItem(SESSION_STORAGE_KEY);
+        setCurrentUser(null);
+        setCurrentTab('dashboard');
+        setIsLoading(false);
+      };
+
+      // CRUD Handlers
+      const saveSettingsHandler = async (newSettings) => {
+        setSettings(newSettings);
+        if (isApiConfigured) {
+          await ApiBridge.post('saveSettings', { settings: newSettings });
+        } else if (isGAS) {
+          await new Promise((resolve, reject) => {
+            google.script.run
+              .withSuccessHandler(() => resolve())
+              .withFailureHandler(reject)
+              .saveSettings(JSON.stringify(newSettings));
+          });
+        } else {
+          await dbOp('settings', 'put', newSettings);
+        }
+      };
+
+      const saveKelasHandler = async (clsObj) => {
+        if (isApiConfigured) {
+          const res = await ApiBridge.post('saveKelas', { kelas: clsObj });
+          if (res && res.classes) setClasses(res.classes);
+        } else if (isGAS) {
+          await new Promise((resolve, reject) => {
+            google.script.run
+              .withSuccessHandler(() => {
+                google.script.run.withSuccessHandler((jsonStr) => {
+                  const data = JSON.parse(jsonStr);
+                  if (data.classes) setClasses(data.classes);
+                  resolve();
+                }).getInitialData();
+              })
+              .withFailureHandler(reject)
+              .saveKelas(JSON.stringify(clsObj));
+          });
+        } else {
+          await dbOp('classes', 'put', clsObj);
+          setClasses(await dbOp('classes', 'getAll'));
+        }
+      };
+
+      const deleteKelasHandler = async (classId) => {
+        if (isApiConfigured) {
+          const res = await ApiBridge.post('deleteKelas', { classId });
+          if (res && res.classes) setClasses(res.classes);
+        } else if (isGAS) {
+          await new Promise((resolve, reject) => {
+            google.script.run
+              .withSuccessHandler(() => {
+                google.script.run.withSuccessHandler((jsonStr) => {
+                  const data = JSON.parse(jsonStr);
+                  if (data.classes) setClasses(data.classes);
+                  resolve();
+                }).getInitialData();
+              })
+              .withFailureHandler(reject)
+              .deleteKelas(classId);
+          });
+        } else {
+          const cls = classes.find(c => c.id === classId);
+          if (cls) {
+            await dbOp('classes', 'put', { ...cls, deleted: true });
+            setClasses(await dbOp('classes', 'getAll'));
+          }
+        }
+      };
+
+      const deleteTransactionHandler = async (trxId) => {
+        if (isApiConfigured) {
+          const res = await ApiBridge.post('deleteTransaction', { trxId });
+          if (res && res.transactions) setTransactions(res.transactions);
+        } else if (isGAS) {
+          await new Promise((resolve, reject) => {
+            google.script.run
+              .withSuccessHandler(() => {
+                google.script.run.withSuccessHandler((jsonStr) => {
+                  const data = JSON.parse(jsonStr);
+                  if (data.transactions) setTransactions(data.transactions);
+                  resolve();
+                }).getInitialData();
+              })
+              .withFailureHandler(reject)
+              .deleteTransaction(trxId);
+          });
+        } else {
+          await dbOp('transactions', 'delete', trxId);
+          setTransactions(await dbOp('transactions', 'getAll'));
+        }
+      };
+
+      const addTransactionsHandler = async (newTrxs) => {
+        if (isApiConfigured) {
+          const res = await ApiBridge.post('saveTransactionsBatch', { transactions: newTrxs });
+          if (res && res.transactions) setTransactions(res.transactions);
+        } else if (isGAS) {
+          await new Promise((resolve, reject) => {
+            google.script.run
+              .withSuccessHandler(() => {
+                google.script.run.withSuccessHandler((jsonStr) => {
+                  const data = JSON.parse(jsonStr);
+                  if (data.transactions) setTransactions(data.transactions);
+                  resolve();
+                }).getInitialData();
+              })
+              .withFailureHandler(reject)
+              .saveTransactionsBatch(JSON.stringify(newTrxs));
+          });
+        } else {
+          for (const trx of newTrxs) {
+            await dbOp('transactions', 'put', trx);
+          }
+          setTransactions(await dbOp('transactions', 'getAll'));
+        }
+      };
+
+      // =======================================================================
+      // HALAMAN LOGIN (SERAGAM DENGAN SI-REKAP SAS + TOMBOL KEMBALI KE PORTAL)
+      // =======================================================================
+      if (!currentUser) {
+        return (
+          <div className="min-h-screen w-full bg-gradient-to-br from-slate-50 via-cyan-50/40 to-amber-50/30 flex items-center justify-center p-3 sm:p-6 lg:p-8">
+            <LoadingModal isOpen={isLoading} message={loadingText} subMessage={loadingSubText} />
+
+            <div className="w-full max-w-5xl min-h-[540px] bg-white rounded-3xl border border-cyan-100 shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+              {/* Panel Kiri Branding Madrasah */}
+              <div className="lg:col-span-6 sidebar-gradient text-white p-8 sm:p-10 lg:p-12 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center gap-3.5 mb-8">
+                    <div className="w-14 h-14 rounded-2xl bg-white/95 p-2 flex items-center justify-center shadow-md shrink-0 overflow-hidden">
+                      <MadrasahLogo className="w-full h-full" />
+                    </div>
+                    <div>
+                      <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/20 text-amber-200 border border-amber-300/30">
+                        Sistem Administrasi Infaq
+                      </span>
+                      <h1 className="text-lg font-extrabold tracking-tight mt-1">{settings.namaMadrasah}</h1>
+                    </div>
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight">
+                    Aplikasi Pengelolaan &amp; Rekapitulasi Infaq Jum'at
+                  </h2>
+                  <p className="text-sm text-cyan-100 mt-3 leading-relaxed">
+                    Platform terpadu untuk pencatatan infaq mingguan per kelas, pengelolaan pengeluaran kas, serta laporan keuangan siap cetak madrasah.
+                  </p>
+                </div>
+
+                <div className="mt-8 pt-6 border-t border-white/15">
+                  <p className="text-xs font-semibold tracking-wide text-amber-200 uppercase">
+                    “{settings.slogan}”
+                  </p>
+                  <p className="text-[11px] text-cyan-100/80 mt-1">
+                    Akses khusus Administrator &amp; Bendahara Infaq Madrasah.
+                  </p>
+                </div>
+              </div>
+
+              {/* Panel Kanan Form Login */}
+              <div className="lg:col-span-6 p-8 sm:p-10 lg:p-12 flex flex-col justify-center">
+                <div className="max-w-md w-full mx-auto">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-50 text-cyan-800 border border-cyan-200">
+                      Portal SI-REKAP INFAQ
+                    </span>
+                    <a href="./index.html" className="text-xs font-semibold text-slate-500 hover:text-cyan-800 transition">
+                      ← Beranda Portal
+                    </a>
+                  </div>
+
+                  <h2 className="text-2xl font-extrabold text-slate-900 mt-3">Masuk ke Dashboard</h2>
+                  <p className="text-xs sm:text-sm text-slate-500 mt-1">Silakan masukkan akun pengelola Infaq Jum'at Anda.</p>
+
+                  {loginError && (
+                    <div className="mt-5 p-3.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                      {loginError}
+                    </div>
+                  )}
+
+                  <form onSubmit={handleLogin} className="mt-6 space-y-4">
+                    <div>
+                      <label className="form-label">Nama Pengguna</label>
+                      <input
+                        type="text"
+                        required
+                        autoComplete="username"
+                        value={loginForm.username}
+                        onChange={e => setLoginForm({ ...loginForm, username: e.target.value })}
+                        placeholder="Masukkan username"
+                        className="form-input"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="form-label">Kata Sandi</label>
+                      <div className="relative">
+                        <input
+                          type={showPassword ? "text" : "password"}
+                          required
+                          autoComplete="current-password"
+                          value={loginForm.password}
+                          onChange={e => setLoginForm({ ...loginForm, password: e.target.value })}
+                          placeholder="Masukkan kata sandi"
+                          className="form-input pr-10"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-800 cursor-pointer"
+                        >
+                          <i className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'} text-xs`}></i>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="pt-2">
+                      <button type="submit" className="btn-primary w-full py-3 text-sm">
+                        <span>Masuk ke Aplikasi</span>
+                        <i className="fas fa-arrow-right text-xs"></i>
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // =======================================================================
+      // SHELL APLIKASI UTAMA (SIDEBAR + KONTEN)
+      // =======================================================================
+      const navItems = [
+        { id: 'dashboard', label: 'Dashboard', icon: 'fa-chart-pie' },
+        { id: 'input', label: "Input Infaq Jum'at", icon: 'fa-hand-holding-heart' },
+        { id: 'pengeluaran', label: 'Catat Pengeluaran', icon: 'fa-receipt' },
+        { id: 'laporan', label: 'Laporan & Cetak', icon: 'fa-print' },
+        { id: 'pengaturan', label: 'Pengaturan', icon: 'fa-cog' }
+      ];
+
+      return (
+        <div className="min-h-screen flex flex-col md:flex-row bg-[#f1f5f9]">
+          <LoadingModal isOpen={isLoading} message={loadingText} subMessage={loadingSubText} />
+
+          <Modal
+            isOpen={logoutModalOpen}
+            title="Keluar dari SI-REKAP INFAQ?"
+            message="Sesi Anda akan diakhiri. Pastikan seluruh input infaq sudah tersimpan."
+            type="confirm"
+            confirmText="Ya, Keluar"
+            cancelText="Batal"
+            onConfirm={executeLogout}
+            onCancel={() => setLogoutModalOpen(false)}
+          />
+
+          {/* Top Bar Mobile */}
+          <div className="no-print md:hidden sidebar-gradient text-white px-4 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-md">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-white/95 p-1 flex items-center justify-center shrink-0">
+                <MadrasahLogo className="w-full h-full" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold truncate">{settings.namaMadrasah}</p>
+                <p className="text-[10px] text-amber-300 font-semibold">SI-REKAP INFAQ</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-white"
+            >
+              <i className={`fas ${mobileMenuOpen ? 'fa-times' : 'fa-bars'}`}></i>
+            </button>
+          </div>
+
+          {/* Sidebar Kiri (Seragam dengan SI-REKAP SAS) */}
+          <aside className={`no-print ${mobileMenuOpen ? 'flex' : 'hidden'} md:flex w-full md:w-64 sidebar-gradient text-white flex-col justify-between shrink-0 md:min-h-screen md:sticky md:top-0`}>
+            <div>
+              <div className="hidden md:flex items-center gap-3 p-5 border-b border-white/15">
+                <div className="w-11 h-11 rounded-2xl bg-white/95 p-1.5 flex items-center justify-center shadow-sm shrink-0">
+                  <MadrasahLogo className="w-full h-full" />
+                </div>
+                <div className="min-w-0 leading-tight">
+                  <h1 className="font-extrabold text-xs tracking-tight truncate">{settings.namaMadrasah}</h1>
+                  <p className="text-[10px] text-amber-300 font-semibold mt-0.5 truncate">SI-REKAP INFAQ</p>
+                </div>
+              </div>
+
+              <div className="px-4 pt-5 pb-2">
+                <p className="px-3 text-[10px] font-extrabold uppercase tracking-wider text-cyan-200/75 mb-2">
+                  Menu Administrasi
+                </p>
+                <nav className="space-y-1">
+                  {navItems.map(item => {
+                    const active = currentTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setCurrentTab(item.id);
+                          setMobileMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                          active
+                            ? 'bg-white/15 text-white shadow-xs'
+                            : 'text-cyan-100/85 hover:bg-white/10 hover:text-white'
+                        }`}
+                      >
+                        <span className="flex items-center gap-3">
+                          <i className={`fas ${item.icon} w-4 text-center ${active ? 'text-amber-300' : 'text-cyan-200'}`}></i>
+                          <span>{item.label}</span>
+                        </span>
+                        {active && <span className="w-2 h-2 rounded-full bg-amber-400"></span>}
+                      </button>
+                    );
+                  })}
+                </nav>
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-white/15 space-y-3">
+              <div className="flex items-center justify-between bg-white/10 rounded-xl p-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold text-white truncate">{currentUser.nama || currentUser.username}</p>
+                  <p className="text-[10px] text-amber-300 font-semibold">{currentUser.role || 'Administrator'}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLogoutModalOpen(true)}
+                  className="p-2 text-cyan-100 hover:text-white hover:bg-rose-600/80 rounded-lg transition cursor-pointer"
+                  title="Keluar Aplikasi"
+                >
+                  <i className="fas fa-sign-out-alt"></i>
+                </button>
+              </div>
+            </div>
+          </aside>
+
+          {/* Area Konten Utama */}
+          <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-x-hidden">
+            <div className="max-w-6xl mx-auto">
+              {currentTab === 'dashboard' && (
+                <Dashboard
+                  transactions={transactions}
+                  classes={classes}
+                  deleteTransaction={deleteTransactionHandler}
+                  setIsLoading={setIsLoading}
+                  setLoadingText={setLoadingText}
+                  setCurrentTab={setCurrentTab}
+                />
+              )}
+              {currentTab === 'input' && (
+                <InputInfaq
+                  classes={classes}
+                  addTransactions={addTransactionsHandler}
+                  deleteTransaction={deleteTransactionHandler}
+                  transactions={transactions}
+                  setIsLoading={setIsLoading}
+                  setLoadingText={setLoadingText}
+                />
+              )}
+              {currentTab === 'pengeluaran' && (
+                <Pengeluaran
+                  addTransactions={addTransactionsHandler}
+                  setIsLoading={setIsLoading}
+                  setLoadingText={setLoadingText}
+                />
+              )}
+              {currentTab === 'laporan' && (
+                <Laporan
+                  transactions={transactions}
+                  settings={settings}
+                  classes={classes}
+                />
+              )}
+              {currentTab === 'pengaturan' && (
+                <Pengaturan
+                  settings={settings}
+                  saveSettings={saveSettingsHandler}
+                  classes={classes}
+                  saveKelas={saveKelasHandler}
+                  deleteKelas={deleteKelasHandler}
+                  setIsLoading={setIsLoading}
+                  setLoadingText={setLoadingText}
+                />
+              )}
+            </div>
+          </main>
+        </div>
+      );
+    };
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
