@@ -21,6 +21,9 @@
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
+  <!-- SheetJS (XLSX) untuk Unduh & Upload Template Excel -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
@@ -373,10 +376,12 @@
     // =========================================================================
     // 1. DASHBOARD STATISTIK
     // =========================================================================
-    const Dashboard = ({ transactions, classes, deleteTransaction, setIsLoading, setLoadingText, setCurrentTab }) => {
+    const Dashboard = ({ transactions, classes, settings, deleteTransaction, setIsLoading, setLoadingText, setCurrentTab }) => {
       const chartRef = useRef(null);
       const chartInstance = useRef(null);
       const [modal, setModal] = useState({ isOpen: false, title: '', message: '', type: 'confirm', onConfirm: null, onCancel: null });
+
+      const namaSapaan = String(settings?.namaBendahara || '').trim() || 'Bendahara Infaq';
 
       const { saldo, totalPemasukan, totalPengeluaran } = useMemo(() => {
         let p = 0, e = 0;
@@ -478,15 +483,17 @@
         <div className="space-y-6">
           <Modal {...modal} />
 
-          {/* Banner Sambutan Seragam SI-REKAP SAS */}
+          {/* Banner Sambutan (Menyesuaikan Nama Bendahara di Pengaturan) */}
           <div className="sidebar-gradient text-white p-6 sm:p-7 rounded-2xl shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <span className="inline-block px-3 py-0.5 rounded-full text-[11px] font-bold bg-amber-400/20 text-amber-200 border border-amber-300/30 mb-2">
                 SI-REKAP INFAQ MADRASAH
               </span>
-              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">Assalamu'alaikum, Administrator Infaq!</h2>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+                Assalamu'alaikum, {namaSapaan}!
+              </h2>
               <p className="text-cyan-100 text-xs sm:text-sm mt-1">
-                Sistem pengelolaan penerimaan infaq Jum'at, pengeluaran kas, dan pelaporan keuangan MI Miftahul Ulum Anggana.
+                Sistem pengelolaan penerimaan infaq Jum'at, pengeluaran kas, dan pelaporan keuangan {settings?.namaMadrasah || 'MI Miftahul Ulum Anggana'}.
               </p>
             </div>
             <div className="flex items-center gap-2.5 shrink-0">
@@ -1591,13 +1598,14 @@
     };
 
     // =========================================================================
-    // 5. PENGATURAN, UBAH AKUN & MANAJEMEN KELAS
+    // 5. PENGATURAN, UBAH AKUN & MANAJEMEN KELAS (DENGAN UNDUH & UPLOAD EXCEL)
     // =========================================================================
     const Pengaturan = ({
       settings,
       saveSettings,
       classes,
       saveKelas,
+      saveKelasBatch,
       deleteKelas,
       currentUser,
       updateCredentials,
@@ -1607,6 +1615,7 @@
       const [formSettings, setFormSettings] = useState(settings);
       const [namaKelasBaru, setNamaKelasBaru] = useState('');
       const [modal, setModal] = useState({ isOpen: false, title: '', message: '', type: 'confirm', onConfirm: null });
+      const excelInputRef = useRef(null);
 
       // State Form Ubah Username & Kata Sandi
       const [authForm, setAuthForm] = useState({
@@ -1740,11 +1749,29 @@
 
       const handleTambahKelas = async (e) => {
         e.preventDefault();
-        if (!namaKelasBaru.trim()) return;
+        const cleanNama = namaKelasBaru.trim();
+        if (!cleanNama) return;
+
+        const isDuplicate = classes.some(
+          c => !c.deleted && String(c.nama || '').trim().toLowerCase() === cleanNama.toLowerCase()
+        );
+        if (isDuplicate) {
+          setModal({
+            isOpen: true,
+            title: "Kelas Sudah Terdaftar",
+            message: `Nama kelas "${cleanNama}" sudah ada di dalam daftar kelas aktif.`,
+            type: "info",
+            confirmText: "Mengerti",
+            onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+            onCancel: null
+          });
+          return;
+        }
+
         const maxUrutan = classes.reduce((max, c) => (Number(c.urutan) > max ? Number(c.urutan) : max), 0);
         const newClass = {
           id: 'CLS-' + Date.now(),
-          nama: namaKelasBaru.trim(),
+          nama: cleanNama,
           aktif: true,
           urutan: maxUrutan + 1,
           deleted: false
@@ -1756,6 +1783,15 @@
           await saveKelas(newClass);
           setIsLoading(false);
           setNamaKelasBaru('');
+          setModal({
+            isOpen: true,
+            title: "Kelas Berhasil Ditambahkan!",
+            message: `"${cleanNama}" telah berhasil disimpan ke daftar kelas aktif.`,
+            type: "success",
+            confirmText: "Selesai",
+            onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+            onCancel: null
+          });
         } catch (err) {
           setIsLoading(false);
           setModal({
@@ -1768,6 +1804,209 @@
             onCancel: null
           });
         }
+      };
+
+      // Unduh Template Excel (.xlsx) Sederhana & Elegan
+      const handleDownloadTemplateKelas = () => {
+        if (typeof XLSX === 'undefined') {
+          setModal({
+            isOpen: true,
+            title: "Pustaka Excel Belum Siap",
+            message: "Pastikan perangkat terhubung ke internet untuk mengunduh template Excel.",
+            type: "danger",
+            confirmText: "Tutup",
+            onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+            onCancel: null
+          });
+          return;
+        }
+
+        const templateData = [
+          ["No", "Nama Kelas"],
+          [1, "Kelas 1A"],
+          [2, "Kelas 1B"],
+          [3, "Kelas 2A"],
+          [4, "Kelas 2B"],
+          [5, "Kelas 3A"],
+          [6, "Kelas 3B"],
+          [7, "Kelas 4A"],
+          [8, "Kelas 4B"],
+          [9, "Kelas 5A"],
+          [10, "Kelas 5B"],
+          [11, "Kelas 6A"],
+          [12, "Kelas 6B"]
+        ];
+
+        const ws = XLSX.utils.aoa_to_sheet(templateData);
+        ws['!cols'] = [{ wch: 6 }, { wch: 28 }];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Daftar Kelas");
+        XLSX.writeFile(wb, "Template_Daftar_Kelas_Infaq.xlsx");
+      };
+
+      // Upload & Proses Template Excel (.xlsx / .xls / .csv)
+      const handleUploadExcelKelas = (e) => {
+        const file = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!file) return;
+
+        if (typeof XLSX === 'undefined') {
+          setModal({
+            isOpen: true,
+            title: "Pustaka Excel Belum Siap",
+            message: "Pastikan perangkat terhubung ke internet untuk membaca file Excel.",
+            type: "danger",
+            confirmText: "Tutup",
+            onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+            onCancel: null
+          });
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          try {
+            const data = new Uint8Array(evt.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+            const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+
+            const headerKeywords = ['no', 'nomor', 'nama kelas', 'kelas', 'daftar kelas'];
+            const extractedNames = [];
+
+            rows.forEach((row) => {
+              if (!Array.isArray(row)) return;
+              const cells = row
+                .map(c => String(c === null || c === undefined ? '' : c).trim())
+                .filter(Boolean);
+              if (cells.length === 0) return;
+
+              const lowerFirst = cells[0].toLowerCase();
+              const lowerSecond = cells[1] ? cells[1].toLowerCase() : '';
+              if (headerKeywords.includes(lowerFirst) || headerKeywords.includes(lowerSecond)) {
+                return;
+              }
+
+              let className = '';
+              if (cells.length >= 2 && /^\d+\.?$/.test(cells[0])) {
+                className = cells[1];
+              } else {
+                className = cells[0];
+              }
+
+              if (className && !headerKeywords.includes(className.toLowerCase())) {
+                extractedNames.push(className);
+              }
+            });
+
+            const uniqueFromExcel = [];
+            const seenLower = new Set();
+            extractedNames.forEach(name => {
+              const key = name.toLowerCase();
+              if (!seenLower.has(key)) {
+                seenLower.add(key);
+                uniqueFromExcel.push(name);
+              }
+            });
+
+            if (uniqueFromExcel.length === 0) {
+              setModal({
+                isOpen: true,
+                title: "File Excel Kosong / Tidak Sesuai",
+                message: "Tidak ditemukan data nama kelas di dalam file Excel.\n\nPastikan Anda mengisi nama kelas pada kolom 'Nama Kelas' sesuai template.",
+                type: "danger",
+                confirmText: "Mengerti",
+                onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+                onCancel: null
+              });
+              return;
+            }
+
+            const existingLower = new Set(
+              classes.filter(c => !c.deleted).map(c => String(c.nama || '').trim().toLowerCase())
+            );
+            const newClassNames = uniqueFromExcel.filter(name => !existingLower.has(name.toLowerCase()));
+            const skippedCount = uniqueFromExcel.length - newClassNames.length;
+
+            if (newClassNames.length === 0) {
+              setModal({
+                isOpen: true,
+                title: "Semua Kelas Sudah Terdaftar",
+                message: `Seluruh ${uniqueFromExcel.length} kelas di dalam file Excel sudah ada di daftar kelas aktif.`,
+                type: "info",
+                confirmText: "Mengerti",
+                onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+                onCancel: null
+              });
+              return;
+            }
+
+            const previewList =
+              newClassNames.slice(0, 5).join(', ') +
+              (newClassNames.length > 5 ? `, dan ${newClassNames.length - 5} kelas lainnya` : '');
+
+            setModal({
+              isOpen: true,
+              title: "Konfirmasi Impor Kelas dari Excel",
+              message: `Ditemukan ${newClassNames.length} kelas baru siap disimpan:\n(${previewList})${skippedCount > 0 ? `\n\nCatatan: ${skippedCount} kelas dilewati karena sudah terdaftar.` : ''}`,
+              type: "confirm",
+              confirmText: `Simpan ${newClassNames.length} Kelas`,
+              cancelText: "Batal",
+              onConfirm: async () => {
+                setModal(m => ({ ...m, isOpen: false }));
+                setIsLoading(true);
+                setLoadingText(`Menyimpan ${newClassNames.length} kelas ke database...`);
+                try {
+                  const maxUrutan = classes.reduce((max, c) => (Number(c.urutan) > max ? Number(c.urutan) : max), 0);
+                  const batchPayload = newClassNames.map((nama, idx) => ({
+                    id: 'CLS-' + Date.now() + '-' + (idx + 1),
+                    nama: nama,
+                    aktif: true,
+                    urutan: maxUrutan + idx + 1,
+                    deleted: false
+                  }));
+
+                  await saveKelasBatch(batchPayload);
+                  setIsLoading(false);
+                  setModal({
+                    isOpen: true,
+                    title: "Impor Kelas Berhasil!",
+                    message: `Sebanyak ${newClassNames.length} kelas baru berhasil disimpan dari file Excel.${skippedCount > 0 ? `\n(${skippedCount} kelas duplikat dilewati otomatis)` : ''}`,
+                    type: "success",
+                    confirmText: "Selesai",
+                    onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+                    onCancel: null
+                  });
+                } catch (err) {
+                  setIsLoading(false);
+                  setModal({
+                    isOpen: true,
+                    title: "Gagal Mengimpor Kelas",
+                    message: err.message || "Terjadi kesalahan saat menyimpan daftar kelas ke database.",
+                    type: "danger",
+                    confirmText: "Tutup",
+                    onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+                    onCancel: null
+                  });
+                }
+              },
+              onCancel: () => setModal(m => ({ ...m, isOpen: false }))
+            });
+          } catch (err) {
+            setModal({
+              isOpen: true,
+              title: "Gagal Membaca File Excel",
+              message: "Format file tidak dapat dibaca. Pastikan file berformat .xlsx, .xls, atau .csv sesuai template.",
+              type: "danger",
+              confirmText: "Tutup",
+              onConfirm: () => setModal(m => ({ ...m, isOpen: false })),
+              onCancel: null
+            });
+          }
+        };
+        reader.readAsArrayBuffer(file);
       };
 
       const handleEditNamaKelas = async (cls, newName) => {
@@ -1817,7 +2056,7 @@
             <div className="card-surface overflow-hidden">
               <div className="p-5 sm:p-6 border-b border-slate-100 bg-cyan-50/40">
                 <h2 className="text-base font-extrabold text-slate-900">Identitas Madrasah &amp; Kop Laporan</h2>
-                <p className="text-xs text-slate-500 mt-0.5">Otomatis diterapkan pada header aplikasi dan kop cetak laporan.</p>
+                <p className="text-xs text-slate-500 mt-0.5">Otomatis diterapkan pada sapaan dashboard, header aplikasi, dan kop cetak laporan.</p>
               </div>
               <form onSubmit={handleSaveSettings} className="p-5 sm:p-6 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1978,14 +2217,20 @@
             </div>
           </div>
 
-          {/* Kolom Kanan: Manajemen Kelas */}
+          {/* Kolom Kanan: Manajemen Kelas (Tambah Manual + Unduh & Upload Template Excel) */}
           <div className="lg:col-span-5 card-surface overflow-hidden self-start">
-            <div className="p-5 sm:p-6 border-b border-slate-100 bg-cyan-50/40">
-              <h2 className="text-base font-extrabold text-slate-900">Manajemen Kelas</h2>
-              <p className="text-xs text-slate-500 mt-0.5">Daftar kelas yang muncul pada kartu input infaq &amp; laporan.</p>
+            <div className="p-5 sm:p-6 border-b border-slate-100 bg-cyan-50/40 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-extrabold text-slate-900">Manajemen Kelas</h2>
+                <p className="text-xs text-slate-500 mt-0.5">Tambah manual atau impor sekaligus via template Excel.</p>
+              </div>
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-cyan-900 border border-cyan-200 shrink-0">
+                {activeClasses.length} Kelas
+              </span>
             </div>
 
             <div className="p-5 sm:p-6 space-y-4">
+              {/* Input Tambah Kelas Satuan */}
               <form onSubmit={handleTambahKelas} className="flex gap-2">
                 <input
                   type="text"
@@ -1999,7 +2244,47 @@
                 </button>
               </form>
 
-              <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
+              {/* Panel Impor Excel Ringkas & Elegan */}
+              <div className="rounded-xl bg-slate-50/90 border border-slate-200/80 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
+                    <i className="fas fa-file-excel text-emerald-600"></i>
+                    <span>Impor Massal via Excel</span>
+                  </span>
+                  <span className="text-[10px] text-slate-400">.xlsx / .xls / .csv</span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDownloadTemplateKelas}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 hover:border-emerald-300 transition cursor-pointer"
+                  >
+                    <i className="fas fa-download text-emerald-600 text-[11px]"></i>
+                    <span>Unduh Template</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => excelInputRef.current && excelInputRef.current.click()}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-cyan-50/80 hover:bg-cyan-100 text-cyan-900 border border-cyan-200 transition cursor-pointer"
+                  >
+                    <i className="fas fa-upload text-cyan-700 text-[11px]"></i>
+                    <span>Upload Excel</span>
+                  </button>
+
+                  <input
+                    ref={excelInputRef}
+                    type="file"
+                    accept=".xlsx,.xls,.csv"
+                    onChange={handleUploadExcelKelas}
+                    className="hidden"
+                  />
+                </div>
+              </div>
+
+              {/* Daftar Kelas Aktif */}
+              <div className="space-y-2 max-h-[440px] overflow-y-auto pr-1">
                 {activeClasses.length === 0 && (
                   <p className="text-xs text-slate-400 text-center py-6">Belum ada kelas terdaftar.</p>
                 )}
@@ -2035,7 +2320,6 @@
     // 6. MAIN APP (SESSION PERSISTENCE + LOADING LOGIN/LOGOUT)
     // =========================================================================
     const App = () => {
-      // Pulihkan sesi login dari localStorage agar tidak terkeluar saat refresh
       const [currentUser, setCurrentUser] = useState(() => {
         try {
           const saved = localStorage.getItem(SESSION_STORAGE_KEY);
@@ -2103,17 +2387,15 @@
         }
       };
 
-      // Sinkronkan data otomatis saat aplikasi dibuka / di-refresh
       useEffect(() => {
         syncAllData(Boolean(currentUser));
       }, []);
 
-      // Proses Login dengan Loading Overlay & Simpan Sesi
       const handleLogin = async (e) => {
         e.preventDefault();
         setLoginError('');
         setIsLoading(true);
-        setLoadingText("Memverifikasi akun Administrator...");
+        setLoadingText("Memverifikasi akun Bendahara...");
         setLoadingSubText("Menghubungkan ke server & memuat database...");
 
         try {
@@ -2134,7 +2416,7 @@
             } catch (err) {}
 
             if (loginForm.username.trim() === localCreds.username && loginForm.password === localCreds.password) {
-              userObj = { username: localCreds.username, nama: 'Administrator Infaq', role: 'Administrator' };
+              userObj = { username: localCreds.username, nama: 'Bendahara Infaq', role: 'Administrator' };
             } else {
               throw new Error('Username atau kata sandi tidak sesuai!');
             }
@@ -2151,7 +2433,6 @@
         }
       };
 
-      // Proses Ubah Username & Kata Sandi
       const updateCredentialsHandler = async ({ oldPassword, newUsername, newPassword }) => {
         if (isApiConfigured) {
           const res = await ApiBridge.post('updateCredentials', {
@@ -2202,13 +2483,12 @@
           const updatedCreds = { username: newUsername, password: newPassword };
           localStorage.setItem(LOCAL_AUTH_STORAGE_KEY, JSON.stringify(updatedCreds));
 
-          const updatedUser = { ...(currentUser || {}), username: newUsername, nama: 'Administrator Infaq', role: 'Administrator' };
+          const updatedUser = { ...(currentUser || {}), username: newUsername, nama: 'Bendahara Infaq', role: 'Administrator' };
           localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(updatedUser));
           setCurrentUser(updatedUser);
         }
       };
 
-      // Proses Logout dengan Loading Overlay
       const executeLogout = async () => {
         setLogoutModalOpen(false);
         setIsLoading(true);
@@ -2221,7 +2501,6 @@
         setIsLoading(false);
       };
 
-      // CRUD Handlers
       const saveSettingsHandler = async (newSettings) => {
         setSettings(newSettings);
         if (isApiConfigured) {
@@ -2257,6 +2536,42 @@
           });
         } else {
           await dbOp('classes', 'put', clsObj);
+          setClasses(await dbOp('classes', 'getAll'));
+        }
+      };
+
+      const saveKelasBatchHandler = async (kelasArray) => {
+        if (isApiConfigured) {
+          try {
+            const res = await ApiBridge.post('saveKelasBatch', { kelasList: kelasArray });
+            if (res && res.classes) setClasses(res.classes);
+          } catch (err) {
+            if (String(err.message || '').includes('Action tidak dikenali')) {
+              for (const clsObj of kelasArray) {
+                const res = await ApiBridge.post('saveKelas', { kelas: clsObj });
+                if (res && res.classes) setClasses(res.classes);
+              }
+            } else {
+              throw err;
+            }
+          }
+        } else if (isGAS) {
+          await new Promise((resolve, reject) => {
+            google.script.run
+              .withSuccessHandler(() => {
+                google.script.run.withSuccessHandler((jsonStr) => {
+                  const data = JSON.parse(jsonStr);
+                  if (data.classes) setClasses(data.classes);
+                  resolve();
+                }).getInitialData();
+              })
+              .withFailureHandler(reject)
+              .saveKelasBatch(JSON.stringify(kelasArray));
+          });
+        } else {
+          for (const clsObj of kelasArray) {
+            await dbOp('classes', 'put', clsObj);
+          }
           setClasses(await dbOp('classes', 'getAll'));
         }
       };
@@ -2336,7 +2651,7 @@
       };
 
       // =======================================================================
-      // HALAMAN LOGIN (SERAGAM DENGAN SI-REKAP SAS + TOMBOL KEMBALI KE PORTAL)
+      // HALAMAN LOGIN
       // =======================================================================
       if (!currentUser) {
         return (
@@ -2344,7 +2659,6 @@
             <LoadingModal isOpen={isLoading} message={loadingText} subMessage={loadingSubText} />
 
             <div className="w-full max-w-5xl min-h-[540px] bg-white rounded-3xl border border-cyan-100 shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-              {/* Panel Kiri Branding Madrasah */}
               <div className="lg:col-span-6 sidebar-gradient text-white p-8 sm:p-10 lg:p-12 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center gap-3.5 mb-8">
@@ -2376,7 +2690,6 @@
                 </div>
               </div>
 
-              {/* Panel Kanan Form Login */}
               <div className="lg:col-span-6 p-8 sm:p-10 lg:p-12 flex flex-col justify-center">
                 <div className="max-w-md w-full mx-auto">
                   <div className="flex items-center justify-between gap-2">
@@ -2458,6 +2771,8 @@
         { id: 'pengaturan', label: 'Pengaturan', icon: 'fa-cog' }
       ];
 
+      const displayBendahara = String(settings?.namaBendahara || '').trim() || currentUser.nama || currentUser.username;
+
       return (
         <div className="min-h-screen flex flex-col md:flex-row bg-[#f1f5f9]">
           <LoadingModal isOpen={isLoading} message={loadingText} subMessage={loadingSubText} />
@@ -2493,7 +2808,7 @@
             </button>
           </div>
 
-          {/* Sidebar Kiri (Seragam dengan SI-REKAP SAS) */}
+          {/* Sidebar Kiri */}
           <aside className={`no-print ${mobileMenuOpen ? 'flex' : 'hidden'} md:flex w-full md:w-64 sidebar-gradient text-white flex-col justify-between shrink-0 md:min-h-screen md:sticky md:top-0`}>
             <div>
               <div className="hidden md:flex items-center gap-3 p-5 border-b border-white/15">
@@ -2542,8 +2857,8 @@
             <div className="p-4 border-t border-white/15 space-y-3">
               <div className="flex items-center justify-between bg-white/10 rounded-xl p-3">
                 <div className="min-w-0">
-                  <p className="text-xs font-extrabold text-white truncate">{currentUser.nama || currentUser.username}</p>
-                  <p className="text-[10px] text-amber-300 font-semibold">@{currentUser.username}</p>
+                  <p className="text-xs font-extrabold text-white truncate">{displayBendahara}</p>
+                  <p className="text-[10px] text-amber-300 font-semibold">Bendahara Infaq</p>
                 </div>
                 <button
                   type="button"
@@ -2564,6 +2879,7 @@
                 <Dashboard
                   transactions={transactions}
                   classes={classes}
+                  settings={settings}
                   deleteTransaction={deleteTransactionHandler}
                   setIsLoading={setIsLoading}
                   setLoadingText={setLoadingText}
@@ -2600,6 +2916,7 @@
                   saveSettings={saveSettingsHandler}
                   classes={classes}
                   saveKelas={saveKelasHandler}
+                  saveKelasBatch={saveKelasBatchHandler}
                   deleteKelas={deleteKelasHandler}
                   currentUser={currentUser}
                   updateCredentials={updateCredentialsHandler}
