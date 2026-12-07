@@ -436,15 +436,15 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
   </div>
 </div>
 
-<section id="login-view" class="min-h-screen w-full bg-slate-900 flex flex-col">
+<section id="login-view" class="min-h-screen w-full bg-slate-900 flex flex-col" style="min-height: 100vh;">
 
   <!-- =========================================================
-       PANEL 1: HALAMAN DEPAN (HEADER TRANSPARAN SMOOTH + SLIDE PENUH)
+       PANEL 1: HALAMAN DEPAN (HEADER TRANSPARAN + SLIDE PENUH)
        ========================================================= -->
-  <div id="landing-hero-panel" class="relative flex-1 w-full min-h-screen flex flex-col overflow-hidden">
+  <div id="landing-hero-panel" class="relative flex-1 w-full min-h-screen flex flex-col overflow-hidden" style="min-height: 100vh;">
     
-    <!-- Header Transparan Halus (Frosted Glass) Melayang di Atas Slide -->
-    <header class="fixed top-0 inset-x-0 z-30 bg-white/75 hover:bg-white/90 backdrop-blur-md border-b border-white/50 shadow-[0_4px_24px_rgba(15,23,42,0.06)] transition-all duration-300">
+    <!-- Header Transparan Halus Melayang di Atas Slide -->
+    <header class="fixed top-0 inset-x-0 z-30 bg-white/80 hover:bg-white/95 backdrop-blur-md border-b border-white/50 shadow-[0_4px_24px_rgba(15,23,42,0.06)] transition-all duration-300">
       <div class="max-w-7xl mx-auto px-4 sm:px-8 h-20 flex items-center justify-between gap-4">
         
         <!-- Kiri Ujung: Logo Madrasah + Identitas -->
@@ -453,27 +453,31 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
             <img
               id="landing-logo-img"
               src="./logo.png"
-              onerror="LoginSlider.tryNextLogo(this)"
+              onerror="if(window.LoginSlider){LoginSlider.tryNextLogo(this);}"
               alt="Logo MI Miftahul Ulum Anggana"
               class="w-full h-full object-contain"
             />
           </div>
           <div class="min-w-0 leading-tight">
             <p class="text-xs sm:text-sm font-extrabold text-slate-900 tracking-tight uppercase truncate group-hover:text-teal-800 transition">
-              PUSAT PENGELOLAAN HONOR SAS
+              PORTAL SISTEM ADMINISTRASI MADRASAH
             </p>
             <p id="landing-madrasah-name" class="text-[11px] sm:text-xs font-bold text-teal-800 uppercase tracking-wide truncate mt-0.5">
               MI MIFTAHUL ULUM ANGGANA
             </p>
             <p class="hidden sm:block text-[10px] font-medium text-slate-600 uppercase tracking-wider truncate mt-0.5">
-              Sistem Administrasi &amp; Rekapitulasi Honor Madrasah
+              SI-REKAP SAS &amp; SI-REKAP INFAQ JUM'AT
             </p>
           </div>
         </a>
 
-        <!-- Kanan Ujung: Hanya 1 Tombol "Masuk Aplikasi" -->
+        <!-- Kanan Ujung: Tombol "Masuk Aplikasi" dengan Pengaman Ganda -->
         <div class="shrink-0">
-          <button type="button" onclick="LoginSlider.openAppPicker()" class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900 bg-amber-400 hover:bg-amber-300 active:scale-[0.98] shadow-sm border border-amber-500/25 transition-all duration-200 cursor-pointer">
+          <button
+            type="button"
+            onclick="if(window.LoginSlider && LoginSlider.openPortalModal){LoginSlider.openPortalModal();}else{document.getElementById('portal-select-modal').classList.remove('hidden');}"
+            class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-900 bg-amber-400 hover:bg-amber-300 active:scale-[0.98] shadow-sm border border-amber-500/25 transition-all duration-200 cursor-pointer"
+          >
             <svg class="w-4 h-4 text-slate-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
             </svg>
@@ -485,7 +489,7 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
     </header>
 
     <!-- Area Background Slide Full Layar -->
-    <div class="relative flex-1 w-full min-h-[100svh] overflow-hidden bg-slate-900">
+    <div class="relative flex-1 w-full min-h-screen overflow-hidden bg-slate-900" style="min-height: 100vh;">
       <div id="bg-slider-track" class="absolute inset-0 z-0 overflow-hidden">
         
         <!-- Slide 1 -->
@@ -494,7 +498,7 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
             src="./slide1.jpg"
             data-base="slide1"
             data-spaced="slide 1"
-            onerror="LoginSlider.tryNextSrc(this)"
+            onerror="if(window.LoginSlider){LoginSlider.tryNextSrc(this);}"
             alt="MI Miftahul Ulum Anggana"
             class="w-full h-full object-cover object-left md:object-center"
           />
@@ -506,7 +510,7 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
             src="./slide2.jpg"
             data-base="slide2"
             data-spaced="slide 2"
-            onerror="LoginSlider.tryNextSrc(this)"
+            onerror="if(window.LoginSlider){LoginSlider.tryNextSrc(this);}"
             alt="Mengabdi dengan Ilmu, Mendidik dengan Hati"
             class="w-full h-full object-cover object-left md:object-center"
           />
@@ -518,7 +522,7 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
             src="./slide3.jpg"
             data-base="slide3"
             data-spaced="slide 3"
-            onerror="LoginSlider.tryNextSrc(this)"
+            onerror="if(window.LoginSlider){LoginSlider.tryNextSrc(this);}"
             alt="Profesional Guru Pilar Peradaban Maju"
             class="w-full h-full object-cover object-left md:object-center"
           />
@@ -526,71 +530,93 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
       </div>
 
       <!-- Tombol Panah Geser Kiri & Kanan -->
-      <button type="button" onclick="LoginSlider.prev()" aria-label="Slide Sebelumnya" class="flex absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-black/30 hover:bg-black/55 text-white backdrop-blur-sm shadow-md items-center justify-center transition cursor-pointer">
+      <button type="button" onclick="if(window.LoginSlider){LoginSlider.prev();}" aria-label="Slide Sebelumnya" class="flex absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-black/30 hover:bg-black/55 text-white backdrop-blur-sm shadow-md items-center justify-center transition cursor-pointer">
         <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
       </button>
-      <button type="button" onclick="LoginSlider.next()" aria-label="Slide Berikutnya" class="flex absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-black/30 hover:bg-black/55 text-white backdrop-blur-sm shadow-md items-center justify-center transition cursor-pointer">
+      <button type="button" onclick="if(window.LoginSlider){LoginSlider.next();}" aria-label="Slide Berikutnya" class="flex absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-black/30 hover:bg-black/55 text-white backdrop-blur-sm shadow-md items-center justify-center transition cursor-pointer">
         <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
       </button>
 
       <!-- Titik Indikator Slide di Bawah Tengah -->
       <div class="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/30 backdrop-blur-sm">
-        <button type="button" onclick="LoginSlider.goTo(0)" class="bg-dot h-2 w-7 rounded-full bg-amber-400 transition-all cursor-pointer" aria-label="Slide 1"></button>
-        <button type="button" onclick="LoginSlider.goTo(1)" class="bg-dot h-2 w-2.5 rounded-full bg-white/65 hover:bg-white transition-all cursor-pointer" aria-label="Slide 2"></button>
-        <button type="button" onclick="LoginSlider.goTo(2)" class="bg-dot h-2 w-2.5 rounded-full bg-white/65 hover:bg-white transition-all cursor-pointer" aria-label="Slide 3"></button>
+        <button type="button" onclick="if(window.LoginSlider){LoginSlider.goTo(0);}" class="bg-dot h-2 w-7 rounded-full bg-amber-400 transition-all cursor-pointer" aria-label="Slide 1"></button>
+        <button type="button" onclick="if(window.LoginSlider){LoginSlider.goTo(1);}" class="bg-dot h-2 w-2.5 rounded-full bg-white/65 hover:bg-white transition-all cursor-pointer" aria-label="Slide 2"></button>
+        <button type="button" onclick="if(window.LoginSlider){LoginSlider.goTo(2);}" class="bg-dot h-2 w-2.5 rounded-full bg-white/65 hover:bg-white transition-all cursor-pointer" aria-label="Slide 3"></button>
       </div>
     </div>
 
-    <!-- MODAL PILIHAN PORTAL APLIKASI -->
-<div id="app-picker-modal" onclick="if(event.target===this) LoginSlider.closeAppPicker()" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-  <div class="w-full max-w-md bg-white rounded-3xl border border-slate-100 shadow-2xl overflow-hidden animate-[fadeIn_0.2s_ease-out]">
-    
-    <!-- Header Modal -->
-    <div class="px-6 pt-6 pb-4 border-b border-slate-100 flex items-center justify-between">
-      <div>
-        <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700">Portal Layanan Madrasah</span>
-        <h3 class="text-lg font-extrabold text-slate-900 mt-0.5">Pilih Aplikasi Tujuan</h3>
-      </div>
-      <button type="button" onclick="LoginSlider.closeAppPicker()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center cursor-pointer">
-        ✕
-      </button>
-    </div>
-
-    <!-- Daftar Pilihan Aplikasi -->
-    <div class="p-6 space-y-3">
-      
-      <!-- Pilihan 1: SI-REKAP SAS -->
-      <button type="button" onclick="LoginSlider.closeAppPicker(); LoginSlider.showLoginForm();" class="w-full text-left p-4 rounded-2xl border-2 border-slate-100 hover:border-cyan-600 hover:bg-cyan-50/50 transition flex items-center gap-4 group cursor-pointer">
-        <div class="w-12 h-12 rounded-xl bg-cyan-100 text-cyan-800 flex items-center justify-center font-extrabold text-sm shrink-0 group-hover:bg-cyan-700 group-hover:text-white transition">
-          SAS
-        </div>
-        <div class="min-w-0 flex-1">
-          <p class="text-sm font-extrabold text-slate-900 group-hover:text-cyan-900">SI-REKAP SAS</p>
-          <p class="text-xs text-slate-500 mt-0.5">Pengelolaan Honor Panitia, Guru &amp; Pembiayaan SAS</p>
-        </div>
-        <span class="text-slate-400 group-hover:text-cyan-700 font-bold">→</span>
-      </button>
-
-      <!-- Pilihan 2: SI-REKAP INFAQ -->
-      <a href="./infaq.html" class="w-full text-left p-4 rounded-2xl border-2 border-slate-100 hover:border-emerald-600 hover:bg-emerald-50/50 transition flex items-center gap-4 group">
-        <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-extrabold text-sm shrink-0 group-hover:bg-emerald-700 group-hover:text-white transition">
-          INF
-        </div>
-        <div class="min-w-0 flex-1">
-          <p class="text-sm font-extrabold text-slate-900 group-hover:text-emerald-900">SI-REKAP INFAQ</p>
-          <p class="text-xs text-slate-500 mt-0.5">Administrasi Penerimaan &amp; Rekapitulasi Infaq Madrasah</p>
-        </div>
-        <span class="text-slate-400 group-hover:text-emerald-700 font-bold">→</span>
-      </a>
-
-     </div>
-   </div>
- </div>
-
-</div>
+  </div>
 
   <!-- =========================================================
-       PANEL 2: HALAMAN LOGIN (MUNCUL SAAT "MASUK APLIKASI" DIKLIK)
+       MODAL PILIHAN APLIKASI (SI-REKAP SAS vs SI-REKAP INFAQ)
+       ========================================================= -->
+  <div id="portal-select-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs" onclick="if(event.target===this){this.classList.add('hidden');}">
+    <div class="bg-white rounded-3xl border border-cyan-100 shadow-2xl max-w-xl w-full p-6 sm:p-8 relative">
+      <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-50 text-cyan-800 border border-cyan-200">
+            Pilih Layanan Sistem
+          </span>
+          <h3 class="text-xl font-extrabold text-slate-900 mt-1">Masuk ke Aplikasi Madrasah</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Silakan pilih aplikasi administrasi yang ingin Anda buka.</p>
+        </div>
+        <button
+          type="button"
+          onclick="document.getElementById('portal-select-modal').classList.add('hidden');"
+          class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition cursor-pointer shrink-0"
+          aria-label="Tutup"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Pilihan 1: SI-REKAP SAS -->
+        <button
+          type="button"
+          onclick="document.getElementById('portal-select-modal').classList.add('hidden');document.getElementById('landing-hero-panel').classList.add('hidden');document.getElementById('login-card-panel').classList.remove('hidden');setTimeout(function(){var u=document.getElementById('login-username');if(u)u.focus();},100);"
+          class="group text-left p-5 rounded-2xl border-2 border-cyan-100 hover:border-cyan-700 bg-cyan-50/40 hover:bg-cyan-50 transition-all cursor-pointer flex flex-col justify-between"
+        >
+          <div>
+            <div class="w-11 h-11 rounded-xl bg-cyan-800 text-white flex items-center justify-center shadow-sm mb-3 group-hover:scale-105 transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            </div>
+            <h4 class="text-base font-extrabold text-slate-900">SI-REKAP SAS</h4>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              Pengelolaan Honor Panitia, Koreksi, Naskah Soal &amp; Pengawas Sumatif Akhir Semester.
+            </p>
+          </div>
+          <span class="mt-4 inline-flex items-center gap-1.5 text-xs font-extrabold text-cyan-800 group-hover:translate-x-1 transition">
+            <span>Masuk SI-REKAP SAS</span>
+            <span>→</span>
+          </span>
+        </button>
+
+        <!-- Pilihan 2: SI-REKAP INFAQ -->
+        <a
+          href="./infaq.html"
+          class="group text-left p-5 rounded-2xl border-2 border-amber-200/80 hover:border-amber-500 bg-amber-50/40 hover:bg-amber-50 transition-all flex flex-col justify-between"
+        >
+          <div>
+            <div class="w-11 h-11 rounded-xl bg-amber-400 text-slate-900 flex items-center justify-center shadow-sm mb-3 group-hover:scale-105 transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <h4 class="text-base font-extrabold text-slate-900">SI-REKAP INFAQ</h4>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              Pencatatan Penerimaan Infaq Jum'at Per Kelas, Pengeluaran Kas &amp; Laporan Keuangan.
+            </p>
+          </div>
+          <span class="mt-4 inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-800 group-hover:translate-x-1 transition">
+            <span>Buka SI-REKAP INFAQ</span>
+            <span>→</span>
+          </span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       PANEL 2: HALAMAN LOGIN SI-REKAP SAS
        ========================================================= -->
   <div id="login-card-panel" class="hidden flex-1 w-full bg-gradient-to-br from-slate-50 via-cyan-50/40 to-amber-50/30 flex items-center justify-center p-3 sm:p-6 lg:p-8">
     <div class="w-full max-w-5xl min-h-[540px] bg-white rounded-3xl border border-cyan-100 shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
@@ -600,7 +626,7 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
             <div id="login-logo-container" class="w-14 h-14 rounded-2xl bg-white/95 p-2 flex items-center justify-center shadow-md shrink-0 overflow-hidden">
               <img
                 src="./logo.png"
-                onerror="LoginSlider.tryNextLogo(this)"
+                onerror="if(window.LoginSlider){LoginSlider.tryNextLogo(this);}"
                 alt="Logo MI Miftahul Ulum Anggana"
                 class="w-full h-full object-contain"
               />
@@ -625,7 +651,11 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-50 text-cyan-800 border border-cyan-200">
               Portal Administrator SAS
             </span>
-            <button type="button" onclick="LoginSlider.showLanding()" class="text-xs font-semibold text-slate-500 hover:text-cyan-800 cursor-pointer">
+            <button
+              type="button"
+              onclick="document.getElementById('login-card-panel').classList.add('hidden');document.getElementById('landing-hero-panel').classList.remove('hidden');"
+              class="text-xs font-semibold text-slate-500 hover:text-cyan-800 cursor-pointer"
+            >
               ← Beranda
             </button>
           </div>
@@ -6759,7 +6789,7 @@ pembiayaanLainnya() {
 /* =====================================================================
 [JS-09] LANDING BACKGROUND SLIDER & INITIALIZATION
 ===================================================================== */
-const LoginSlider = {
+window.LoginSlider = {
   currentIndex: 0,
   timer: null,
   start() {
@@ -6816,8 +6846,10 @@ const LoginSlider = {
       './' + base + '.JPG',
       './' + spaced + '.JPG',
       './' + base + '.png',
+      './' + base + '.PNG',
       './' + spaced + '.png',
-      './' + base + '.jpeg'
+      './' + base + '.jpeg',
+      './' + base + '.webp'
     ];
     const step = parseInt(img.dataset.step || '0', 10);
     if (step < candidates.length) {
@@ -6848,20 +6880,30 @@ const LoginSlider = {
         '</svg>';
     }
   },
-  openAppPicker() {
-    document.getElementById('app-picker-modal')?.classList.remove('hidden');
+  openPortalModal() {
+    const modal = document.getElementById('portal-select-modal');
+    if (modal) modal.classList.remove('hidden');
   },
-  closeAppPicker() {
-    document.getElementById('app-picker-modal')?.classList.add('hidden');
+  closePortalModal() {
+    const modal = document.getElementById('portal-select-modal');
+    if (modal) modal.classList.add('hidden');
   },
   showLoginForm() {
-    document.getElementById('landing-hero-panel')?.classList.add('hidden');
-    document.getElementById('login-card-panel')?.classList.remove('hidden');
-    setTimeout(() => document.getElementById('login-username')?.focus(), 100);
+    this.closePortalModal();
+    const landing = document.getElementById('landing-hero-panel');
+    const loginCard = document.getElementById('login-card-panel');
+    if (landing) landing.classList.add('hidden');
+    if (loginCard) loginCard.classList.remove('hidden');
+    setTimeout(() => {
+      const userInput = document.getElementById('login-username');
+      if (userInput) userInput.focus();
+    }, 100);
   },
   showLanding() {
-    document.getElementById('login-card-panel')?.classList.add('hidden');
-    document.getElementById('landing-hero-panel')?.classList.remove('hidden');
+    const loginCard = document.getElementById('login-card-panel');
+    const landing = document.getElementById('landing-hero-panel');
+    if (loginCard) loginCard.classList.add('hidden');
+    if (landing) landing.classList.remove('hidden');
   },
   syncBrand() {
     const srcLogoImg = document.querySelector('#login-logo-container img');
@@ -6876,34 +6918,35 @@ const LoginSlider = {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-  LogoUtil.syncAll();
-  LoginSlider.syncBrand();
-  LoginSlider.start();
+  if (typeof LogoUtil !== 'undefined' && LogoUtil.syncAll) LogoUtil.syncAll();
+  window.LoginSlider.syncBrand();
+  window.LoginSlider.start();
 
   const params = new URLSearchParams(window.location.search);
   if (params.get('login') === '1') {
-    LoginSlider.showLoginForm();
+    window.LoginSlider.showLoginForm();
   }
 
   const modalBackdrop = document.getElementById('ui-modal-backdrop');
   if (modalBackdrop) {
     modalBackdrop.addEventListener('click', e => {
-      if (e.target === modalBackdrop) UI.closeModal();
+      if (e.target === modalBackdrop && typeof UI !== 'undefined') UI.closeModal();
     });
   }
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
-      UI.closeModal();
-      Sidebar.closeMobile();
-      LoginSlider.closeAppPicker();
+      window.LoginSlider.closePortalModal();
+      if (typeof UI !== 'undefined' && UI.closeModal) UI.closeModal();
+      if (typeof Sidebar !== 'undefined' && Sidebar.closeMobile) Sidebar.closeMobile();
     }
   });
 
-  Auth.restoreSession();
+  if (typeof Auth !== 'undefined' && Auth.restoreSession) Auth.restoreSession();
 });
 </script>
 </body>
 </html>
+
 
 
