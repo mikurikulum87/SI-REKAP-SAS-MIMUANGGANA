@@ -1186,6 +1186,18 @@ const Auth = {
     const box = document.getElementById('login-alert') || document.getElementById('login-error-box');
     if (box) box.classList.add('hidden');
   },
+  togglePasswordVisibility(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const isHidden = input.type === 'password';
+    input.type = isHidden ? 'text' : 'password';
+    if (btn) {
+      btn.setAttribute('aria-label', isHidden ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+      btn.innerHTML = isHidden
+        ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>'
+        : '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>';
+    }
+  },
   login(e) {
     if (e) e.preventDefault();
 
@@ -1242,6 +1254,95 @@ const Auth = {
         );
       })
       .apiLogin(username, password);
+  },
+  updateAdminCredentials(e) {
+    if (e) e.preventDefault();
+
+    const token = AppState.session ? AppState.session.token : '';
+    if (!token) {
+      UI.toast('Sesi login tidak ditemukan. Silakan masuk ulang.', 'error');
+      return;
+    }
+
+    const newUsername = String(document.getElementById('setting-admin-username')?.value || '').trim();
+    const oldPassword = String(document.getElementById('setting-admin-old-password')?.value || '');
+    const newPassword = String(document.getElementById('setting-admin-new-password')?.value || '');
+    const confirmPassword = String(document.getElementById('setting-admin-confirm-password')?.value || '');
+
+    if (!oldPassword) {
+      UI.toast('Kata sandi saat ini wajib diisi untuk verifikasi.', 'error');
+      return;
+    }
+    if (newUsername.length < 3) {
+      UI.toast('Username baru minimal terdiri dari 3 karakter.', 'error');
+      return;
+    }
+    if (newPassword.length < 4) {
+      UI.toast('Kata sandi baru minimal terdiri dari 4 karakter.', 'error');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      UI.toast('Konfirmasi kata sandi baru tidak cocok.', 'error');
+      return;
+    }
+
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      UI.toast('Koneksi ke server Google Apps Script tidak tersedia.', 'error');
+      return;
+    }
+
+    const submitBtn = document.getElementById('btn-admin-cred-simpan');
+    if (submitBtn) submitBtn.disabled = true;
+
+    UI.showLoading('Memperbarui username & kata sandi administrator...');
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (submitBtn) submitBtn.disabled = false;
+        UI.hideLoading();
+
+        if (!res || !res.success) {
+          if (res && (res.errorCode === 'UNAUTHORIZED' || res.errorCode === 'SESSION_EXPIRED')) {
+            this.forceClientLogout('Sesi Anda telah berakhir. Silakan login kembali.');
+            return;
+          }
+          UI.toast((res && res.message) || 'Gagal memperbarui username dan kata sandi.', 'error');
+          return;
+        }
+
+        const updatedUsername = (res.data && res.data.username) ? res.data.username : newUsername;
+        if (AppState.session) {
+          AppState.session.username = updatedUsername;
+          try {
+            sessionStorage.setItem(this.SESSION_STORAGE_KEY, JSON.stringify(AppState.session));
+          } catch (_) {}
+        }
+
+        const userInputEl = document.getElementById('setting-admin-username');
+        const oldPassEl = document.getElementById('setting-admin-old-password');
+        const newPassEl = document.getElementById('setting-admin-new-password');
+        const confPassEl = document.getElementById('setting-admin-confirm-password');
+
+        if (userInputEl) userInputEl.value = updatedUsername;
+        if (oldPassEl) { oldPassEl.value = ''; oldPassEl.type = 'password'; }
+        if (newPassEl) { newPassEl.value = ''; newPassEl.type = 'password'; }
+        if (confPassEl) { confPassEl.value = ''; confPassEl.type = 'password'; }
+
+        UI.toast(res.message || 'Username dan kata sandi Administrator berhasil diperbarui.', 'success');
+      })
+      .withFailureHandler(err => {
+        if (submitBtn) submitBtn.disabled = false;
+        UI.hideLoading();
+        UI.toast(
+          'Kesalahan server: ' + (err && err.message ? err.message : 'Tidak diketahui.'),
+          'error'
+        );
+      })
+      .apiUpdateAdminCredentials(token, {
+        oldPassword: oldPassword,
+        newUsername: newUsername,
+        newPassword: newPassword
+      });
   },
   applyAuthenticatedSession(session) {
     if (!session || String(session.peran || '').toUpperCase() !== 'ADMIN') {
@@ -1573,6 +1674,7 @@ const Auth = {
     UI.hideLoading();
   }
 };
+
 
 /* =====================================================================
 [JS-06B] GURU CONTROLLER
@@ -6690,74 +6792,193 @@ pembiayaanLainnya() {
       </div>`;
   },
 
-  pengaturanAplikasi() {
+   pengaturanAplikasi() {
     const canWrite = Auth.hasPermission('PENGATURAN_WRITE');
     const m = AppState.madrasah;
-    const isApiReady = Boolean(
+    const hasApiUrl = Boolean(
       typeof APPS_SCRIPT_API_URL === 'string' &&
       APPS_SCRIPT_API_URL.indexOf('GANTI_DENGAN_ID_DEPLOYMENT_ANDA') === -1 &&
       APPS_SCRIPT_API_URL.indexOf('https://script.google.com/') === 0
     );
+    const isApiReady = hasApiUrl || Boolean(
+      typeof google !== 'undefined' && google.script && google.script.run
+    );
+
+    const eyeIconSvg = `
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+      </svg>`;
 
     return `
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <form onsubmit="SettingsController.save(event)" class="lg:col-span-8 card-surface overflow-hidden">
-          <div class="p-5 sm:p-6 border-b border-slate-100 bg-cyan-50/40">
-            <h3 class="text-base font-bold text-slate-900">Identitas Madrasah &amp; Kop Laporan</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Perubahan otomatis diterapkan pada sidebar, halaman login, formulir publik, dan kop cetak laporan.</p>
-          </div>
-
-          <div class="p-5 sm:p-6 space-y-4">
-            <div>
-              <label for="setting-nama" class="form-label">Nama Madrasah</label>
-              <input type="text" id="setting-nama" class="form-input" value="${LogoUtil.escapeAttr(m.nama)}" ${!canWrite ? 'disabled' : ''} required />
+        <div class="lg:col-span-8 space-y-6">
+          <!-- FORM 1: IDENTITAS MADRASAH & KOP LAPORAN (TETAP UTUH) -->
+          <form onsubmit="SettingsController.save(event)" class="card-surface overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100 bg-cyan-50/40">
+              <h3 class="text-base font-bold text-slate-900">Identitas Madrasah &amp; Kop Laporan</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Perubahan otomatis diterapkan pada sidebar, halaman login, formulir publik, dan kop cetak laporan.</p>
             </div>
 
-            <div>
-              <label for="setting-tagline" class="form-label">Tagline / Motto Madrasah</label>
-              <input type="text" id="setting-tagline" class="form-input" value="${LogoUtil.escapeAttr(m.tagline)}" ${!canWrite ? 'disabled' : ''} />
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-5 sm:p-6 space-y-4">
               <div>
-                <label for="setting-kepala" class="form-label">Nama Kepala Madrasah</label>
-                <input type="text" id="setting-kepala" class="form-input" value="${LogoUtil.escapeAttr(m.kepalaMadrasah)}" ${!canWrite ? 'disabled' : ''} />
+                <label for="setting-nama" class="form-label">Nama Madrasah</label>
+                <input type="text" id="setting-nama" class="form-input" value="${LogoUtil.escapeAttr(m.nama)}" ${!canWrite ? 'disabled' : ''} required />
               </div>
+
               <div>
-                <label for="setting-bendahara" class="form-label">Nama Bendahara Kegiatan SAS</label>
-                <input type="text" id="setting-bendahara" class="form-input" value="${LogoUtil.escapeAttr(m.bendaharaSas)}" ${!canWrite ? 'disabled' : ''} />
+                <label for="setting-tagline" class="form-label">Tagline / Motto Madrasah</label>
+                <input type="text" id="setting-tagline" class="form-input" value="${LogoUtil.escapeAttr(m.tagline)}" ${!canWrite ? 'disabled' : ''} />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="setting-kepala" class="form-label">Nama Kepala Madrasah</label>
+                  <input type="text" id="setting-kepala" class="form-input" value="${LogoUtil.escapeAttr(m.kepalaMadrasah)}" ${!canWrite ? 'disabled' : ''} />
+                </div>
+                <div>
+                  <label for="setting-bendahara" class="form-label">Nama Bendahara Kegiatan SAS</label>
+                  <input type="text" id="setting-bendahara" class="form-input" value="${LogoUtil.escapeAttr(m.bendaharaSas)}" ${!canWrite ? 'disabled' : ''} />
+                </div>
+              </div>
+
+              <div>
+                <label for="setting-alamat" class="form-label">Alamat Madrasah</label>
+                <textarea id="setting-alamat" class="form-input" rows="2" ${!canWrite ? 'disabled' : ''}>${LogoUtil.escapeAttr(m.alamat)}</textarea>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="setting-logo-url" class="form-label mb-0">URL Logo Madrasah (HTTPS)</label>
+                  ${canWrite ? `<button type="button" onclick="SettingsController.resetLogo()" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">Hapus Logo</button>` : ''}
+                </div>
+                <input
+                  type="url"
+                  id="setting-logo-url"
+                  class="form-input font-mono text-xs"
+                  placeholder="https://contoh.com/logo-madrasah.png"
+                  value="${LogoUtil.escapeAttr(m.logoUrl || '')}"
+                  oninput="SettingsController.previewLogo(this.value)"
+                  ${!canWrite ? 'disabled' : ''}
+                />
+                <p class="text-[11px] text-slate-400 mt-1">Gunakan tautan gambar langsung (PNG/JPG/WebP) yang dapat diakses publik.</p>
               </div>
             </div>
 
-            <div>
-              <label for="setting-alamat" class="form-label">Alamat Madrasah</label>
-              <textarea id="setting-alamat" class="form-input" rows="2" ${!canWrite ? 'disabled' : ''}>${LogoUtil.escapeAttr(m.alamat)}</textarea>
-            </div>
+            ${canWrite ? `
+              <div class="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+                <button type="submit" id="btn-settings-simpan" class="btn-primary">Simpan Pengaturan</button>
+              </div>` : ''}
+          </form>
 
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <label for="setting-logo-url" class="form-label mb-0">URL Logo Madrasah (HTTPS)</label>
-                ${canWrite ? `<button type="button" onclick="SettingsController.resetLogo()" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">Hapus Logo</button>` : ''}
+          <!-- FORM 2: KEAMANAN AKUN ADMINISTRATOR (UBAH USERNAME & KATA SANDI) -->
+          <form onsubmit="Auth.updateAdminCredentials(event)" class="card-surface overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100 bg-amber-50/40 flex items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Keamanan Akun Administrator</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Ubah email/username dan kata sandi untuk login ke SI-REKAP SAS.</p>
               </div>
-              <input
-                type="url"
-                id="setting-logo-url"
-                class="form-input font-mono text-xs"
-                placeholder="https://contoh.com/logo-madrasah.png"
-                value="${LogoUtil.escapeAttr(m.logoUrl || '')}"
-                oninput="SettingsController.previewLogo(this.value)"
-                ${!canWrite ? 'disabled' : ''}
-              />
-              <p class="text-[11px] text-slate-400 mt-1">Gunakan tautan gambar langsung (PNG/JPG/WebP) yang dapat diakses publik.</p>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100/80 text-amber-800 border border-amber-200 shrink-0">
+                Akses Admin
+              </span>
             </div>
-          </div>
 
-          ${canWrite ? `
-            <div class="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end">
-              <button type="submit" id="btn-settings-simpan" class="btn-primary">Simpan Pengaturan</button>
-            </div>` : ''}
-        </form>
+            <div class="p-5 sm:p-6 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="setting-admin-username" class="form-label">Email / Username Baru</label>
+                  <input
+                    id="setting-admin-username"
+                    type="text"
+                    required
+                    minlength="3"
+                    autocomplete="username"
+                    value="${LogoUtil.escapeAttr(AppState.session?.username || '')}"
+                    placeholder="Masukkan email atau username baru"
+                    class="form-input"
+                    ${!canWrite ? 'disabled' : ''}
+                  />
+                </div>
+                <div>
+                  <label for="setting-admin-old-password" class="form-label">Kata Sandi Saat Ini (Verifikasi)</label>
+                  <div class="relative">
+                    <input
+                      id="setting-admin-old-password"
+                      type="password"
+                      required
+                      autocomplete="current-password"
+                      placeholder="Masukkan kata sandi saat ini"
+                      class="form-input pr-10"
+                      ${!canWrite ? 'disabled' : ''}
+                    />
+                    <button
+                      type="button"
+                      onclick="Auth.togglePasswordVisibility('setting-admin-old-password', this)"
+                      aria-label="Tampilkan kata sandi"
+                      class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-800 cursor-pointer"
+                    >${eyeIconSvg}</button>
+                  </div>
+                </div>
+              </div>
 
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="setting-admin-new-password" class="form-label">Kata Sandi Baru</label>
+                  <div class="relative">
+                    <input
+                      id="setting-admin-new-password"
+                      type="password"
+                      required
+                      minlength="4"
+                      autocomplete="new-password"
+                      placeholder="Minimal 4 karakter"
+                      class="form-input pr-10"
+                      ${!canWrite ? 'disabled' : ''}
+                    />
+                    <button
+                      type="button"
+                      onclick="Auth.togglePasswordVisibility('setting-admin-new-password', this)"
+                      aria-label="Tampilkan kata sandi"
+                      class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-800 cursor-pointer"
+                    >${eyeIconSvg}</button>
+                  </div>
+                </div>
+                <div>
+                  <label for="setting-admin-confirm-password" class="form-label">Konfirmasi Kata Sandi Baru</label>
+                  <div class="relative">
+                    <input
+                      id="setting-admin-confirm-password"
+                      type="password"
+                      required
+                      minlength="4"
+                      autocomplete="new-password"
+                      placeholder="Ulangi kata sandi baru"
+                      class="form-input pr-10"
+                      ${!canWrite ? 'disabled' : ''}
+                    />
+                    <button
+                      type="button"
+                      onclick="Auth.togglePasswordVisibility('setting-admin-confirm-password', this)"
+                      aria-label="Tampilkan kata sandi"
+                      class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-800 cursor-pointer"
+                    >${eyeIconSvg}</button>
+                  </div>
+                </div>
+              </div>
+
+              <p class="text-[11px] text-slate-400">
+                Catatan: Jika hanya ingin mengganti email/username, isikan kata sandi baru yang sama dengan kata sandi saat ini.
+              </p>
+            </div>
+
+            ${canWrite ? `
+              <div class="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+                <button type="submit" id="btn-admin-cred-simpan" class="btn-primary">Simpan Username &amp; Kata Sandi</button>
+              </div>` : ''}
+          </form>
+        </div>
+
+        <!-- PANEL KANAN: PRATINJAU LOGO & STATUS KONEKSI (TETAP UTUH) -->
         <div class="lg:col-span-4 space-y-5">
           <div class="card-surface p-5 sm:p-6 text-center">
             <p class="text-xs font-bold uppercase tracking-wider text-cyan-800">Pratinjau Logo Madrasah</p>
@@ -6785,6 +7006,7 @@ pembiayaanLainnya() {
       </div>`;
   }
 };
+
 
 /* =====================================================================
 [JS-09] LANDING BACKGROUND SLIDER & INITIALIZATION
