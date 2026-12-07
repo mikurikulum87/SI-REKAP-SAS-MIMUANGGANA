@@ -1101,13 +1101,13 @@ const Auth = {
     return !!(AppState.session && String(AppState.session.peran || '').toUpperCase() === 'ADMIN');
   },
   showLoginError(msg) {
-    const box = document.getElementById('login-error-box');
+    const box = document.getElementById('login-alert') || document.getElementById('login-error-box');
     if (!box) return;
     box.textContent = String(msg || 'Login gagal.');
     box.classList.remove('hidden');
   },
   clearLoginError() {
-    const box = document.getElementById('login-error-box');
+    const box = document.getElementById('login-alert') || document.getElementById('login-error-box');
     if (box) box.classList.add('hidden');
   },
   login(e) {
@@ -4106,9 +4106,12 @@ const PembiayaanController = {
   rows: [],
   total: 0,
   currentKegiatanId: '',
+  _loadedKegiatanId: '',
   isEditing: false,
   savedRows: [],
   _dashboardRequestId: 0,
+  _rekapRequestId: 0,
+
 
   getToken() {
     return AppState.session ? AppState.session.token : '';
@@ -4413,6 +4416,83 @@ const PembiayaanController = {
         );
       })
       .apiGetTotalPembiayaan(token, cleanId);
+  },
+
+  loadForRekap(idKegiatan) {
+    const requestId = ++this._rekapRequestId;
+    const cleanId = String(idKegiatan || '').trim();
+    const tbody = document.getElementById('rekap-pembiayaan-tbody');
+
+    if (!cleanId || !tbody) return;
+
+    // Tampilkan data cache lebih dulu jika kegiatan sama agar tidak berkedip
+    if (this._loadedKegiatanId === cleanId && Array.isArray(this.rows)) {
+      if (typeof Pages !== 'undefined' && typeof Pages.renderRekapPembiayaanSection === 'function') {
+        Pages.renderRekapPembiayaanSection(this.rows);
+      }
+    } else {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="10" class="py-3 px-4 text-center text-xs text-slate-400 italic">
+            Memuat rincian pembiayaan lainnya...
+          </td>
+        </tr>`;
+    }
+
+    const token = this.getToken();
+    if (!token || typeof google === 'undefined' || !google.script || !google.script.run) {
+      if (typeof Pages !== 'undefined' && typeof Pages.renderRekapPembiayaanSection === 'function') {
+        Pages.renderRekapPembiayaanSection(this._loadedKegiatanId === cleanId ? this.rows : []);
+      }
+      return;
+    }
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (
+          requestId !== this._rekapRequestId ||
+          AppState.currentRoute !== 'rekap-keseluruhan' ||
+          String(AppState.getActiveKegiatan()?.id_kegiatan || '') !== cleanId
+        ) {
+          return;
+        }
+
+        if (!res || !res.success) {
+          const currentTbody = document.getElementById('rekap-pembiayaan-tbody');
+          if (currentTbody) {
+            currentTbody.innerHTML = `
+              <tr>
+                <td colspan="10" class="py-3 px-4 text-center text-xs text-rose-600">
+                  Gagal memuat rincian pembiayaan lainnya.
+                </td>
+              </tr>`;
+          }
+          return;
+        }
+
+        const data = res.data || {};
+        this.currentKegiatanId = cleanId;
+        this._loadedKegiatanId = cleanId;
+        this.rows = (data.rows || []).map(row => this.formatRow(row));
+        this.total = Number(data.total || 0);
+
+        if (typeof Pages !== 'undefined' && typeof Pages.renderRekapPembiayaanSection === 'function') {
+          Pages.renderRekapPembiayaanSection(this.rows);
+        }
+      })
+      .withFailureHandler(() => {
+        if (requestId !== this._rekapRequestId || AppState.currentRoute !== 'rekap-keseluruhan') return;
+        const currentTbody = document.getElementById('rekap-pembiayaan-tbody');
+        if (currentTbody) {
+          currentTbody.innerHTML = `
+            <tr>
+              <td colspan="10" class="py-3 px-4 text-center text-xs text-rose-600">
+                Gagal terhubung ke server untuk memuat pembiayaan lainnya.
+              </td>
+            </tr>`;
+        }
+      })
+      .apiGetPembiayaanByKegiatan(token, cleanId);
   },
 
   addRow() {
@@ -5106,6 +5186,7 @@ const Router = {
         break;
       case 'rekap-keseluruhan':
         container.innerHTML = Pages.rekapKeseluruhan();
+        PembiayaanController.loadForRekap(AppState.getActiveKegiatan()?.id_kegiatan);
         break;
       case 'arsip':
         container.innerHTML = Pages.arsipKegiatan();
@@ -6175,7 +6256,7 @@ pembiayaanLainnya() {
       </div>`;
   },
 
-  rekapKeseluruhan() {
+    rekapKeseluruhan() {
     const activeKeg = AppState.getActiveKegiatan();
     const panitiaList = AppState.panitiaList.filter(p => p.id_kegiatan === activeKeg.id_kegiatan);
     const pekerjaanList = HonorController.getPekerjaanRowsForKegiatan(activeKeg);
@@ -6266,12 +6347,14 @@ pembiayaanLainnya() {
         </tr>`;
     }).join('');
 
+    this._rekapHonorTotal = grandTotal;
+
     return `
       <div class="space-y-5">
         <div class="no-print card-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-extrabold text-slate-900">Rekapitulasi Gabungan Honor Panitia &amp; Guru SAS</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Menggabungkan honor jabatan panitia dan honor pekerjaan guru per individu (${combinedList.length} penerima).</p>
+            <h3 class="text-sm font-extrabold text-slate-900">Rekapitulasi Gabungan Honor Panitia, Guru &amp; Pembiayaan Lainnya</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Menggabungkan honor jabatan panitia, pekerjaan guru (${combinedList.length} penerima), serta rincian pembiayaan lainnya.</p>
           </div>
           <button type="button" onclick="window.print()" class="btn-primary shrink-0">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2m-2 0H8v4h8v-4z"/></svg>
@@ -6281,7 +6364,7 @@ pembiayaanLainnya() {
 
         <div class="card-surface print-sheet p-6 sm:p-8">
           ${this.renderKopLaporan(
-            'REKAPITULASI KESELURUHAN PENERIMAAN HONOR PANITIA & GURU SAS',
+            'REKAPITULASI KESELURUHAN HONOR & PEMBIAYAAN KEGIATAN SAS',
             `${activeKeg.nama_kegiatan} — Tahun Ajaran ${activeKeg.tahun_ajaran} (Semester ${activeKeg.semester})`
           )}
 
@@ -6303,9 +6386,9 @@ pembiayaanLainnya() {
               </thead>
               <tbody>
                 ${rowsHtml || `<tr><td colspan="10" class="text-center py-8 text-slate-400">Belum ada data honor panitia maupun pekerjaan guru pada kegiatan ini.</td></tr>`}
-              </tbody>
-              <tfoot>
-                <tr class="bg-cyan-50/70 font-extrabold text-cyan-900">
+
+                <!-- BARIS SUBTOTAL HONOR SAS -->
+                <tr class="bg-cyan-50/70 font-extrabold text-cyan-900 border-t-2 border-cyan-200">
                   <td colspan="3" class="px-4 py-3 text-right whitespace-nowrap">GRAND TOTAL HONOR SAS</td>
                   <td class="text-right whitespace-nowrap">${RupiahUtil.format(totPan)}</td>
                   <td class="text-right whitespace-nowrap">${RupiahUtil.format(totKor)}</td>
@@ -6315,6 +6398,48 @@ pembiayaanLainnya() {
                   <td class="text-right whitespace-nowrap">${RupiahUtil.format(grandTotal)}</td>
                   <td></td>
                 </tr>
+
+                <!-- HEADER BAGIAN PEMBIAYAAN LAINNYA -->
+                <tr class="bg-amber-50/90 border-t-2 border-slate-300">
+                  <td colspan="8" class="px-3 py-2.5 text-left">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="font-extrabold uppercase tracking-wider text-[11px] text-amber-950">
+                        PEMBIAYAAN LAINNYA (ANGGARAN NON-HONOR SAS)
+                      </span>
+                      <span id="rekap-subtotal-pembiayaan" class="text-[11px] font-bold text-amber-800">
+                        Subtotal: Rp0
+                      </span>
+                    </div>
+                  </td>
+                  <td class="px-3 py-2.5 text-right font-bold text-[11px] uppercase text-amber-950 bg-amber-100/60 whitespace-nowrap">
+                    Nominal Biaya
+                  </td>
+                  <td class="px-3 py-2.5 text-center text-[10px] font-semibold text-slate-500">
+                    Keterangan
+                  </td>
+                </tr>
+              </tbody>
+
+              <!-- RINCIAN ITEM PEMBIAYAAN LAINNYA -->
+              <tbody id="rekap-pembiayaan-tbody">
+                <tr>
+                  <td colspan="10" class="py-3 px-4 text-center text-xs text-slate-400 italic">
+                    Memuat rincian pembiayaan lainnya...
+                  </td>
+                </tr>
+              </tbody>
+
+              <!-- TOTAL BIAYA KESELURUHAN -->
+              <tfoot>
+                <tr class="bg-cyan-900 text-white font-extrabold border-t-2 border-slate-700">
+                  <td colspan="8" class="px-3 py-3.5 text-left uppercase tracking-wider">
+                    TOTAL BIAYA KESELURUHAN (HONOR SAS + PEMBIAYAAN LAINNYA)
+                  </td>
+                  <td id="rekap-grand-total-keseluruhan" class="px-3 py-3.5 text-right text-sm whitespace-nowrap">
+                    ${RupiahUtil.format(grandTotal)}
+                  </td>
+                  <td></td>
+                </tr>
               </tfoot>
             </table>
           </div>
@@ -6322,6 +6447,66 @@ pembiayaanLainnya() {
           ${this.renderBlokTandaTangan()}
         </div>
       </div>`;
+  },
+
+  renderRekapPembiayaanSection(pembiayaanRows) {
+    const tbody = document.getElementById('rekap-pembiayaan-tbody');
+    const subtotalEl = document.getElementById('rekap-subtotal-pembiayaan');
+    const grandTotalEl = document.getElementById('rekap-grand-total-keseluruhan');
+    if (!tbody) return;
+
+    const validRows = (Array.isArray(pembiayaanRows) ? pembiayaanRows : []).filter(
+      r => String(r.uraian || '').trim() || Number(r.jumlah || 0) > 0
+    );
+
+    let subtotalLainnya = 0;
+
+    if (validRows.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="10" class="py-3 px-4 text-center text-xs text-slate-400 italic">
+            Belum ada rincian pembiayaan lainnya pada kegiatan ini.
+          </td>
+        </tr>`;
+    } else {
+      tbody.innerHTML = validRows.map((item, idx) => {
+        const jumlah = Number(item.jumlah || 0);
+        const harga = Number(item.harga_satuan || 0);
+        const nominal = jumlah * harga;
+        subtotalLainnya += nominal;
+
+        const jumlahFormatted =
+          typeof RupiahUtil.formatDotsOnly === 'function'
+            ? RupiahUtil.formatDotsOnly(jumlah)
+            : jumlah.toLocaleString('id-ID');
+
+        return `
+          <tr>
+            <td class="text-center text-slate-500">${idx + 1}</td>
+            <td colspan="7" class="text-left">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                <span class="font-semibold text-slate-800">${LogoUtil.escapeAttr(item.uraian)}</span>
+                <span class="text-[11px] text-slate-500">
+                  (${jumlahFormatted} ${LogoUtil.escapeAttr(item.satuan)} &times; ${RupiahUtil.format(harga)})
+                </span>
+              </div>
+            </td>
+            <td class="text-right font-bold text-slate-900 bg-slate-50/70 whitespace-nowrap">
+              ${RupiahUtil.format(nominal)}
+            </td>
+            <td class="text-center text-slate-400">-</td>
+          </tr>`;
+      }).join('');
+    }
+
+    const totalKeseluruhan = Number(this._rekapHonorTotal || 0) + subtotalLainnya;
+
+    if (subtotalEl) {
+      subtotalEl.textContent = 'Subtotal: ' + RupiahUtil.format(subtotalLainnya);
+    }
+    if (grandTotalEl) {
+      grandTotalEl.textContent = RupiahUtil.format(totalKeseluruhan);
+    }
   },
 
   arsipKegiatan() {
