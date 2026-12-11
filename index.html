@@ -1178,6 +1178,7 @@ const Sidebar = {
 ===================================================================== */
 const Auth = {
   SESSION_STORAGE_KEY: 'MI_SAS_AUTH_SESSION_V1',
+  BOOTSTRAP_CACHE_KEY: 'MI_SAS_BOOTSTRAP_CACHE_V1',
   hasPermission(perm) {
     return !!(AppState.session && String(AppState.session.peran || '').toUpperCase() === 'ADMIN');
   },
@@ -1398,16 +1399,32 @@ const Auth = {
 
       AppState.currentRoute = lastRoute;
 
-      UI.showLoading('Memulihkan sesi administrator...');
-
       this.applyAuthenticatedSession(saved);
 
-      if (typeof google !== 'undefined' && google.script && google.script.run) {
-        this.syncBootstrapFromServer(saved.token, true);
+      let cachedBootstrap = null;
+      try {
+        const rawCache = sessionStorage.getItem(this.BOOTSTRAP_CACHE_KEY);
+        if (rawCache) cachedBootstrap = JSON.parse(rawCache);
+      } catch (_) {}
+
+      if (cachedBootstrap && typeof cachedBootstrap === 'object') {
+        // Tampilkan data terakhir secara instan (< 0.2 detik) tanpa layar loading
+        this.applyBootstrapData(cachedBootstrap, true);
+
+        // Tetap ambil pembaruan data terbaru dari server di latar belakang
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          this.syncBootstrapFromServer(saved.token, false);
+        }
       } else {
-        this.forceClientLogout(
-          'Koneksi ke server Google Apps Script tidak tersedia.'
-        );
+        UI.showLoading('Memulihkan sesi administrator...');
+
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          this.syncBootstrapFromServer(saved.token, true);
+        } else {
+          this.forceClientLogout(
+            'Koneksi ke server Google Apps Script tidak tersedia.'
+          );
+        }
       }
 
     } catch (e) {
@@ -1419,6 +1436,12 @@ const Auth = {
     }
   },
   applyBootstrapData(d = {}, keepLoading = false) {
+    try {
+      if (d && typeof d === 'object' && Object.keys(d).length > 0) {
+        sessionStorage.setItem(this.BOOTSTRAP_CACHE_KEY, JSON.stringify(d));
+      }
+    } catch (_) {}
+
     const selectedBeforeLoad = AppState.selectedKegiatanId;
 
     if (d.webAppUrl && String(d.webAppUrl).indexOf('script.google.com') === -1) {
@@ -1462,7 +1485,11 @@ const Auth = {
 
     Sidebar.syncKegiatanSelector();
     LogoUtil.syncAll();
-    Router.navigate(AppState.currentRoute || 'dashboard');
+
+    const hasOpenModal = !!document.querySelector('#ui-modal-backdrop:not(.hidden)');
+    if (keepLoading || !hasOpenModal) {
+      Router.navigate(AppState.currentRoute || 'dashboard');
+    }
 
     if (keepLoading) {
       UI.hideLoading();
@@ -1674,7 +1701,10 @@ const Auth = {
 
     AppState.isAuthenticated = false;
     AppState.session = null;
-    try { sessionStorage.removeItem(this.SESSION_STORAGE_KEY); } catch (e) {}
+    try {
+      sessionStorage.removeItem(this.SESSION_STORAGE_KEY);
+      sessionStorage.removeItem(this.BOOTSTRAP_CACHE_KEY);
+    } catch (e) {}
     document.getElementById('app-shell')?.classList.add('hidden');
     document.getElementById('login-view')?.classList.remove('hidden');
     if (msg) this.showLoginError(msg);
