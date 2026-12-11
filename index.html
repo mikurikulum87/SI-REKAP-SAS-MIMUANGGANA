@@ -1229,7 +1229,7 @@ const Auth = {
       return;
     }
 
-    UI.showLoading('Memverifikasi akun administrator...');
+    UI.showLoading('Memverifikasi akun & memuat data dashboard...');
 
     google.script.run
       .withSuccessHandler(res => {
@@ -1239,7 +1239,8 @@ const Auth = {
           return;
         }
 
-        const session = res.data;
+        const d = res.data;
+        const session = (d.session && d.session.token) ? d.session : d;
 
         if (String(session.peran || '').toUpperCase() !== 'ADMIN') {
           UI.hideLoading();
@@ -1248,15 +1249,12 @@ const Auth = {
         }
 
         this.applyAuthenticatedSession(session);
-
-        UI.showLoading('Menyiapkan data dashboard...');
+        this.applyBootstrapData(d, true);
 
         UI.toast(
           `Selamat datang, ${session.nama_lengkap || session.username}.`,
           'success'
         );
-
-        this.syncBootstrapFromServer(session.token, true);
       })
       .withFailureHandler(err => {
         UI.hideLoading();
@@ -1266,7 +1264,7 @@ const Auth = {
           (err && err.message ? err.message : 'Tidak diketahui.')
         );
       })
-      .apiLogin(username, password);
+      .apiLoginAndBootstrap(username, password);
   },
   updateAdminCredentials(e) {
     if (e) e.preventDefault();
@@ -1428,6 +1426,56 @@ const Auth = {
       UI.hideLoading();
     }
   },
+  applyBootstrapData(d = {}, keepLoading = false) {
+    const selectedBeforeLoad = AppState.selectedKegiatanId;
+
+    if (d.webAppUrl && String(d.webAppUrl).indexOf('script.google.com') === -1) {
+      AppState.webAppUrl = d.webAppUrl;
+    }
+
+    if (d.settings) {
+      AppState.madrasah.nama = d.settings.NAMA_MADRASAH || AppState.madrasah.nama;
+      AppState.madrasah.tagline = d.settings.TAGLINE_MADRASAH || AppState.madrasah.tagline;
+      AppState.madrasah.kepalaMadrasah = d.settings.KEPALA_MADRASAH || AppState.madrasah.kepalaMadrasah;
+      AppState.madrasah.bendaharaSas = d.settings.BENDAHARA_SAS || AppState.madrasah.bendaharaSas;
+      AppState.madrasah.alamat = d.settings.ALAMAT_MADRASAH || AppState.madrasah.alamat;
+      AppState.madrasah.logoUrl = String(d.settings.LOGO_URL || '').replace(/[\r\n\t]+/g, '').trim();
+    }
+
+    AppState.guruList = Array.isArray(d.guru) ? d.guru : [];
+    AppState.mapelList = Array.isArray(d.mapel) ? d.mapel : [];
+    AppState.tarifList = Array.isArray(d.tarif) ? d.tarif : [];
+    AppState.kegiatanList = Array.isArray(d.kegiatan) ? d.kegiatan : [];
+    AppState.panitiaList = Array.isArray(d.panitia) ? d.panitia : [];
+
+    const guruLookup = {};
+    AppState.guruList.forEach(g => {
+      guruLookup[g.id_guru] = g.nama_guru;
+    });
+
+    AppState.pengisianGuruList = Array.isArray(d.pengisianGuru)
+      ? d.pengisianGuru.map(pg => Object.assign({}, pg, {
+          nama_guru: pg.nama_guru || guruLookup[pg.id_guru] || pg.nama_guru_snapshot || pg.id_guru
+        }))
+      : [];
+
+    AppState.honorGuruList = Array.isArray(d.honorGuru) ? d.honorGuru : [];
+
+    const selectedKegiatan =
+      AppState.kegiatanList.find(k => k.id_kegiatan === selectedBeforeLoad) ||
+      AppState.kegiatanList.find(k => AppState.normalizeStatusKegiatan(k.status_kegiatan) === 'Aktif') ||
+      AppState.kegiatanList[0] || null;
+
+    AppState.selectedKegiatanId = selectedKegiatan ? selectedKegiatan.id_kegiatan : '';
+
+    Sidebar.syncKegiatanSelector();
+    LogoUtil.syncAll();
+    Router.navigate(AppState.currentRoute || 'dashboard');
+
+    if (keepLoading) {
+      UI.hideLoading();
+    }
+  },
   syncBootstrapFromServer(token, keepLoading = false) {
     if (typeof google === 'undefined' || !google.script || !google.script.run) {
       this.forceClientLogout('Koneksi ke server aplikasi tidak tersedia.');
@@ -1447,55 +1495,7 @@ const Auth = {
           return;
         }
 
-        const d = res.data || {};
-        const selectedBeforeLoad = AppState.selectedKegiatanId;
-
-        if (d.webAppUrl && String(d.webAppUrl).indexOf('script.google.com') === -1) {
-          AppState.webAppUrl = d.webAppUrl;
-        }
-
-        if (d.settings) {
-          AppState.madrasah.nama = d.settings.NAMA_MADRASAH || AppState.madrasah.nama;
-          AppState.madrasah.tagline = d.settings.TAGLINE_MADRASAH || AppState.madrasah.tagline;
-          AppState.madrasah.kepalaMadrasah = d.settings.KEPALA_MADRASAH || AppState.madrasah.kepalaMadrasah;
-          AppState.madrasah.bendaharaSas = d.settings.BENDAHARA_SAS || AppState.madrasah.bendaharaSas;
-          AppState.madrasah.alamat = d.settings.ALAMAT_MADRASAH || AppState.madrasah.alamat;
-          AppState.madrasah.logoUrl = String(d.settings.LOGO_URL || '').replace(/[\r\n\t]+/g, '').trim();
-        }
-
-        AppState.guruList = Array.isArray(d.guru) ? d.guru : [];
-        AppState.mapelList = Array.isArray(d.mapel) ? d.mapel : [];
-        AppState.tarifList = Array.isArray(d.tarif) ? d.tarif : [];
-        AppState.kegiatanList = Array.isArray(d.kegiatan) ? d.kegiatan : [];
-        AppState.panitiaList = Array.isArray(d.panitia) ? d.panitia : [];
-
-        const guruLookup = {};
-        AppState.guruList.forEach(g => {
-          guruLookup[g.id_guru] = g.nama_guru;
-        });
-
-        AppState.pengisianGuruList = Array.isArray(d.pengisianGuru)
-          ? d.pengisianGuru.map(pg => Object.assign({}, pg, {
-              nama_guru: pg.nama_guru || guruLookup[pg.id_guru] || pg.nama_guru_snapshot || pg.id_guru
-            }))
-          : [];
-
-        AppState.honorGuruList = Array.isArray(d.honorGuru) ? d.honorGuru : [];
-
-        const selectedKegiatan =
-          AppState.kegiatanList.find(k => k.id_kegiatan === selectedBeforeLoad) ||
-          AppState.kegiatanList.find(k => AppState.normalizeStatusKegiatan(k.status_kegiatan) === 'Aktif') ||
-          AppState.kegiatanList[0] || null;
-
-        AppState.selectedKegiatanId = selectedKegiatan ? selectedKegiatan.id_kegiatan : '';
-
-        Sidebar.syncKegiatanSelector();
-        LogoUtil.syncAll();
-        Router.navigate(AppState.currentRoute || 'dashboard');
-
-        if (keepLoading) {
-          UI.hideLoading();
-        }
+        this.applyBootstrapData(res.data || {}, keepLoading);
       })
       .withFailureHandler(err => {
         this.forceClientLogout(
