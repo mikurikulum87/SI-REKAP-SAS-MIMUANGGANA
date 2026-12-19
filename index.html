@@ -608,14 +608,19 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
   </div>
 
   <!-- =========================================================
-       PANEL 2: HALAMAN LOGIN SI-REKAP SAS
+       PANEL 2: HALAMAN LOGIN SI-REKAP SAS (FULL SCREEN)
        ========================================================= -->
-  <div id="login-card-panel" class="hidden flex-1 w-full bg-gradient-to-br from-slate-50 via-cyan-50/40 to-amber-50/30 flex items-center justify-center p-3 sm:p-6 lg:p-8">
-    <div class="w-full max-w-5xl min-h-[540px] bg-white rounded-3xl border border-cyan-100 shadow-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-      <div class="lg:col-span-6 sidebar-gradient text-white p-8 sm:p-10 lg:p-12 flex flex-col justify-between">
-        <div>
-          <div class="flex items-center gap-3.5 mb-8">
-            <div id="login-logo-container" class="w-14 h-14 rounded-2xl bg-white/95 p-2 flex items-center justify-center shadow-md shrink-0 overflow-hidden">
+  <div id="login-card-panel" class="hidden fixed inset-0 z-50 w-full min-h-screen bg-white flex overflow-y-auto">
+    <div class="w-full min-h-screen grid grid-cols-1 lg:grid-cols-12">
+      <!-- Sisi Kiri: Branding & Informasi (Full Height) -->
+      <div class="lg:col-span-6 sidebar-gradient text-white p-8 sm:p-12 lg:p-16 xl:p-20 flex flex-col justify-between relative overflow-hidden">
+        <!-- Aksen Dekorasi Soft Cyan -->
+        <div class="absolute -top-24 -left-24 w-72 h-72 bg-cyan-300/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -right-24 w-80 h-80 bg-amber-300/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative z-10">
+          <div class="flex items-center gap-4 mb-10">
+            <div id="login-logo-container" class="w-16 h-16 rounded-2xl bg-white/95 p-2 flex items-center justify-center shadow-lg shrink-0 overflow-hidden">
               <img
                 src="./logo.png"
                 onerror="if(window.LoginSlider){LoginSlider.tryNextLogo(this);}"
@@ -624,20 +629,22 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
               />
             </div>
             <div>
-              <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/20 text-amber-200 border border-amber-300/30">Sistem Administrasi SAS</span>
-              <h1 id="login-madrasah-name" class="text-lg font-extrabold tracking-tight mt-1">MI Miftahul Ulum Anggana</h1>
+              <span class="inline-block px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-400/20 text-amber-200 border border-amber-300/30">Sistem Administrasi SAS</span>
+              <h1 id="login-madrasah-name" class="text-xl font-extrabold tracking-tight mt-1.5">MI Miftahul Ulum Anggana</h1>
             </div>
           </div>
-          <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight">Aplikasi Pengelolaan Honor Panitia &amp; Guru SAS</h2>
-          <p class="text-sm text-cyan-100 mt-3 leading-relaxed">Platform terpadu untuk pendataan kegiatan Sumatif Akhir Semester, struktur kepanitiaan, rekapitulasi pekerjaan koreksi &amp; naskah soal, serta laporan klasikal madrasah.</p>
+          <h2 class="text-3xl sm:text-4xl font-extrabold leading-tight max-w-xl">Aplikasi Pengelolaan Honor Panitia &amp; Guru SAS</h2>
+          <p class="text-sm sm:text-base text-cyan-100 mt-4 leading-relaxed max-w-lg">Platform terpadu untuk pendataan kegiatan Sumatif Akhir Semester, struktur kepanitiaan, rekapitulasi pekerjaan koreksi &amp; naskah soal, serta laporan klasikal madrasah.</p>
         </div>
-        <div class="mt-8 pt-6 border-t border-white/15">
-          <p id="login-madrasah-tagline" class="text-xs font-semibold tracking-wide text-amber-200 uppercase">“Madrasah Maju, Bermutu, Mendunia”</p>
-          <p class="text-[11px] text-cyan-100/80 mt-1">Akses khusus Administrator pengelola administrasi SAS.</p>
+
+        <div class="relative z-10 mt-10 pt-6 border-t border-white/15">
+          <p id="login-madrasah-tagline" class="text-xs sm:text-sm font-semibold tracking-wide text-amber-200 uppercase">“Madrasah Maju, Bermutu, Mendunia”</p>
+          <p class="text-xs text-cyan-100/80 mt-1">Akses khusus Administrator pengelola administrasi SAS.</p>
         </div>
       </div>
 
-      <div class="lg:col-span-6 p-8 sm:p-10 lg:p-12 flex flex-col justify-center">
+      <!-- Sisi Kanan: Form Login (Full Height) -->
+      <div class="lg:col-span-6 bg-gradient-to-br from-white via-cyan-50/30 to-slate-50 p-8 sm:p-12 lg:p-16 xl:p-20 flex flex-col justify-center">
         <div class="max-w-md w-full mx-auto">
           <div class="flex items-center justify-between gap-2">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-cyan-50 text-cyan-800 border border-cyan-200">
@@ -646,17 +653,17 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
             <button
               type="button"
               onclick="document.getElementById('login-card-panel').classList.add('hidden');document.getElementById('landing-hero-panel').classList.remove('hidden');"
-              class="text-xs font-semibold text-slate-500 hover:text-cyan-800 cursor-pointer"
+              class="text-xs font-semibold text-slate-500 hover:text-cyan-800 cursor-pointer transition-colors"
             >
               ← Beranda
             </button>
           </div>
-          <h2 class="text-2xl font-extrabold text-slate-900 mt-3">Masuk ke Dashboard</h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-1">Silakan masukkan akun Administrator Anda.</p>
+          <h2 class="text-3xl font-extrabold text-slate-900 mt-4">Masuk ke Dashboard</h2>
+          <p class="text-sm text-slate-500 mt-1.5">Silakan masukkan akun Administrator Anda.</p>
 
           <div id="login-alert" class="hidden mt-5 p-3.5 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200"></div>
 
-          <form id="login-form" class="mt-6 space-y-4" onsubmit="Auth.login(event)">
+          <form id="login-form" class="mt-7 space-y-5" onsubmit="Auth.login(event)">
             <div>
               <label for="login-username" class="block text-xs font-bold text-slate-700 mb-1.5">Nama Pengguna / Email</label>
               <input id="login-username" type="text" required autocomplete="username" placeholder="Masukkan username atau email admin" class="form-input" />
@@ -679,7 +686,7 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
               </div>
             </div>
             <div class="pt-2">
-              <button type="submit" id="btn-login-submit" class="btn-primary w-full py-3 text-sm">
+              <button type="submit" id="btn-login-submit" class="btn-primary w-full py-3.5 text-sm shadow-lg shadow-cyan-900/15">
                 <span>Masuk ke Aplikasi</span>
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
               </button>
