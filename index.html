@@ -7584,6 +7584,13 @@ window.AdminSASController = (function () {
     }
   }
 
+  function _unwrapRes(res) {
+    if (res && typeof res === 'object' && res.success === false) {
+      throw new Error(res.message || 'Permintaan ditolak oleh server.');
+    }
+    return (res && typeof res === 'object' && res.data !== undefined) ? res.data : res;
+  }
+
   function init() {
     const inpNom = document.getElementById('adm-input-nominal');
     if (inpNom && !inpNom.dataset.rupiahBound) {
@@ -7619,14 +7626,21 @@ window.AdminSASController = (function () {
     if (ind) ind.classList.remove('hidden');
 
     google.script.run
-      .withSuccessHandler(function (res) {
+      .withSuccessHandler(function (rawRes) {
         if (ind) ind.classList.add('hidden');
-        state.data = res;
-        _populateKelasFilter((res && res.items) || []);
-        renderAll();
+        try {
+          const res = _unwrapRes(rawRes);
+          state.data = res || { items: [], belumPerKelas: [], nominalDefault: 0, semester: 'Ganjil' };
+          _populateKelasFilter(state.data.items || []);
+          renderAll();
+        } catch (e) {
+          console.error('[AdminSAS] Gagal parsing loadData:', e, rawRes);
+          if (!silent) _toast('Gagal memuat data Administrasi SAS: ' + e.message, 'error');
+        }
       })
       .withFailureHandler(function (err) {
         if (ind) ind.classList.add('hidden');
+        console.error('[AdminSAS] apiGetAdministrasiDashboard error:', err);
         if (!silent) {
           _toast('Gagal memuat data Administrasi SAS: ' + ((err && err.message) || err), 'error');
         }
@@ -7793,13 +7807,20 @@ window.AdminSASController = (function () {
     tutupModalBayar();
     UI.showLoading('Menyimpan pembayaran...');
     google.script.run
-      .withSuccessHandler(function () {
+      .withSuccessHandler(function (rawRes) {
         UI.hideLoading();
-        _toast('Pembayaran lunas berhasil dicatat.', 'success');
-        loadData(true);
+        try {
+          _unwrapRes(rawRes);
+          _toast('Pembayaran lunas berhasil dicatat.', 'success');
+          loadData(true);
+        } catch (e) {
+          console.error('[AdminSAS] simpanBayarLunas error:', e, rawRes);
+          _toast('Gagal mencatat pembayaran: ' + e.message, 'error');
+        }
       })
       .withFailureHandler(function (err) {
         UI.hideLoading();
+        console.error('[AdminSAS] apiCatatPembayaranAdminSAS error:', err);
         _toast('Gagal mencatat pembayaran: ' + ((err && err.message) || err), 'error');
       })
       .apiCatatPembayaranAdminSAS(_token(), payload);
@@ -7833,13 +7854,20 @@ window.AdminSASController = (function () {
 
     UI.showLoading('Menyimpan tarif kegiatan...');
     google.script.run
-      .withSuccessHandler(function () {
+      .withSuccessHandler(function (rawRes) {
         UI.hideLoading();
-        _toast('Tarif berhasil disimpan: ' + _rp(nom) + ' (' + sem + ').', 'success');
-        loadData(true);
+        try {
+          _unwrapRes(rawRes);
+          _toast('Tarif berhasil disimpan: ' + _rp(nom) + ' (' + sem + ').', 'success');
+          loadData(true);
+        } catch (e) {
+          console.error('[AdminSAS] simpanTarif error:', e, rawRes);
+          _toast('Gagal menyimpan tarif: ' + e.message, 'error');
+        }
       })
       .withFailureHandler(function (err) {
         UI.hideLoading();
+        console.error('[AdminSAS] apiUpdateTarifAdminSAS error:', err);
         _toast('Gagal menyimpan tarif: ' + ((err && err.message) || err), 'error');
       })
       .apiUpdateTarifAdminSAS(_token(), idKeg, nom, sem);
@@ -7927,13 +7955,20 @@ window.AdminSASController = (function () {
     tutupPreviewImport();
     UI.showLoading('Mengimpor ' + rows.length + ' data siswa...');
     google.script.run
-      .withSuccessHandler(function (res) {
+      .withSuccessHandler(function (rawRes) {
         UI.hideLoading();
-        _toast('Berhasil mengimpor ' + ((res && res.jumlah) || rows.length) + ' siswa.', 'success');
-        loadData(false);
+        try {
+          const res = _unwrapRes(rawRes);
+          _toast('Berhasil mengimpor ' + ((res && res.jumlah) || rows.length) + ' siswa.', 'success');
+          loadData(false);
+        } catch (e) {
+          console.error('[AdminSAS] konfirmasiImportExcel error:', e, rawRes);
+          _toast('Gagal import: ' + e.message, 'error');
+        }
       })
       .withFailureHandler(function (err) {
         UI.hideLoading();
+        console.error('[AdminSAS] apiImportSiswaAdminSAS error:', err);
         _toast('Gagal import: ' + ((err && err.message) || err), 'error');
       })
       .apiImportSiswaAdminSAS(_token(), rows);
