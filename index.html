@@ -7541,9 +7541,42 @@ window.AdminSASController = (function () {
   };
 
   function _token() {
-    return (window.AppState && AppState.session && AppState.session.token)
-      ? AppState.session.token
-      : '';
+    // 1. Cek dari AppState
+    if (window.AppState) {
+      if (AppState.session && AppState.session.token) return String(AppState.session.token).trim();
+      if (AppState.token) return String(AppState.token).trim();
+      if (AppState.sessionToken) return String(AppState.sessionToken).trim();
+    }
+    // 2. Cek dari Auth helper
+    if (window.Auth && typeof Auth.getToken === 'function') {
+      const t = Auth.getToken();
+      if (t) return String(t).trim();
+    }
+    // 3. Cek dari sessionStorage & localStorage (berbagai kemungkinan nama key)
+    const keys = [
+      'MI_SAS_SESSION_V1', 'MI_SAS_TOKEN_V1', 'sas_token',
+      'sessionToken', 'token', 'auth_token', 'MI_SAS_AUTH'
+    ];
+    const storages = [window.sessionStorage, window.localStorage];
+    for (let s = 0; s < storages.length; s++) {
+      const st = storages[s];
+      if (!st) continue;
+      for (let i = 0; i < keys.length; i++) {
+        const raw = st.getItem(keys[i]);
+        if (!raw) continue;
+        // Jika disimpan sebagai JSON object, ambil properti token-nya
+        if (raw.charAt(0) === '{') {
+          try {
+            const obj = JSON.parse(raw);
+            const found = obj.token || (obj.session && obj.session.token) || (obj.data && obj.data.token);
+            if (found) return String(found).trim();
+          } catch (e) {}
+        } else {
+          return String(raw).trim();
+        }
+      }
+    }
+    return '';
   }
 
   function _idKegiatan() {
