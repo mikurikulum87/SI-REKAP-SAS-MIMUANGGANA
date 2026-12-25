@@ -7564,7 +7564,6 @@ window.AdminSASController = (function () {
       for (let i = 0; i < keys.length; i++) {
         const raw = st.getItem(keys[i]);
         if (!raw) continue;
-        // Jika disimpan sebagai JSON object, ambil properti token-nya
         if (raw.charAt(0) === '{') {
           try {
             const obj = JSON.parse(raw);
@@ -7575,7 +7574,26 @@ window.AdminSASController = (function () {
           return String(raw).trim();
         }
       }
+      // 4. Fallback terakhir: pindai SEMUA key di storage yang mengandung token/session/sas
+      for (let j = 0; j < st.length; j++) {
+        const k = st.key(j);
+        if (!k) continue;
+        const lk = k.toLowerCase();
+        if (lk.indexOf('token') === -1 && lk.indexOf('session') === -1 && lk.indexOf('sas') === -1) continue;
+        const raw = st.getItem(k);
+        if (!raw) continue;
+        if (raw.charAt(0) === '{') {
+          try {
+            const obj = JSON.parse(raw);
+            const found = obj.token || (obj.session && obj.session.token) || (obj.data && obj.data.token);
+            if (found) return String(found).trim();
+          } catch (e) {}
+        } else if (raw.length > 10 && raw.indexOf(' ') === -1) {
+          return String(raw).trim();
+        }
+      }
     }
+    console.warn('[AdminSAS] Token tetap kosong. Key sessionStorage:', Object.keys(window.sessionStorage || {}), 'Key localStorage:', Object.keys(window.localStorage || {}));
     return '';
   }
 
