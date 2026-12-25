@@ -744,49 +744,48 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
     <!-- Navigasi Utama -->
     <nav class="flex-1 overflow-y-auto p-3.5 space-y-1">
       <p class="px-3 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-cyan-200/80">Menu Utama</p>
-      <button type="button" data-route="dashboard" onclick="Router.navigate('dashboard')" class="nav-item active">
+      <button type="button" data-route="dashboard" data-roles="ADMIN,BENDAHARA_SAS" onclick="Router.navigate('dashboard')" class="nav-item active">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h7v7H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 14h7v7H3z"/></svg>
         <span>Dashboard</span>
       </button>
-      <button type="button" data-route="guru" onclick="Router.navigate('guru')" class="nav-item">
+      <button type="button" data-route="guru" data-roles="ADMIN" onclick="Router.navigate('guru')" class="nav-item">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m8-13a4 4 0 11-8 0 4 4 0 018 0zm4 3a4 4 0 010 8m2 2h2v-2a4 4 0 00-3-3.87"/></svg>
         <span>Data Guru</span>
       </button>
-      <button type="button" data-route="mapel" onclick="Router.navigate('mapel')" class="nav-item">
+      <button type="button" data-route="mapel" data-roles="ADMIN" onclick="Router.navigate('mapel')" class="nav-item">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4.5A2.5 2.5 0 015.5 2H20v17H5.5A2.5 2.5 0 013 16.5v-12zM3 16.5A2.5 2.5 0 015.5 14H20M8 6h8M8 9h5"/></svg>
         <span>Data Mata Pelajaran</span>
       </button>
 
       <p class="px-3 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-cyan-200/80">Operasional SAS</p>
-      <button type="button" data-route="kegiatan" onclick="Router.navigate('kegiatan')" class="nav-item">
+      <button type="button" data-route="kegiatan" data-roles="ADMIN,BENDAHARA_SAS" onclick="Router.navigate('kegiatan')" class="nav-item">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 012 2v14H3V6a2 2 0 012-2zm2 10h3v3H7zm7 0h3v3h-3z"/></svg>
         <span>Kegiatan SAS</span>
       </button>
-      <button type="button" data-route="panitia" onclick="Router.navigate('panitia')" class="nav-item">
+      <button type="button" data-route="panitia" data-roles="ADMIN" onclick="Router.navigate('panitia')" class="nav-item">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m4-10a4 4 0 110-8 4 4 0 010 8zm8-5h5m-2.5-2.5v5"/></svg>
         <span>Struktur Panitia</span>
       </button>
-      <button type="button" data-route="tarif" onclick="Router.navigate('tarif')" class="nav-item">
+      <button type="button" data-route="tarif" data-roles="ADMIN" onclick="Router.navigate('tarif')" class="nav-item">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18v13H3zM3 7l2-4h14l2 4M16 13h5m-5 0a2 2 0 110 4 2 2 0 010-4z"/></svg>
         <span>Pengaturan Honor</span>
       </button>
-      <button type="button" data-route="pendataan" onclick="Router.navigate('pendataan')" class="nav-item">
+      <button type="button" data-route="pendataan" data-roles="ADMIN,BENDAHARA_SAS" onclick="Router.navigate('pendataan')" class="nav-item">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V8l-5-5H8zm7 0v5h5M8 13h8m-8 4h8m-8-8h2"/></svg>
         <span>Pendataan Honor Guru</span>
       </button>
-      <button type="button" data-route="pembiayaan-lainnya" onclick="Router.navigate('pembiayaan-lainnya')" class="nav-item">
+      <button type="button" data-route="pembiayaan-lainnya" data-roles="ADMIN,BENDAHARA_SAS" onclick="Router.navigate('pembiayaan-lainnya')" class="nav-item">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M5 7V5a2 2 0 012-2h10a2 2 0 012 2v2M5 7v12a2 2 0 002 2h10a2 2 0 002-2V7M9 12h6m-6 4h6"/></svg>
         <span>Pembiayaan Lainnya</span>
       </button>
-      <button type="button" data-route="administrasi-sas" onclick="Router.navigate('administrasi-sas'); if(window.AdminSASController) {AdminSASController.init();}" class="nav-item">
-        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-    <span>Pembayaran Admin SAS</span>
-  </button>
+      <button type="button" data-route="administrasi-sas" data-roles="ADMIN,BENDAHARA_SAS" onclick="Router.navigate('administrasi-sas'); if(window.AdminSASController) {AdminSASController.init();}" class="nav-item">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+        <span>Pembayaran Admin SAS</span>
+      </button>
 
       <p class="px-3 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-cyan-200/80">Laporan &amp; Sistem</p>
       <div>
-        <button type="button" onclick="Sidebar.toggleRekapMenu()" class="nav-item justify-between">
+        <button type="button" data-roles="ADMIN,BENDAHARA_SAS" onclick="Sidebar.toggleRekapMenu()" class="nav-item justify-between">
           <span class="flex items-center gap-3">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 19V5m0 14h17M8 15l3-4 3 2 5-6M16 7h3v3"/></svg>
             <span>Rekap Honor</span>
@@ -794,16 +793,16 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
           <svg id="rekap-chevron" class="w-4 h-4 transition-transform duration-150" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </button>
         <div id="rekap-submenu" class="mt-1 space-y-1">
-          <button type="button" data-route="rekap-panitia" onclick="Router.navigate('rekap-panitia')" class="nav-subitem"><span>• Honor Panitia</span></button>
-          <button type="button" data-route="rekap-pekerjaan" onclick="Router.navigate('rekap-pekerjaan')" class="nav-subitem"><span>• Koreksi, Soal &amp; Pengawas</span></button>
-          <button type="button" data-route="rekap-keseluruhan" onclick="Router.navigate('rekap-keseluruhan')" class="nav-subitem"><span>• Rekap Keseluruhan</span></button>
+          <button type="button" data-route="rekap-panitia" data-roles="ADMIN,BENDAHARA_SAS" onclick="Router.navigate('rekap-panitia')" class="nav-subitem"><span>• Honor Panitia</span></button>
+          <button type="button" data-route="rekap-pekerjaan" data-roles="ADMIN,BENDAHARA_SAS" onclick="Router.navigate('rekap-pekerjaan')" class="nav-subitem"><span>• Koreksi, Soal &amp; Pengawas</span></button>
+          <button type="button" data-route="rekap-keseluruhan" data-roles="ADMIN,BENDAHARA_SAS" onclick="Router.navigate('rekap-keseluruhan')" class="nav-subitem"><span>• Rekap Keseluruhan</span></button>
         </div>
       </div>
-      <button type="button" data-route="arsip" onclick="Router.navigate('arsip')" class="nav-item">
+      <button type="button" data-route="arsip" data-roles="ADMIN,BENDAHARA_SAS" onclick="Router.navigate('arsip')" class="nav-item">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18v14H3zM2 3h20v4H2zm7 8h6"/></svg>
         <span>Arsip Kegiatan</span>
       </button>
-      <button type="button" data-route="pengaturan" onclick="Router.navigate('pengaturan')" class="nav-item">
+      <button type="button" data-route="pengaturan" data-roles="ADMIN" onclick="Router.navigate('pengaturan')" class="nav-item">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
           <circle cx="9" cy="6" r="2" fill="#0e7490"/>
@@ -1724,6 +1723,10 @@ const Auth = {
     if (window.AccessGuard && typeof AccessGuard.applyMenuVisibility === 'function') {
       AccessGuard.applyMenuVisibility();
     }
+
+    if (typeof applySidebarPermissions === 'function') {
+      applySidebarPermissions();
+    }
   },
   restoreSession() {
     try {
@@ -2074,7 +2077,24 @@ const Auth = {
   }
 };
 
+function applySidebarPermissions() {
+  const peran = String(
+    (window.AppState && AppState.session && AppState.session.peran) || ''
+  ).toUpperCase().trim();
 
+  document.querySelectorAll('[data-roles]').forEach((el) => {
+    const allowed = (el.getAttribute('data-roles') || '')
+      .split(',')
+      .map((r) => r.trim().toUpperCase())
+      .filter(Boolean);
+
+    if (allowed.includes(peran)) {
+      el.classList.remove('hidden');
+    } else {
+      el.classList.add('hidden');
+    }
+  });
+}
 
 /* =====================================================================
 [JS-06B] GURU CONTROLLER
@@ -6128,8 +6148,8 @@ const Pages = {
               </p>
 
               <div class="flex flex-wrap gap-2.5 mt-5">
-                <button type="button" onclick="Router.navigate('pendataan')"
-                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-cyan-900 text-xs font-bold hover:bg-cyan-50 transition shadow-xs cursor-pointer">
+                <button type="button" onclick="if (String((AppState.session && AppState.session.peran) || '').toUpperCase().trim() === 'BENDAHARA_SAS') { alert('Maaf, fitur ini hanya administrator yang dapat menggunakannya.'); } else { Router.navigate('pendataan'); }"
+                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-cyan-900 text-xs font-bold hover:bg-cyan-50 transition shadow-sm cursor-pointer">
                   Formulir Online Guru
                 </button>
                 <button type="button" onclick="Router.navigate('rekap-keseluruhan')"
@@ -6634,6 +6654,8 @@ kegiatanSas() {
     const isArchived = AppState.isSelectedKegiatanArchived();
     const canWrite = Auth.hasPermission('PENDATAAN_WRITE') && !isArchived;
     const canSetTambahan = Auth.hasPermission('HONOR_TAMBAHAN_WRITE') && !isArchived;
+    const isBendahara = String((AppState.session && AppState.session.peran) || '').toUpperCase().trim() === 'BENDAHARA_SAS';
+
     const baseUrl = (AppState.webAppUrl || (typeof window !== 'undefined' && window.location ? window.location.origin + window.location.pathname : ''))
       .replace(/\/(index\.html)?$/i, '');
     const publicFormUrl = `${baseUrl}/public-form.html?kegiatan=${encodeURIComponent(activeKeg.id_kegiatan)}`;
@@ -6710,6 +6732,7 @@ Terima kasih.`);
 
     return `
       <div class="space-y-5">
+        ${!isBendahara ? `
         <div class="card-surface p-5 sm:p-6 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -6732,6 +6755,7 @@ Terima kasih.`);
             </div>
           </div>
         </div>
+        ` : ''}
 
         <div class="card-surface overflow-hidden">
           <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -8724,7 +8748,7 @@ window.AdminSASController = (function () {
         <div class="total"><span>JUMLAH DIBAYAR</span><span>${_rp(p.nominal)}</span></div>
         <div class="ttd">
           <p style="margin:0;">Anggana, ${_esc(info.tglCetak)}<br>Bendahara SAS,</p>
-          <p style="margin:42px 0 0;font-weight:bold;text-decoration:underline;">${_esc(p.petugas || info.bendahara)}</p>
+          <p style="margin:42px 0 0;font-weight:bold;text-decoration:underline;">${_esc(info.bendahara)}</p>
         </div>
       </div>
       </body></html>`;
