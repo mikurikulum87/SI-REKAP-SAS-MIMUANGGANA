@@ -778,6 +778,11 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M5 7V5a2 2 0 012-2h10a2 2 0 012 2v2M5 7v12a2 2 0 002 2h10a2 2 0 002-2V7M9 12h6m-6 4h6"/></svg>
         <span>Pembiayaan Lainnya</span>
       </button>
+      <button type="button" data-route="administrasi-sas" onclick="Router.navigate('administrasi-sas'); if(window.AdminSASController) {AdminSASController.init();}" class="nav-item">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+    <span>Pembayaran Admin SAS</span>
+  </button>
 
       <p class="px-3 pt-4 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-cyan-200/80">Laporan &amp; Sistem</p>
       <div>
@@ -850,6 +855,205 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
     </header>
 
     <main id="page-content" class="flex-1 p-4 sm:p-7 max-w-7xl w-full mx-auto"></main>
+
+    <!-- ============================================================================
+     BAGIAN 2: HALAMAN UTAMA (3 TAB) & JAVASCRIPT CONTROLLER
+     ============================================================================ -->
+<div id="view-administrasi-sas" class="hidden space-y-5">
+  <!-- Header Halaman & Info Sinkron -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <h3 class="text-xl font-extrabold text-slate-900 tracking-tight">Pembayaran Administrasi SAS</h3>
+        <span id="adm-badge-semester" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-100 text-cyan-800 border border-cyan-200">Semester Ganjil (Kelas 1–6)</span>
+        <span id="adm-sync-indicator" class="hidden inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Menyinkronkan...
+        </span>
+      </div>
+      <p class="text-xs text-slate-500 mt-0.5">Skema sekali bayar (Lunas) • Tarif kegiatan: <strong id="adm-label-tarif" class="text-cyan-800">Rp 0</strong> • Bendahara: <strong id="adm-label-bendahara" class="text-slate-700">-</strong></p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="AdminSASController.loadData(false)" class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl text-xs font-bold text-cyan-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 cursor-pointer transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        <span>Segarkan</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 4 Kartu Ringkasan KPI (Target, Sudah Bayar, Belum Bayar, Progres) -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Target Keseluruhan</p>
+      <p id="adm-kpi-target" class="text-2xl font-extrabold text-slate-900 mt-1">Rp 0</p>
+      <p id="adm-kpi-target-sub" class="text-xs text-slate-500 mt-0.5">0 Siswa aktif</p>
+    </div>
+    <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Sudah Bayar (Lunas)</p>
+      <p id="adm-kpi-lunas" class="text-2xl font-extrabold text-emerald-700 mt-1">Rp 0</p>
+      <p id="adm-kpi-lunas-sub" class="text-xs text-emerald-600/90 mt-0.5">0 Siswa • 0%</p>
+    </div>
+    <div class="bg-white rounded-2xl border border-rose-200 p-4 shadow-sm">
+      <p class="text-[11px] font-bold uppercase tracking-wider text-rose-700">Belum Bayar</p>
+      <p id="adm-kpi-belum" class="text-2xl font-extrabold text-rose-600 mt-1">Rp 0</p>
+      <p id="adm-kpi-belum-sub" class="text-xs text-rose-600/80 mt-0.5">0 Siswa tersisa</p>
+    </div>
+    <div class="bg-white rounded-2xl border border-cyan-200 p-4 shadow-sm flex flex-col justify-between">
+      <div class="flex items-center justify-between">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-cyan-800">Progres Pelunasan</p>
+        <span id="adm-kpi-persen" class="text-sm font-extrabold text-cyan-800">0%</span>
+      </div>
+      <div class="w-full h-3 bg-cyan-100 rounded-full overflow-hidden mt-3">
+        <div id="adm-kpi-bar" class="h-full bg-gradient-to-r from-cyan-600 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+      </div>
+      <p class="text-[11px] text-slate-500 mt-2">Otomatis terperbarui sekejap saat transaksi dicatat.</p>
+    </div>
+  </div>
+
+  <!-- Navigasi 3 Tab -->
+  <div class="flex items-center gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200 overflow-x-auto">
+    <button type="button" id="adm-tab-btn-daftar" onclick="AdminSASController.switchTab('daftar')" class="flex-1 min-w-fit px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-white text-cyan-900 shadow-sm">
+      1. Daftar &amp; Pembayaran Siswa
+    </button>
+    <button type="button" id="adm-tab-btn-belum" onclick="AdminSASController.switchTab('belum')" class="flex-1 min-w-fit px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">
+      2. Rekap Belum Bayar per Kelas
+    </button>
+    <button type="button" id="adm-tab-btn-master" onclick="AdminSASController.switchTab('master')" class="flex-1 min-w-fit px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">
+      3. Data Siswa &amp; Pengaturan Tarif
+    </button>
+  </div>
+
+  <!-- ================= TAB 1: DAFTAR & PEMBAYARAN SISWA ================= -->
+  <div id="adm-tab-daftar" class="space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
+      <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+        <select id="adm-filter-kelas" onchange="AdminSASController.applyFilter()" class="h-10 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+          <option value="">Semua Kelas</option>
+        </select>
+        <select id="adm-filter-status" onchange="AdminSASController.applyFilter()" class="h-10 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+          <option value="">Semua Status</option>
+          <option value="Belum Bayar">Belum Bayar</option>
+          <option value="Lunas">Lunas</option>
+        </select>
+        <input id="adm-search-nama" type="text" oninput="AdminSASController.applyFilter()" placeholder="Cari nama siswa atau NISN..." class="flex-1 h-10 px-3.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="AdminSASController.cetakRekapKelas()" class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl text-xs font-bold text-white bg-cyan-700 hover:bg-cyan-800 cursor-pointer transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          <span>Cetak Rekap Kelas (A4)</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-cyan-50/80 border-b border-cyan-100 text-cyan-900 font-bold uppercase tracking-wider text-[11px]">
+              <th class="py-3 px-4 w-12 text-center">No</th>
+              <th class="py-3 px-4">Nama Siswa</th>
+              <th class="py-3 px-4 text-center">Kelas</th>
+              <th class="py-3 px-4 text-right">Nominal</th>
+              <th class="py-3 px-4 text-center">Status</th>
+              <th class="py-3 px-4">Tanggal / Metode</th>
+              <th class="py-3 px-4 text-center w-48">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="adm-tbody-siswa" class="divide-y divide-slate-100">
+            <tr><td colspan="7" class="py-10 text-center text-slate-400">Pilih menu untuk memuat data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TAB 2: REKAP BELUM BAYAR PER KELAS ================= -->
+  <div id="adm-tab-belum" class="hidden space-y-4">
+    <div id="adm-belum-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="col-span-full py-10 text-center text-slate-400 text-xs bg-white rounded-2xl border border-slate-200">Memuat rekap belum bayar...</div>
+    </div>
+  </div>
+
+  <!-- ================= TAB 3: DATA INDUK SISWA & PENGATURAN TARIF ================= -->
+  <div id="adm-tab-master" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <!-- Atur Tarif & Semester Kegiatan -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+      <h4 class="text-sm font-extrabold text-slate-900">Pengaturan Tarif Kegiatan Aktif</h4>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Semester Kegiatan</label>
+          <select id="adm-input-semester" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-semibold">
+            <option value="Ganjil">Ganjil (Menagih Kelas 1–6)</option>
+            <option value="Genap">Genap (Menagih Kelas 1–5 saja, Kelas 6 dikecualikan)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nominal Administrasi SAS (Rp)</label>
+          <input id="adm-input-nominal" type="number" min="0" step="1000" placeholder="Contoh: 150000" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 text-xs font-bold" />
+        </div>
+        <button type="button" onclick="AdminSASController.simpanTarif()" class="w-full h-10 rounded-xl text-xs font-bold text-white bg-cyan-700 hover:bg-cyan-800 cursor-pointer transition">
+          Simpan Tarif Kegiatan
+        </button>
+      </div>
+
+      <hr class="border-slate-100" />
+      <div class="space-y-2">
+        <h4 class="text-sm font-extrabold text-slate-900">Kenaikan Kelas Massal (Tahun Ajaran Baru)</h4>
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          Menaikkan seluruh siswa aktif secara otomatis (contoh: <strong>1A → 2A</strong>, <strong>5C → 6C</strong>) dan menandai seluruh tingkat <strong>6 → Lulus</strong>. Riwayat pembayaran semester lalu tetap aman karena menggunakan <em>snapshot</em>.
+        </p>
+        <button type="button" onclick="AdminSASController.prosesKenaikanKelas()" class="h-10 px-4 rounded-xl text-xs font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 cursor-pointer transition">
+          Jalankan Kenaikan Kelas Massal
+        </button>
+      </div>
+    </div>
+
+    <!-- Import Massal Siswa (Copy-Paste Excel) -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+      <h4 class="text-sm font-extrabold text-slate-900">Import Massal Siswa (Copy-Paste Excel)</h4>
+      <p class="text-[11px] text-slate-500 leading-relaxed">
+        Tempel baris dari Excel dengan urutan kolom: <strong>Nama Siswa</strong> [TAB] <strong>Kelas</strong> [TAB] <strong>NISN (opsional)</strong>. Nama kelas bebas (misal <code>1A</code>, <code>2B</code>, <code>6C</code>, atau <code>1 Abu Bakar</code>).
+      </p>
+      <textarea id="adm-import-textarea" rows="8" placeholder="Ahmad Fauzi&#9;1A&#9;0123456789&#10;Siti Aminah&#9;1B&#9;0123456790&#10;Budi Santoso&#9;6C" class="w-full p-3 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-cyan-500"></textarea>
+      <button type="button" onclick="AdminSASController.importMassal()" class="w-full h-10 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer transition">
+        Import Daftar Siswa ke Master
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Pembayaran Lunas (1x Bayar) -->
+<div id="adm-modal-bayar" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-5 space-y-4">
+    <div class="flex items-start justify-between">
+      <div>
+        <h4 class="text-base font-extrabold text-slate-900">Konfirmasi Pembayaran Lunas</h4>
+        <p id="adm-modal-bayar-siswa" class="text-xs text-slate-500 mt-0.5">-</p>
+      </div>
+      <button type="button" onclick="AdminSASController.tutupModalBayar()" class="p-1 text-slate-400 hover:text-slate-700 cursor-pointer">✕</button>
+    </div>
+    <div class="space-y-3">
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Bayar</label>
+        <input id="adm-bayar-tanggal" type="date" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs" />
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">Metode Pembayaran</label>
+        <select id="adm-bayar-metode" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-semibold">
+          <option value="Tunai">Tunai</option>
+          <option value="Transfer">Transfer</option>
+        </select>
+      </div>
+      <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+        <span class="text-xs font-semibold text-emerald-800">Nominal Dibayar (Lunas)</span>
+        <span id="adm-bayar-nominal-txt" class="text-sm font-extrabold text-emerald-700">Rp 0</span>
+      </div>
+    </div>
+    <div class="flex items-center justify-end gap-2 pt-2">
+      <button type="button" onclick="AdminSASController.tutupModalBayar()" class="h-10 px-4 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">Batal</button>
+      <button type="button" onclick="AdminSASController.simpanBayarLunas()" class="h-10 px-5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer">Simpan Lunas</button>
+    </div>
+  </div>
+</div>
   </div>
 </div>
 
@@ -5359,6 +5563,7 @@ const Router = {
     'tarif': { title: 'Pengaturan Honor', subtitle: 'Standar tarif jabatan, koreksi, naskah, pengawas' },
     'pendataan': { title: 'Pendataan Honor Guru', subtitle: 'Tautan formulir online dan rekap input' },
     'pembiayaan-lainnya': { title: 'Pembiayaan Lainnya', subtitle: 'Pengelolaan biaya tambahan kegiatan SAS' },
+    'administrasi-sas': { title: 'Pembayaran Admin SAS', subtitle: 'Pengelolaan pembayaran administrasi SAS siswa' },
     'rekap-panitia': { title: 'Rekap Honor Panitia', subtitle: 'Laporan klasikal honor kepanitiaan SAS' },
     'rekap-pekerjaan': { title: 'Rekap Honor Pekerjaan Guru', subtitle: 'Laporan koreksi, naskah, & pengawas ruang' },
     'rekap-keseluruhan': { title: 'Rekap Keseluruhan', subtitle: 'Ringkasan honor panitia + pekerjaan guru' },
@@ -5390,20 +5595,33 @@ const Router = {
     const subEl = document.getElementById('header-page-subtitle');
     if (titleEl) titleEl.textContent = meta.title;
     if (subEl) subEl.textContent = meta.subtitle;
+
     const container = document.getElementById('page-content');
+    const admView = document.getElementById('view-administrasi-sas');
     if (!container) return;
+
+    // Pastikan view-administrasi-sas disembunyikan saat membuka menu lain
+    if (route !== 'administrasi-sas') {
+      if (admView) admView.classList.add('hidden');
+      container.classList.remove('hidden');
+    }
+
     const routesRequiringKegiatan = [
       'panitia',
       'pendataan',
       'pembiayaan-lainnya',
+      'administrasi-sas',
       'rekap-panitia',
       'rekap-pekerjaan',
       'rekap-keseluruhan'
     ];
     if (routesRequiringKegiatan.includes(route) && !AppState.getActiveKegiatan()) {
+      if (admView) admView.classList.add('hidden');
+      container.classList.remove('hidden');
       container.innerHTML = Pages.renderNoKegiatan();
       return;
     }
+
     switch (route) {
       case 'dashboard':
         container.innerHTML = Pages.dashboard();
@@ -5430,6 +5648,13 @@ const Router = {
       case 'pembiayaan-lainnya':
         container.innerHTML = Pages.pembiayaanLainnya();
         PembiayaanController.load(AppState.getActiveKegiatan()?.id_kegiatan);
+        break;
+      case 'administrasi-sas':
+        container.classList.add('hidden');
+        if (admView) admView.classList.remove('hidden');
+        if (window.AdminSASController && AdminSASController.init) {
+          AdminSASController.init();
+        }
         break;
       case 'rekap-panitia':
         container.innerHTML = Pages.rekapHonorPanitia();
@@ -7242,6 +7467,339 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (typeof Auth !== 'undefined' && Auth.restoreSession) Auth.restoreSession();
 });
+
+window.AdminSASController = (function () {
+  let state = {
+    data: null,
+    selectedSiswa: null,
+    activeTab: 'daftar'
+  };
+
+  function _token() {
+    return (window.Auth && Auth.getToken ? Auth.getToken() : null) ||
+      localStorage.getItem('sas_token') ||
+      localStorage.getItem('sessionToken') || '';
+  }
+
+  function _idKegiatan() {
+    const sel = document.getElementById('header-kegiatan-select');
+    return sel ? String(sel.value || '').trim() : '';
+  }
+
+  function _rp(n) {
+    return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+  }
+
+  function _esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function _callApi(fnName, args, onOk, onErr) {
+    if (window.Api && typeof Api.call === 'function') {
+      Api.call(fnName, args).then(onOk).catch(onErr);
+      return;
+    }
+    if (window.google && google.script && google.script.run) {
+      const r = google.script.run.withSuccessHandler(onOk).withFailureHandler(onErr);
+      r[fnName].apply(r, args);
+      return;
+    }
+    if (typeof onErr === 'function') onErr(new Error('Koneksi API tidak ditemukan.'));
+  }
+
+  function init() {
+    loadData(false);
+  }
+
+  function switchTab(tab) {
+    state.activeTab = tab;
+    ['daftar', 'belum', 'master'].forEach(t => {
+      const panel = document.getElementById('adm-tab-' + t);
+      const btn = document.getElementById('adm-tab-btn-' + t);
+      if (panel) panel.classList.toggle('hidden', t !== tab);
+      if (btn) {
+        btn.className = t === tab
+          ? 'flex-1 min-w-fit px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-white text-cyan-900 shadow-sm'
+          : 'flex-1 min-w-fit px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
+      }
+    });
+  }
+
+  function loadData(silent) {
+    const idKeg = _idKegiatan();
+    if (!idKeg) return;
+    const ind = document.getElementById('adm-sync-indicator');
+    if (ind) ind.classList.remove('hidden');
+
+    _callApi('apiGetAdministrasiDashboard', [_token(), idKeg], function (res) {
+      if (ind) ind.classList.add('hidden');
+      state.data = res;
+      _populateKelasFilter(res.items || []);
+      renderAll();
+    }, function (err) {
+      if (ind) ind.classList.add('hidden');
+      if (!silent) alert('Gagal memuat data Administrasi SAS: ' + (err.message || err));
+    });
+  }
+
+  function _populateKelasFilter(items) {
+    const sel = document.getElementById('adm-filter-kelas');
+    if (!sel) return;
+    const prev = sel.value;
+    const setK = Array.from(new Set(items.map(i => i.kelas))).sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+    sel.innerHTML = '<option value="">Semua Kelas (' + setK.length + ')</option>' +
+      setK.map(k => '<option value="' + _esc(k) + '">Kelas ' + _esc(k) + '</option>').join('');
+    if (setK.indexOf(prev) !== -1) sel.value = prev;
+  }
+
+  function renderAll() {
+    if (!state.data) return;
+    const d = state.data;
+    const isGenap = String(d.semester || '').toLowerCase().indexOf('genap') !== -1;
+
+    document.getElementById('adm-badge-semester').textContent = isGenap
+      ? 'Semester Genap (Kelas 1–5 saja)'
+      : 'Semester Ganjil (Kelas 1–6)';
+    document.getElementById('adm-label-tarif').textContent = _rp(d.nominalDefault);
+    document.getElementById('adm-label-bendahara').textContent = d.namaBendaharaSAS || 'Bendahara SAS';
+    document.getElementById('adm-input-semester').value = isGenap ? 'Genap' : 'Ganjil';
+    document.getElementById('adm-input-nominal').value = d.nominalDefault || 0;
+
+    applyFilter();
+    _renderBelumPerKelas();
+  }
+
+  function applyFilter() {
+    if (!state.data) return;
+    const fKelas = (document.getElementById('adm-filter-kelas')?.value || '').trim();
+    const fStatus = (document.getElementById('adm-filter-status')?.value || '').trim();
+    const q = (document.getElementById('adm-search-nama')?.value || '').toLowerCase().trim();
+
+    const semua = state.data.items || [];
+    const subsetKelas = fKelas ? semua.filter(i => i.kelas === fKelas) : semua;
+    _updateKPI(subsetKelas);
+
+    const rows = subsetKelas.filter(i => {
+      if (fStatus && i.statusBayar !== fStatus) return false;
+      if (q && i.namaSiswa.toLowerCase().indexOf(q) === -1 && String(i.nisn || '').toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+
+    const tb = document.getElementById('adm-tbody-siswa');
+    if (!tb) return;
+    if (rows.length === 0) {
+      tb.innerHTML = '<tr><td colspan="7" class="py-10 text-center text-slate-400">Tidak ada data siswa yang sesuai filter.</td></tr>';
+      return;
+    }
+
+    tb.innerHTML = rows.map((s, idx) => {
+      const lunas = s.statusBayar === 'Lunas';
+      const badge = lunas
+        ? '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Lunas</span>'
+        : '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Belum Bayar</span>';
+      const tglMet = lunas && s.pembayaran
+        ? _esc(s.pembayaran.tanggalBayar) + ' • <span class="font-semibold text-slate-700">' + _esc(s.pembayaran.metode) + '</span>'
+        : '<span class="text-slate-400">-</span>';
+      const aksi = lunas
+        ? `<div class="flex items-center justify-center gap-1.5">
+             <button type="button" onclick="AdminSASController.cetakKwitansi('${_esc(s.idSiswa)}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-cyan-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 cursor-pointer">Kwitansi</button>
+             <button type="button" onclick="AdminSASController.batalkan('${_esc(s.idSiswa)}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer">Batal</button>
+           </div>`
+        : `<button type="button" onclick="AdminSASController.bukaModalBayar('${_esc(s.idSiswa)}')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer">Bayar Lunas</button>`;
+
+      return `<tr class="hover:bg-cyan-50/40 transition">
+        <td class="py-2.5 px-4 text-center text-slate-500">${idx + 1}</td>
+        <td class="py-2.5 px-4"><div class="font-bold text-slate-900">${_esc(s.namaSiswa)}</div><div class="text-[11px] text-slate-400">${_esc(s.nisn || '-')}</div></td>
+        <td class="py-2.5 px-4 text-center"><span class="px-2 py-0.5 rounded-md bg-slate-100 font-bold text-slate-700">${_esc(s.kelas)}</span></td>
+        <td class="py-2.5 px-4 text-right font-bold text-slate-800">${_rp(s.nominalTagihan)}</td>
+        <td class="py-2.5 px-4 text-center">${badge}</td>
+        <td class="py-2.5 px-4 text-slate-600">${tglMet}</td>
+        <td class="py-2.5 px-4 text-center">${aksi}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function _updateKPI(list) {
+    let totalTarget = 0, totalLunas = 0, jmlLunas = 0;
+    list.forEach(s => {
+      totalTarget += Number(s.nominalTagihan || 0);
+      if (s.statusBayar === 'Lunas') {
+        jmlLunas++;
+        totalLunas += Number((s.pembayaran && s.pembayaran.nominal) || s.nominalTagihan || 0);
+      }
+    });
+    const jmlBelum = list.length - jmlLunas;
+    const totalBelum = Math.max(0, totalTarget - totalLunas);
+    const persen = list.length > 0 ? Math.round((jmlLunas / list.length) * 100) : 0;
+
+    document.getElementById('adm-kpi-target').textContent = _rp(totalTarget);
+    document.getElementById('adm-kpi-target-sub').textContent = list.length + ' Siswa aktif';
+    document.getElementById('adm-kpi-lunas').textContent = _rp(totalLunas);
+    document.getElementById('adm-kpi-lunas-sub').textContent = jmlLunas + ' Siswa • ' + persen + '%';
+    document.getElementById('adm-kpi-belum').textContent = _rp(totalBelum);
+    document.getElementById('adm-kpi-belum-sub').textContent = jmlBelum + ' Siswa tersisa';
+    document.getElementById('adm-kpi-persen').textContent = persen + '%';
+    document.getElementById('adm-kpi-bar').style.width = persen + '%';
+  }
+
+  function _renderBelumPerKelas() {
+    const wrap = document.getElementById('adm-belum-container');
+    if (!wrap || !state.data) return;
+    const map = {};
+    (state.data.items || []).forEach(s => {
+      if (s.statusBayar === 'Lunas') return;
+      if (!map[s.kelas]) map[s.kelas] = { kelas: s.kelas, siswa: [], total: 0 };
+      map[s.kelas].siswa.push(s);
+      map[s.kelas].total += Number(s.nominalTagihan || 0);
+    });
+    const keys = Object.keys(map).sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+    if (keys.length === 0) {
+      wrap.innerHTML = '<div class="col-span-full py-10 text-center bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-sm font-bold">Alhamdulillah! Seluruh siswa sudah Lunas.</div>';
+      return;
+    }
+    wrap.innerHTML = keys.map(k => {
+      const g = map[k];
+      return `<div class="bg-white rounded-2xl border border-rose-200 p-4 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <div>
+            <h5 class="text-sm font-extrabold text-slate-900">Kelas ${_esc(g.kelas)}</h5>
+            <p class="text-[11px] text-rose-600 font-semibold">${g.siswa.length} siswa belum bayar • ${_rp(g.total)}</p>
+          </div>
+          <button type="button" onclick="AdminSASController.cetakBelumKelas('${_esc(g.kelas)}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-cyan-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 cursor-pointer">Cetak A4</button>
+        </div>
+        <ul class="space-y-1 max-h-48 overflow-y-auto text-xs">
+          ${g.siswa.map((sw, i) => `<li class="flex justify-between py-1 border-b border-slate-50"><span>${i + 1}. ${_esc(sw.namaSiswa)}</span><span class="text-slate-500 font-semibold">${_rp(sw.nominalTagihan)}</span></li>`).join('')}
+        </ul>
+      </div>`;
+    }).join('');
+  }
+
+  function bukaModalBayar(idSiswa) {
+    const s = (state.data.items || []).find(i => i.idSiswa === idSiswa);
+    if (!s) return;
+    state.selectedSiswa = s;
+    document.getElementById('adm-modal-bayar-siswa').textContent = s.namaSiswa + ' (Kelas ' + s.kelas + ')';
+    document.getElementById('adm-bayar-tanggal').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('adm-bayar-nominal-txt').textContent = _rp(s.nominalTagihan);
+    document.getElementById('adm-modal-bayar').classList.remove('hidden');
+  }
+
+  function tutupModalBayar() {
+    document.getElementById('adm-modal-bayar').classList.add('hidden');
+    state.selectedSiswa = null;
+  }
+
+  function simpanBayarLunas() {
+    const s = state.selectedSiswa;
+    if (!s) return;
+    const tgl = document.getElementById('adm-bayar-tanggal').value;
+    const metode = document.getElementById('adm-bayar-metode').value;
+    const payload = {
+      idKegiatan: _idKegiatan(),
+      idSiswa: s.idSiswa,
+      namaSiswa: s.namaSiswa,
+      kelas: s.kelas,
+      nominal: s.nominalTagihan,
+      tanggalBayar: tgl,
+      metode: metode
+    };
+
+    // 1) OPTIMISTIC UI UPDATE (sekejap 0 detik di layar!)
+    s.statusBayar = 'Lunas';
+    s.pembayaran = { idPembayaran: 'TEMP', nominal: s.nominalTagihan, tanggalBayar: tgl, metode: metode };
+    tutupModalBayar();
+    renderAll();
+
+    // 2) SIMPAN KE SERVER + SILENT REFRESH DI BELAKANG LAYAR
+    const ind = document.getElementById('adm-sync-indicator');
+    if (ind) ind.classList.remove('hidden');
+    _callApi('apiCatatPembayaranAdminSAS', [_token(), payload], function () {
+      loadData(true);
+    }, function (err) {
+      if (ind) ind.classList.add('hidden');
+      alert('Gagal menyimpan pembayaran: ' + (err.message || err));
+      loadData(true);
+    });
+  }
+
+  function batalkan(idSiswa) {
+    const s = (state.data.items || []).find(i => i.idSiswa === idSiswa);
+    if (!s || !s.pembayaran) return;
+    const idP = s.pembayaran.idPembayaran;
+    const alasan = prompt('Masukkan alasan pembatalan pembayaran ' + s.namaSiswa + ':', 'Salah input');
+    if (alasan === null) return;
+
+    // Optimistic update
+    s.statusBayar = 'Belum Bayar';
+    s.pembayaran = null;
+    renderAll();
+
+    _callApi('apiBatalkanPembayaranAdminSAS', [_token(), idP, alasan], function () {
+      loadData(true);
+    }, function (err) {
+      alert('Gagal membatalkan: ' + (err.message || err));
+      loadData(true);
+    });
+  }
+
+  function simpanTarif() {
+    const sem = document.getElementById('adm-input-semester').value;
+    const nom = Number(document.getElementById('adm-input-nominal').value || 0);
+    _callApi('apiUpdateTarifAdminSAS', [_token(), _idKegiatan(), nom, sem], function () {
+      loadData(false);
+    }, function (err) {
+      alert('Gagal menyimpan tarif: ' + (err.message || err));
+    });
+  }
+
+  function importMassal() {
+    const raw = (document.getElementById('adm-import-textarea').value || '').trim();
+    if (!raw) return alert('Tempelkan daftar siswa terlebih dahulu.');
+    const rows = raw.split(/\r?\n/).map(line => {
+      const p = line.split('\t');
+      return { namaSiswa: (p[0] || '').trim(), kelas: (p[1] || '').trim(), nisn: (p[2] || '').trim() };
+    }).filter(r => r.namaSiswa && r.kelas);
+    if (rows.length === 0) return alert('Format tidak valid. Gunakan pemisah TAB dari Excel.');
+    _callApi('apiImportSiswaAdminSAS', [_token(), rows], function (res) {
+      document.getElementById('adm-import-textarea').value = '';
+      alert('Berhasil mengimpor ' + res.jumlah + ' siswa.');
+      loadData(false);
+    }, function (err) {
+      alert('Gagal import: ' + (err.message || err));
+    });
+  }
+
+  function prosesKenaikanKelas() {
+    if (!confirm('Yakin jalankan Kenaikan Kelas Massal? Seluruh siswa kelas 6 akan ditandai Lulus dan kelas 1–5 naik satu tingkat.')) return;
+    _callApi('apiProsesKenaikanKelasSAS', [_token()], function (res) {
+      alert('Selesai! ' + res.naik + ' siswa naik kelas, ' + res.lulus + ' siswa ditandai Lulus.');
+      loadData(false);
+    }, function (err) {
+      alert('Gagal memproses kenaikan kelas: ' + (err.message || err));
+    });
+  }
+
+  function cetakKwitansi(idSiswa) {
+    alert('Fitur Cetak Kwitansi Satuan & Rekap A4 akan dipasang pada Tahap 3.');
+  }
+
+  function cetakRekapKelas() {
+    alert('Fitur Cetak Rekap per Kelas (A4) akan dipasang pada Tahap 3.');
+  }
+
+  function cetakBelumKelas(kelas) {
+    alert('Fitur Cetak Rekap Belum Bayar Kelas ' + kelas + ' (A4) akan dipasang pada Tahap 3.');
+  }
+
+  return {
+    init, switchTab, loadData, applyFilter,
+    bukaModalBayar, tutupModalBayar, simpanBayarLunas, batalkan,
+    simpanTarif, importMassal, prosesKenaikanKelas,
+    cetakKwitansi, cetakRekapKelas, cetakBelumKelas
+  };
+})();
 </script>
 </body>
 </html>
