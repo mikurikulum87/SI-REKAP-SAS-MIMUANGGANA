@@ -7610,6 +7610,18 @@ window.AdminSASController = (function () {
     return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
   }
 
+  function _fmtTgl(tglStr) {
+    if (!tglStr) return '-';
+    const s = String(tglStr).slice(0, 10);
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return s;
+    const bulan = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    return parseInt(m[3], 10) + ' ' + bulan[parseInt(m[2], 10) - 1] + ' ' + m[1];
+  }
+
   function _formatAngka(n) {
     const num = Number(String(n == null ? '' : n).replace(/[^\d]/g, '') || 0);
     return num > 0 ? num.toLocaleString('id-ID') : '0';
@@ -7755,7 +7767,7 @@ window.AdminSASController = (function () {
         ? '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Lunas</span>'
         : '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Belum Bayar</span>';
       const tglMet = lunas && s.pembayaran
-        ? _esc(s.pembayaran.tanggalBayar) + ' • <span class="font-semibold text-slate-700">' + _esc(s.pembayaran.metode) + '</span>'
+        ? _esc(_fmtTgl(s.pembayaran.tanggalBayar)) + ' • <span class="font-semibold text-slate-700">' + _esc(s.pembayaran.metode) + '</span>'
         : '<span class="text-slate-400">-</span>';
       const aksi = lunas
         ? `<div class="flex items-center justify-center gap-1.5">
@@ -7896,7 +7908,7 @@ window.AdminSASController = (function () {
                 '<div class="flex justify-between"><span class="text-slate-500">Nama Siswa</span><strong class="text-slate-900">' + _esc(payload.namaSiswa) + '</strong></div>' +
                 '<div class="flex justify-between"><span class="text-slate-500">Kelas</span><strong class="text-slate-800">' + _esc(payload.kelas) + '</strong></div>' +
                 '<div class="flex justify-between"><span class="text-slate-500">Nominal Lunas</span><strong class="text-emerald-700">' + _rp(payload.nominal) + '</strong></div>' +
-                '<div class="flex justify-between"><span class="text-slate-500">Metode &amp; Tanggal</span><strong class="text-slate-800">' + _esc(payload.metode) + ' • ' + _esc(payload.tanggalBayar) + '</strong></div>' +
+                '<div class="flex justify-between"><span class="text-slate-500">Metode &amp; Tanggal</span><strong class="text-slate-800">' + _esc(payload.metode) + ' • ' + _esc(_fmtTgl(payload.tanggalBayar)) + '</strong></div>' +
                 '</div>',
               confirmButtonText: 'Selesai',
               confirmButtonColor: '#059669'
@@ -7917,7 +7929,7 @@ window.AdminSASController = (function () {
               '<div class="text-left text-xs bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-1">' +
               '<div class="flex justify-between"><span class="text-slate-600">Siswa:</span><strong class="text-slate-900">' + _esc(payload.namaSiswa) + ' (' + _esc(payload.kelas) + ')</strong></div>' +
               '<div class="flex justify-between"><span class="text-slate-600">Nominal:</span><strong class="text-emerald-700">' + _rp(payload.nominal) + '</strong></div>' +
-              '<div class="flex justify-between"><span class="text-slate-600">Metode:</span><strong class="text-slate-800">' + _esc(payload.metode) + ' • ' + _esc(payload.tanggalBayar) + '</strong></div>' +
+              '<div class="flex justify-between"><span class="text-slate-600">Metode:</span><strong class="text-slate-800">' + _esc(payload.metode) + ' • ' + _esc(_fmtTgl(payload.tanggalBayar)) + '</strong></div>' +
               '</div>' +
               '<button type="button" onclick="this.closest(\'#adm-modal-bayar-ok\').remove()" class="w-full h-10 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer transition">Selesai</button>' +
               '</div>';
@@ -8327,8 +8339,11 @@ window.AdminSASController = (function () {
     if (!namaKeg) namaKeg = 'Sumatif Akhir Semester (SAS)';
 
     const d = state.data || {};
+    const sidebarImg = document.querySelector('#sidebar-logo-container img');
     const logoUrl = String(
       s.LOGO_URL ||
+      s.urlLogo ||
+      (sidebarImg ? sidebarImg.src : '') ||
       (window.LogoUtil && typeof LogoUtil.getLogoUrl === 'function' ? LogoUtil.getLogoUrl() : '') ||
       ''
     ).trim();
@@ -8411,7 +8426,7 @@ window.AdminSASController = (function () {
           <tr><td class="lbl">No. Kwitansi</td><td>: ${_esc(p.idPembayaran)}</td></tr>
           <tr><td class="lbl">Nama Siswa</td><td>: <strong>${_esc(s.namaSiswa)}</strong></td></tr>
           <tr><td class="lbl">Kelas / NISN</td><td>: Kelas ${_esc(s.kelas)} / ${_esc(s.nisn || '-')}</td></tr>
-          <tr><td class="lbl">Tanggal Bayar</td><td>: ${_esc(p.tanggalBayar)} (${_esc(p.metode)})</td></tr>
+          <tr><td class="lbl">Tanggal Bayar</td><td>: ${_esc(_fmtTgl(p.tanggalBayar))} (${_esc(p.metode)})</td></tr>
           <tr><td class="lbl">Untuk Pembayaran</td><td>: ${_esc(info.kegiatan)} (Semester ${_esc(info.semester)})</td></tr>
         </table>
         <div class="total"><span>JUMLAH DIBAYAR</span><span>${_rp(p.nominal)}</span></div>
@@ -8450,7 +8465,7 @@ window.AdminSASController = (function () {
         <td style="text-align:center;">${_esc(s.kelas)}</td>
         <td style="text-align:right;">${_rp(s.nominalTagihan)}</td>
         <td style="text-align:center;font-weight:bold;color:${s.statusBayar === 'Lunas' ? '#166534' : '#be123c'};">${_esc(s.statusBayar)}</td>
-        <td style="text-align:center;">${s.pembayaran ? _esc(s.pembayaran.tanggalBayar) + ' (' + _esc(s.pembayaran.metode) + ')' : '-'}</td>
+        <td style="text-align:center;">${s.pembayaran ? _esc(_fmtTgl(s.pembayaran.tanggalBayar)) + ' (' + _esc(s.pembayaran.metode) + ')' : '-'}</td>
       </tr>`).join('');
 
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rekap Pembayaran - ${_esc(judulKelas)}</title>
