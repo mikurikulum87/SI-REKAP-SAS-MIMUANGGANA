@@ -7814,7 +7814,10 @@ window.AdminSASController = (function () {
             <h5 class="text-sm font-extrabold text-slate-900">Kelas ${_esc(k.kelas)}</h5>
             <p class="text-[11px] text-rose-600 font-semibold">${k.jumlah} siswa belum bayar • ${_rp(k.totalNominal)}</p>
           </div>
-          <button type="button" onclick="AdminSASController.cetakBelumKelas('${_esc(k.kelas)}')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold text-cyan-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 cursor-pointer">Cetak</button>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="AdminSASController.kirimWaBelumKelas('${_esc(k.kelas)}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 cursor-pointer">WA</button>
+            <button type="button" onclick="AdminSASController.cetakBelumKelas('${_esc(k.kelas)}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-cyan-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 cursor-pointer">Cetak / PDF</button>
+          </div>
         </div>
         <ul class="space-y-1 text-xs max-h-48 overflow-y-auto">
           ${k.siswa.map((s, idx) => `<li class="flex items-center justify-between py-1 border-b border-slate-50 last:border-0">
@@ -7881,19 +7884,93 @@ window.AdminSASController = (function () {
     if (!state.data) return;
     const s = (state.data.items || []).find(i => i.idSiswa === idSiswa);
     if (!s || !s.pembayaran) return;
-    if (!confirm('Batalkan pembayaran lunas milik ' + s.namaSiswa + '?')) return;
-    UI.showLoading('Membatalkan transaksi...');
-    google.script.run
-      .withSuccessHandler(function () {
-        UI.hideLoading();
-        _toast('Pembayaran dibatalkan.', 'success');
-        loadData(true);
-      })
-      .withFailureHandler(function (err) {
-        UI.hideLoading();
-        _toast('Gagal membatalkan: ' + ((err && err.message) || err), 'error');
-      })
-      .apiBatalkanPembayaranAdminSAS(_token(), s.pembayaran.idPembayaran, 'Dibatalkan dari dashboard');
+
+    const eksekusiBatal = function (alasan, btnConfirm, onDone) {
+      const alasanBersih = String(alasan || '').trim() || 'Dibatalkan oleh petugas';
+      const origHtml = btnConfirm ? btnConfirm.innerHTML : '';
+      if (btnConfirm) {
+        btnConfirm.disabled = true;
+        btnConfirm.innerHTML = '<span class="inline-flex items-center gap-1.5"><svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>Membatalkan...</span>';
+      }
+
+      google.script.run
+        .withSuccessHandler(function (rawRes) {
+          if (btnConfirm) {
+            btnConfirm.disabled = false;
+            btnConfirm.innerHTML = origHtml;
+          }
+          if (typeof onDone === 'function') onDone();
+          try {
+            _unwrapRes(rawRes);
+            if (typeof Swal !== 'undefined') {
+              Swal.fire({
+                icon: 'success',
+                title: 'Pembayaran Dibatalkan',
+                html: '<p class="text-xs text-slate-600 mt-1">Status pembayaran <strong>' + _esc(s.namaSiswa) + '</strong> telah diubah menjadi <strong class="text-rose-600">Dibatalkan</strong>.</p>' +
+                      '<p class="text-[11px] text-slate-500 mt-2">Alasan: <em>' + _esc(alasanBersih) + '</em></p>',
+                confirmButtonText: 'Selesai',
+                confirmButtonColor: '#059669'
+              });
+            } else {
+              _toast('Pembayaran ' + s.namaSiswa + ' berhasil dibatalkan.', 'success');
+            }
+            loadData(true);
+          } catch (e) {
+            console.error('[AdminSAS] batalkan error:', e, rawRes);
+            _toast('Gagal membatalkan: ' + e.message, 'error');
+          }
+        })
+        .withFailureHandler(function (err) {
+          if (btnConfirm) {
+            btnConfirm.disabled = false;
+            btnConfirm.innerHTML = origHtml;
+          }
+          console.error('[AdminSAS] apiBatalkanPembayaranAdminSAS error:', err);
+          _toast('Gagal membatalkan: ' + ((err && err.message) || err), 'error');
+        })
+        .apiBatalkanPembayaranAdminSAS(_token(), s.pembayaran.idPembayaran, alasanBersih);
+    };
+
+    const old = document.getElementById('adm-modal-batal');
+    if (old) old.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'adm-modal-batal';
+    modal.className = 'fixed inset-0 z-[70] bg-slate-900/50 flex items-center justify-center p-4';
+    modal.innerHTML = `
+      <div class="bg-white rounded-2xl shadow-2xl border border-rose-200 max-w-md w-full p-5 space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h4 class="text-base font-extrabold text-slate-900">Batalkan Pembayaran?</h4>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Pembayaran milik <strong class="text-slate-800">${_esc(s.namaSiswa)}</strong> (Kelas ${_esc(s.kelas)}) sebesar <strong class="text-rose-600">${_rp(s.pembayaran.nominal || s.nominalTagihan)}</strong> akan ditandai <strong>Dibatalkan</strong>.
+            </p>
+          </div>
+          <button type="button" data-close class="p-1 text-slate-400 hover:text-slate-700 cursor-pointer">✕</button>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Alasan Pembatalan</label>
+          <input id="adm-input-alasan-batal" type="text" value="Salah input" placeholder="Misal: Salah input siswa / nominal" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-rose-400" />
+          <p class="text-[11px] text-slate-400 mt-1">Akan tercatat otomatis di kolom <code>Alasan_Batal</code> pada sheet PEMBAYARAN_ADMIN_SAS.</p>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" data-close class="h-10 px-4 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">Tidak, Kembali</button>
+          <button type="button" id="adm-btn-confirm-batal" class="h-10 px-5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 cursor-pointer transition">Ya, Batalkan</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const closeModal = () => modal.remove();
+    modal.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', closeModal));
+    const btnConfirm = modal.querySelector('#adm-btn-confirm-batal');
+    btnConfirm.addEventListener('click', () => {
+      const alasan = modal.querySelector('#adm-input-alasan-batal')?.value || 'Salah input';
+      eksekusiBatal(alasan, btnConfirm, closeModal);
+    });
   }
 
   function simpanTarif() {
@@ -8170,15 +8247,223 @@ window.AdminSASController = (function () {
       .apiProsesKenaikanKelasSAS(_token());
   }
 
-  function cetakKwitansi() { _toast('Fitur Cetak Kwitansi akan segera tersedia.', 'info'); }
-  function cetakRekapKelas() { _toast('Fitur Cetak Rekap Kelas akan segera tersedia.', 'info'); }
-  function cetakBelumKelas() { _toast('Fitur Cetak Rekap Belum Bayar akan segera tersedia.', 'info'); }
+    function _getMadrasahInfo() {
+    const s = (window.AppState && AppState.settings) ? AppState.settings : {};
+    const keg = (window.AppState && typeof AppState.getActiveKegiatan === 'function') ? AppState.getActiveKegiatan() : null;
+    const tglCetak = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    return {
+      nama: s.NAMA_MADRASAH || 'MI Miftahul Ulum Anggana',
+      alamat: s.ALAMAT_MADRASAH || 'Anggana, Kutai Kartanegara',
+      bendahara: (state.data && state.data.namaBendaharaSAS) || s.BENDAHARA_SAS || 'Bendahara SAS',
+      kegiatan: (keg && (keg.nama_kegiatan || keg.judul_kegiatan)) || ('Kegiatan ' + _idKegiatan()),
+      semester: (state.data && state.data.semester) || 'Ganjil',
+      tglCetak: tglCetak
+    };
+  }
 
+  function _openPrintWindow(htmlContent) {
+    const win = window.open('', '_blank', 'width=900,height=700');
+    if (!win) {
+      _toast('Pop-up diblokir browser. Izinkan pop-up untuk mencetak / simpan PDF.', 'warning');
+      return;
+    }
+    win.document.open();
+    win.document.write(htmlContent);
+    win.document.close();
+  }
+
+  function cetakKwitansi(idSiswa) {
+    if (!state.data) return;
+    const s = (state.data.items || []).find(i => i.idSiswa === idSiswa);
+    if (!s || s.statusBayar !== 'Lunas' || !s.pembayaran) {
+      return _toast('Kwitansi hanya tersedia untuk siswa yang sudah Lunas.', 'warning');
+    }
+    const info = _getMadrasahInfo();
+    const p = s.pembayaran;
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Kwitansi - ${_esc(s.namaSiswa)}</title>
+      <style>
+        @page { size: A5 landscape; margin: 12mm; }
+        body { font-family: Arial, sans-serif; color: #0f172a; margin: 0; font-size: 12px; }
+        .box { border: 2px solid #0e7490; border-radius: 10px; padding: 16px 20px; }
+        .hdr { border-bottom: 2px solid #0e7490; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .hdr h2 { margin: 0; font-size: 16px; color: #0e7490; text-transform: uppercase; }
+        .hdr p { margin: 2px 0 0; font-size: 11px; color: #475569; }
+        .badge { background: #dcfce7; color: #166534; border: 1px solid #86efac; padding: 4px 10px; border-radius: 20px; font-weight: bold; font-size: 11px; }
+        table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+        td { padding: 5px 4px; vertical-align: top; }
+        .lbl { width: 160px; color: #475569; font-weight: bold; }
+        .total { background: #f0fdfa; border: 1px solid #99f6e4; padding: 10px 14px; border-radius: 8px; font-size: 15px; font-weight: bold; color: #0f766e; display: flex; justify-content: space-between; margin: 12px 0; }
+        .ttd { margin-top: 20px; text-align: right; }
+        .no-print { margin-bottom: 12px; display: flex; gap: 8px; justify-content: flex-end; }
+        .btn { padding: 8px 14px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 12px; }
+        .btn-p { background: #0e7490; color: #fff; }
+        @media print { .no-print { display: none; } }
+      </style></head><body>
+      <div class="no-print"><button class="btn btn-p" onclick="window.print()">Cetak / Simpan PDF</button></div>
+      <div class="box">
+        <div class="hdr">
+          <div><h2>${_esc(info.nama)}</h2><p>${_esc(info.alamat)} • ${_esc(info.kegiatan)} (${_esc(info.semester)})</p></div>
+          <span class="badge">LUNAS</span>
+        </div>
+        <h3 style="margin:0 0 8px; text-align:center; letter-spacing:1px;">KWITANSI PEMBAYARAN ADMINISTRASI SAS</h3>
+        <table>
+          <tr><td class="lbl">No. Kwitansi</td><td>: ${_esc(p.idPembayaran)}</td></tr>
+          <tr><td class="lbl">Nama Siswa</td><td>: <strong>${_esc(s.namaSiswa)}</strong></td></tr>
+          <tr><td class="lbl">Kelas / NISN</td><td>: Kelas ${_esc(s.kelas)} / ${_esc(s.nisn || '-')}</td></tr>
+          <tr><td class="lbl">Tanggal Bayar</td><td>: ${_esc(p.tanggalBayar)} (${_esc(p.metode)})</td></tr>
+          <tr><td class="lbl">Untuk Pembayaran</td><td>: Administrasi ${_esc(info.kegiatan)} (Semester ${_esc(info.semester)})</td></tr>
+        </table>
+        <div class="total"><span>JUMLAH DIBAYAR</span><span>${_rp(p.nominal)}</span></div>
+        <div class="ttd">
+          <p style="margin:0;">Anggana, ${_esc(info.tglCetak)}<br>Bendahara SAS,</p>
+          <p style="margin:42px 0 0; font-weight:bold; text-decoration:underline;">${_esc(p.petugas || info.bendahara)}</p>
+        </div>
+      </div>
+      </body></html>`;
+    _openPrintWindow(html);
+  }
+
+  function cetakRekapKelas() {
+    if (!state.data) return _toast('Data belum dimuat.', 'warning');
+    const fKelas = (document.getElementById('adm-filter-kelas')?.value || '').trim();
+    const semua = state.data.items || [];
+    const rows = fKelas ? semua.filter(i => i.kelas === fKelas) : semua;
+    if (rows.length === 0) return _toast('Tidak ada data untuk dicetak.', 'warning');
+
+    let totalTarget = 0, totalLunas = 0, jmlLunas = 0;
+    rows.forEach(s => {
+      totalTarget += Number(s.nominalTagihan || 0);
+      if (s.statusBayar === 'Lunas') {
+        jmlLunas++;
+        totalLunas += Number((s.pembayaran && s.pembayaran.nominal) || s.nominalTagihan || 0);
+      }
+    });
+    const info = _getMadrasahInfo();
+    const judulKelas = fKelas ? ('Kelas ' + fKelas) : 'Semua Kelas';
+
+    const trs = rows.map((s, idx) => `
+      <tr>
+        <td style="text-align:center;">${idx + 1}</td>
+        <td>${_esc(s.namaSiswa)}</td>
+        <td style="text-align:center;">${_esc(s.kelas)}</td>
+        <td style="text-align:right;">${_rp(s.nominalTagihan)}</td>
+        <td style="text-align:center; font-weight:bold; color:${s.statusBayar === 'Lunas' ? '#166534' : '#be123c'};">${_esc(s.statusBayar)}</td>
+        <td style="text-align:center;">${s.pembayaran ? _esc(s.pembayaran.tanggalBayar) + ' (' + _esc(s.pembayaran.metode) + ')' : '-'}</td>
+      </tr>`).join('');
+
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rekap Pembayaran - ${_esc(judulKelas)}</title>
+      <style>
+        @page { size: A4 portrait; margin: 14mm; }
+        body { font-family: Arial, sans-serif; color: #0f172a; font-size: 11px; margin: 0; }
+        .kop { border-bottom: 3px double #0f172a; padding-bottom: 8px; margin-bottom: 12px; text-align: center; }
+        .kop h2 { margin: 0; font-size: 16px; text-transform: uppercase; }
+        .kop p { margin: 2px 0 0; font-size: 11px; color: #334155; }
+        .kpi { display: flex; gap: 10px; margin: 10px 0 12px; }
+        .kpi div { flex: 1; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; background: #f8fafc; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+        th, td { border: 1px solid #94a3b8; padding: 5px 6px; }
+        th { background: #e0f2fe; font-size: 10px; text-transform: uppercase; }
+        .ttd { margin-top: 24px; text-align: right; }
+        .no-print { margin-bottom: 12px; text-align: right; }
+        .btn { padding: 8px 14px; background: #0e7490; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        @media print { .no-print { display: none; } }
+      </style></head><body>
+      <div class="no-print"><button class="btn" onclick="window.print()">Cetak / Simpan PDF (A4)</button></div>
+      <div class="kop">
+        <h2>${_esc(info.nama)}</h2>
+        <p>${_esc(info.alamat)}</p>
+        <p><strong>REKAP PEMBAYARAN ADMINISTRASI SAS — ${_esc(judulKelas.toUpperCase())}</strong></p>
+        <p>${_esc(info.kegiatan)} • Semester ${_esc(info.semester)}</p>
+      </div>
+      <div class="kpi">
+        <div><small>Total Target (${rows.length} siswa)</small><br><strong>${_rp(totalTarget)}</strong></div>
+        <div><small>Sudah Bayar (${jmlLunas} siswa)</small><br><strong style="color:#166534;">${_rp(totalLunas)}</strong></div>
+        <div><small>Belum Bayar (${rows.length - jmlLunas} siswa)</small><br><strong style="color:#be123c;">${_rp(Math.max(0, totalTarget - totalLunas))}</strong></div>
+      </div>
+      <table>
+        <thead><tr><th style="width:32px;">No</th><th>Nama Siswa</th><th style="width:55px;">Kelas</th><th style="width:90px;">Nominal</th><th style="width:85px;">Status</th><th style="width:125px;">Tanggal &amp; Metode</th></tr></thead>
+        <tbody>${trs}</tbody>
+      </table>
+      <div class="ttd">
+        <p style="margin:0;">Anggana, ${_esc(info.tglCetak)}<br>Bendahara SAS,</p>
+        <p style="margin:48px 0 0; font-weight:bold; text-decoration:underline;">${_esc(info.bendahara)}</p>
+      </div>
+      </body></html>`;
+    _openPrintWindow(html);
+  }
+
+  function kirimWaBelumKelas(kelas) {
+    if (!state.data) return;
+    const item = (state.data.belumPerKelas || []).find(k => k.kelas === kelas);
+    if (!item || !item.siswa || item.siswa.length === 0) {
+      return _toast('Semua siswa Kelas ' + kelas + ' sudah lunas!', 'success');
+    }
+    const info = _getMadrasahInfo();
+    const daftar = item.siswa.map((s, i) => `${i + 1}. ${s.namaSiswa} (${_rp(s.nominal)})`).join('\n');
+    const pesan =
+      `Assalamu'alaikum Wr. Wb.\n` +
+      `Berikut rekap sementara siswa *Kelas ${kelas}* yang *belum menyelesaikan Administrasi ${info.kegiatan}* (${info.semester}):\n\n` +
+      `${daftar}\n\n` +
+      `Total: *${item.jumlah} siswa* (${_rp(item.totalNominal)})\n` +
+      `Mohon bantuannya untuk mengingatkan wali murid. Terima kasih.\n` +
+      `— _${info.bendahara}_ (${info.nama})`;
+    window.open('https://wa.me/?text=' + encodeURIComponent(pesan), '_blank');
+  }
+
+  function cetakBelumKelas(kelas) {
+    if (!state.data) return;
+    const item = (state.data.belumPerKelas || []).find(k => k.kelas === kelas);
+    if (!item || !item.siswa || item.siswa.length === 0) {
+      return _toast('Semua siswa Kelas ' + kelas + ' sudah lunas!', 'success');
+    }
+    const info = _getMadrasahInfo();
+    const trs = item.siswa.map((s, i) => `
+      <tr>
+        <td style="text-align:center;">${i + 1}</td>
+        <td>${_esc(s.namaSiswa)}</td>
+        <td style="text-align:right; font-weight:bold;">${_rp(s.nominal)}</td>
+      </tr>`).join('');
+
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Belum Bayar Kelas ${_esc(kelas)}</title>
+      <style>
+        @page { size: A5 portrait; margin: 10mm; }
+        body { font-family: Arial, sans-serif; color: #0f172a; font-size: 11px; margin: 0; }
+        .kop { border-bottom: 2px solid #0e7490; padding-bottom: 6px; margin-bottom: 10px; text-align: center; }
+        .kop h3 { margin: 0; font-size: 14px; color: #0e7490; }
+        .kop p { margin: 2px 0 0; font-size: 10px; color: #475569; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+        th, td { border: 1px solid #94a3b8; padding: 5px 6px; }
+        th { background: #ffe4e6; color: #9f1239; font-size: 10px; }
+        .tot { margin-top: 8px; text-align: right; font-weight: bold; font-size: 12px; color: #9f1239; }
+        .no-print { margin-bottom: 10px; display: flex; gap: 6px; justify-content: flex-end; }
+        .btn { padding: 7px 12px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 11px; color: #fff; }
+        .btn-p { background: #0e7490; }
+        .btn-w { background: #16a34a; }
+        @media print { .no-print { display: none; } }
+      </style></head><body>
+      <div class="no-print">
+        <button class="btn btn-w" onclick="window.opener && window.opener.AdminSASController && window.opener.AdminSASController.kirimWaBelumKelas('${_esc(kelas)}')">Kirim ke WA</button>
+        <button class="btn btn-p" onclick="window.print()">Cetak / Simpan PDF (A5)</button>
+      </div>
+      <div class="kop">
+        <h3>${_esc(info.nama)}</h3>
+        <p><strong>DAFTAR BELUM BAYAR — KELAS ${_esc(kelas)}</strong></p>
+        <p>${_esc(info.kegiatan)} • Semester ${_esc(info.semester)} • Per ${_esc(info.tglCetak)}</p>
+      </div>
+      <table>
+        <thead><tr><th style="width:28px;">No</th><th>Nama Siswa</th><th style="width:85px;">Tagihan</th></tr></thead>
+        <tbody>${trs}</tbody>
+      </table>
+      <p class="tot">Total Belum Bayar (${item.jumlah} siswa): ${_rp(item.totalNominal)}</p>
+      <p style="margin-top:20px; text-align:right; font-size:10px;">Bendahara SAS,<br><br><br><strong>${_esc(info.bendahara)}</strong></p>
+      </body></html>`;
+    _openPrintWindow(html);
+  }
   return {
     init, switchTab, loadData, applyFilter, formatNominalInput,
     bukaModalBayar, tutupModalBayar, simpanBayarLunas, batalkan,
     simpanTarif, downloadTemplateExcel, handleExcelUpload, tutupPreviewImport, konfirmasiImportExcel, prosesKenaikanKelas,
-    cetakKwitansi, cetakRekapKelas, cetakBelumKelas
+    cetakKwitansi, cetakRekapKelas, cetakBelumKelas, kirimWaBelumKelas
   };
 })();
 </script>
