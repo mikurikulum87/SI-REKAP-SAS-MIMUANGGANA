@@ -5574,6 +5574,72 @@ const SettingsController = {
     this.previewLogo(cleanUrl);
   },
 
+  
+
+  /**
+   * Menyimpan pengaturan identitas madrasah ke server dengan loading khusus pada tombol Simpan.
+   */
+  save(e) {
+    e.preventDefault();
+    const logoInput = document.getElementById('setting-logo-url');
+    const cleanLogoUrl = this._sanitizeLogoUrl_(logoInput ? logoInput.value : '');
+
+    const nextSettings = {
+      NAMA_MADRASAH: document.getElementById('setting-nama').value.trim(),
+      TAGLINE_MADRASAH: document.getElementById('setting-tagline').value.trim(),
+      KEPALA_MADRASAH: document.getElementById('setting-kepala').value.trim(),
+      BENDAHARA_SAS: document.getElementById('setting-bendahara').value.trim(),
+      ALAMAT_MADRASAH: document.getElementById('setting-alamat').value.trim(),
+      LOGO_URL: cleanLogoUrl
+    };
+
+    const applyState = (serverSettings = null) => {
+      const src = serverSettings && typeof serverSettings === 'object' ? serverSettings : nextSettings;
+      const finalLogoUrl = this._sanitizeLogoUrl_(
+        src.LOGO_URL !== undefined ? src.LOGO_URL : nextSettings.LOGO_URL
+      );
+
+      AppState.madrasah.nama = src.NAMA_MADRASAH || nextSettings.NAMA_MADRASAH;
+      AppState.madrasah.tagline = src.TAGLINE_MADRASAH !== undefined ? src.TAGLINE_MADRASAH : nextSettings.TAGLINE_MADRASAH;
+      AppState.madrasah.kepalaMadrasah = src.KEPALA_MADRASAH !== undefined ? src.KEPALA_MADRASAH : nextSettings.KEPALA_MADRASAH;
+      AppState.madrasah.bendaharaSas = src.BENDAHARA_SAS !== undefined ? src.BENDAHARA_SAS : nextSettings.BENDAHARA_SAS;
+      AppState.madrasah.alamat = src.ALAMAT_MADRASAH !== undefined ? src.ALAMAT_MADRASAH : nextSettings.ALAMAT_MADRASAH;
+      AppState.madrasah.logoUrl = finalLogoUrl;
+
+      this.syncFormInputs();
+      LogoUtil.syncAll();
+    };
+
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      const form = e.target && e.target.tagName === 'FORM' ? e.target : null;
+      const btn =
+        e.submitter ||
+        (form ? form.querySelector('button[type="submit"]') : null) ||
+        document.getElementById('btn-settings-simpan');
+      if (btn && btn.disabled) return;
+
+      if (btn) UI.setButtonLoading(btn, true, 'Menyimpan...');
+      google.script.run
+        .withSuccessHandler(res => {
+          if (btn) UI.setButtonLoading(btn, false);
+          if (!res || !res.success) {
+            UI.toast((res && res.message) || 'Gagal.', 'error');
+            return;
+          }
+          applyState(res.data);
+          UI.toast(res.message, 'success');
+        })
+        .withFailureHandler(err => {
+          if (btn) UI.setButtonLoading(btn, false);
+          UI.toast('Kesalahan server: ' + (err && err.message ? err.message : err), 'error');
+        })
+        .apiUpdatePengaturan(AppState.session ? AppState.session.token : '', nextSettings);
+    } else {
+      applyState();
+      UI.toast('Pengaturan disimpan.', 'success');
+    }
+  },
+
   /**
    * Memperbarui pratinjau logo madrasah secara langsung saat URL diubah.
    */
@@ -5730,71 +5796,6 @@ const SettingsController = {
         UI.toast('Kesalahan server: ' + (err && err.message ? err.message : 'Tidak diketahui.'), 'error');
       })
       .apiSaveBendaharaAccount(token, { nama, username, password, status });
-  }
-};
-
-  /**
-   * Menyimpan pengaturan identitas madrasah ke server dengan loading khusus pada tombol Simpan.
-   */
-  save(e) {
-    e.preventDefault();
-    const logoInput = document.getElementById('setting-logo-url');
-    const cleanLogoUrl = this._sanitizeLogoUrl_(logoInput ? logoInput.value : '');
-
-    const nextSettings = {
-      NAMA_MADRASAH: document.getElementById('setting-nama').value.trim(),
-      TAGLINE_MADRASAH: document.getElementById('setting-tagline').value.trim(),
-      KEPALA_MADRASAH: document.getElementById('setting-kepala').value.trim(),
-      BENDAHARA_SAS: document.getElementById('setting-bendahara').value.trim(),
-      ALAMAT_MADRASAH: document.getElementById('setting-alamat').value.trim(),
-      LOGO_URL: cleanLogoUrl
-    };
-
-    const applyState = (serverSettings = null) => {
-      const src = serverSettings && typeof serverSettings === 'object' ? serverSettings : nextSettings;
-      const finalLogoUrl = this._sanitizeLogoUrl_(
-        src.LOGO_URL !== undefined ? src.LOGO_URL : nextSettings.LOGO_URL
-      );
-
-      AppState.madrasah.nama = src.NAMA_MADRASAH || nextSettings.NAMA_MADRASAH;
-      AppState.madrasah.tagline = src.TAGLINE_MADRASAH !== undefined ? src.TAGLINE_MADRASAH : nextSettings.TAGLINE_MADRASAH;
-      AppState.madrasah.kepalaMadrasah = src.KEPALA_MADRASAH !== undefined ? src.KEPALA_MADRASAH : nextSettings.KEPALA_MADRASAH;
-      AppState.madrasah.bendaharaSas = src.BENDAHARA_SAS !== undefined ? src.BENDAHARA_SAS : nextSettings.BENDAHARA_SAS;
-      AppState.madrasah.alamat = src.ALAMAT_MADRASAH !== undefined ? src.ALAMAT_MADRASAH : nextSettings.ALAMAT_MADRASAH;
-      AppState.madrasah.logoUrl = finalLogoUrl;
-
-      this.syncFormInputs();
-      LogoUtil.syncAll();
-    };
-
-    if (typeof google !== 'undefined' && google.script && google.script.run) {
-      const form = e.target && e.target.tagName === 'FORM' ? e.target : null;
-      const btn =
-        e.submitter ||
-        (form ? form.querySelector('button[type="submit"]') : null) ||
-        document.getElementById('btn-settings-simpan');
-      if (btn && btn.disabled) return;
-
-      if (btn) UI.setButtonLoading(btn, true, 'Menyimpan...');
-      google.script.run
-        .withSuccessHandler(res => {
-          if (btn) UI.setButtonLoading(btn, false);
-          if (!res || !res.success) {
-            UI.toast((res && res.message) || 'Gagal.', 'error');
-            return;
-          }
-          applyState(res.data);
-          UI.toast(res.message, 'success');
-        })
-        .withFailureHandler(err => {
-          if (btn) UI.setButtonLoading(btn, false);
-          UI.toast('Kesalahan server: ' + (err && err.message ? err.message : err), 'error');
-        })
-        .apiUpdatePengaturan(AppState.session ? AppState.session.token : '', nextSettings);
-    } else {
-      applyState();
-      UI.toast('Pengaturan disimpan.', 'success');
-    }
   }
 };
 
