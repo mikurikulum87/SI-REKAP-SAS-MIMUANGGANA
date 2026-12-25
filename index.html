@@ -1535,10 +1535,11 @@ const Auth = {
 
         const d = res.data;
         const session = (d.session && d.session.token) ? d.session : d;
+        const peran = String(session.peran || '').toUpperCase().trim();
 
-        if (String(session.peran || '').toUpperCase() !== 'ADMIN') {
+        if (peran !== 'ADMIN' && peran !== 'BENDAHARA_SAS') {
           UI.hideLoading();
-          this.showLoginError('Akun ini tidak memiliki akses Administrator.');
+          this.showLoginError('Akun ini tidak memiliki akses Administrator atau Bendahara SAS.');
           return;
         }
 
@@ -1650,8 +1651,9 @@ const Auth = {
       });
   },
   applyAuthenticatedSession(session) {
-    if (!session || String(session.peran || '').toUpperCase() !== 'ADMIN') {
-      this.forceClientLogout('Hanya akun Administrator yang dapat masuk.'); return;
+    const peran = String((session && session.peran) || '').toUpperCase().trim();
+    if (!session || (peran !== 'ADMIN' && peran !== 'BENDAHARA_SAS')) {
+      this.forceClientLogout('Hanya akun Administrator atau Bendahara SAS yang dapat masuk.'); return;
     }
     AppState.isAuthenticated = true;
     AppState.session = session;
@@ -1660,10 +1662,15 @@ const Auth = {
     if (loginPassEl) { loginPassEl.value = ''; loginPassEl.type = 'password'; }
     const nameEl = document.getElementById('header-user-name');
     const roleEl = document.getElementById('header-user-role');
-    if (nameEl) nameEl.textContent = session.nama_lengkap || session.username || 'Administrator';
-    if (roleEl) roleEl.textContent = 'Administrator';
+    if (nameEl) nameEl.textContent = session.nama_lengkap || session.username || 'Pengguna';
+    if (roleEl) roleEl.textContent = peran === 'BENDAHARA_SAS' ? 'Bendahara SAS' : 'Administrator';
     document.getElementById('login-view')?.classList.add('hidden');
     document.getElementById('app-shell')?.classList.remove('hidden');
+
+    // Terapkan pembatasan menu sidebar sesuai peran (ADMIN / BENDAHARA_SAS)
+    if (window.AccessGuard && typeof AccessGuard.applyMenuVisibility === 'function') {
+      AccessGuard.applyMenuVisibility();
+    }
   },
   restoreSession() {
     try {
@@ -1676,13 +1683,14 @@ const Auth = {
 
       const saved = JSON.parse(raw);
       const expiresAtMs = new Date(saved.expires_at).getTime();
+      const savedPeran = String(saved.peran || '').toUpperCase().trim();
 
-      const validAdmin = saved && saved.token &&
-        String(saved.peran || '').toUpperCase() === 'ADMIN' &&
+      const validUser = saved && saved.token &&
+        (savedPeran === 'ADMIN' || savedPeran === 'BENDAHARA_SAS') &&
         Number.isFinite(expiresAtMs) &&
         Date.now() <= expiresAtMs;
 
-      if (!validAdmin) {
+      if (!validUser) {
         sessionStorage.removeItem(this.SESSION_STORAGE_KEY);
         UI.hideLoading();
         return;
@@ -6284,7 +6292,7 @@ kegiatanSas() {
             ${isArchived
               ?(canReopen?`<button type="button" onclick="KegiatanController.openReopenModal('${LogoUtil.escapeAttr(k.id_kegiatan)}')" class="text-xs font-semibold text-amber-700 hover:underline cursor-pointer">Buka Arsip</button>`:'<span class="text-xs text-slate-400">Terkunci</span>')
               :(canWrite?`<button type="button" onclick="KegiatanController.openEditModal('${LogoUtil.escapeAttr(k.id_kegiatan)}')" class="text-xs font-semibold text-slate-700 hover:underline cursor-pointer">Edit</button>
-                 <button type="button" onclick="KegiatanController.toggleFormStatus('${LogoUtil.escapeAttr(k.id_kegiatan)}', this)" class="text-xs font-semibold text-amber-700 hover:underline cursor-pointer">${isFormOpen?'Tutup Form':'Buka Form'}</button>`:'')
+               <button type="button" onclick="if (window.AccessGuard && AccessGuard.isBendahara()) return AccessGuard.deny(); KegiatanController.toggleFormStatus('${LogoUtil.escapeAttr(k.id_kegiatan)}', this)" class="text-xs font-semibold text-amber-700 hover:underline cursor-pointer">${isFormOpen?'Tutup Form':'Buka Form'}</button>`:'')
             }
           </td>
         </tr>`;
@@ -6531,8 +6539,8 @@ Terima kasih.`);
             <input type="text" id="input-public-form-url" class="form-input bg-white font-mono text-xs flex-1" value="${LogoUtil.escapeAttr(publicFormUrl)}" readonly />
             <div class="flex flex-wrap gap-2 shrink-0">
               <button type="button" onclick="UI.copyText(document.getElementById('input-public-form-url').value)" class="btn-secondary text-xs py-2 px-3 bg-white">Salin Tautan</button>
-              <button type="button" onclick="PendataanController.previewForm()" class="btn-secondary text-xs py-2 px-3 bg-white">Buka Form</button>
-              <a href="${LogoUtil.escapeAttr(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn-primary text-xs py-2 px-3 bg-emerald-600 border-emerald-600 hover:bg-emerald-700">Kirim WhatsApp</a>
+              <button type="button" onclick="if (window.AccessGuard && AccessGuard.isBendahara()) return AccessGuard.deny(); PendataanController.previewForm()" class="btn-secondary text-xs py-2 px-3 bg-white">Buka Form</button>
+              <a href="${LogoUtil.escapeAttr(waUrl)}" target="_blank" rel="noopener noreferrer" onclick="if (window.AccessGuard && AccessGuard.isBendahara()) { event.preventDefault(); return AccessGuard.deny(); }" class="btn-primary text-xs py-2 px-3 bg-emerald-600 border-emerald-600 hover:bg-emerald-700">Kirim WhatsApp</a>
             </div>
           </div>
         </div>
@@ -7152,7 +7160,7 @@ pembiayaanLainnya() {
       </div>`;
   },
 
-   pengaturanAplikasi() {
+  pengaturanAplikasi() {
     const canWrite = Auth.hasPermission('PENGATURAN_WRITE');
     const m = AppState.madrasah;
     const hasApiUrl = Boolean(
@@ -7173,7 +7181,7 @@ pembiayaanLainnya() {
     return `
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div class="lg:col-span-8 space-y-6">
-          <!-- FORM 1: IDENTITAS MADRASAH & KOP LAPORAN (TETAP UTUH) -->
+          <!-- FORM 1: IDENTITAS MADRASAH & KOP LAPORAN -->
           <form onsubmit="SettingsController.save(event)" class="card-surface overflow-hidden">
             <div class="p-5 sm:p-6 border-b border-slate-100 bg-cyan-50/40">
               <h3 class="text-base font-bold text-slate-900">Identitas Madrasah &amp; Kop Laporan</h3>
@@ -7231,12 +7239,12 @@ pembiayaanLainnya() {
               </div>` : ''}
           </form>
 
-          <!-- FORM 2: KEAMANAN AKUN ADMINISTRATOR (UBAH USERNAME & KATA SANDI) -->
+          <!-- FORM 2: KEAMANAN AKUN ADMINISTRATOR (UBAH NAMA, USERNAME & KATA SANDI) -->
           <form onsubmit="Auth.updateAdminCredentials(event)" class="card-surface overflow-hidden">
             <div class="p-5 sm:p-6 border-b border-slate-100 bg-amber-50/40 flex items-center justify-between gap-3">
               <div>
                 <h3 class="text-base font-bold text-slate-900">Keamanan Akun Administrator</h3>
-                <p class="text-xs text-slate-500 mt-0.5">Ubah email/username dan kata sandi untuk login ke SI-REKAP SAS.</p>
+                <p class="text-xs text-slate-500 mt-0.5">Ubah nama lengkap, email/username, dan kata sandi untuk login ke SI-REKAP SAS.</p>
               </div>
               <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100/80 text-amber-800 border border-amber-200 shrink-0">
                 Akses Admin
@@ -7244,6 +7252,19 @@ pembiayaanLainnya() {
             </div>
 
             <div class="p-5 sm:p-6 space-y-4">
+              <div>
+                <label for="setting-admin-nama" class="form-label">Nama Lengkap Administrator</label>
+                <input
+                  id="setting-admin-nama"
+                  type="text"
+                  required
+                  value="${LogoUtil.escapeAttr(AppState.session?.nama_lengkap || '')}"
+                  placeholder="Misal: Administrator SAS MI Miftahul Ulum"
+                  class="form-input"
+                  ${!canWrite ? 'disabled' : ''}
+                />
+              </div>
+
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label for="setting-admin-username" class="form-label">Email / Username Baru</label>
@@ -7327,18 +7348,98 @@ pembiayaanLainnya() {
               </div>
 
               <p class="text-[11px] text-slate-400">
-                Catatan: Jika hanya ingin mengganti email/username, isikan kata sandi baru yang sama dengan kata sandi saat ini.
+                Catatan: Jika hanya ingin mengganti nama atau email/username, isikan kata sandi baru yang sama dengan kata sandi saat ini.
               </p>
             </div>
 
             ${canWrite ? `
               <div class="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end">
-                <button type="submit" id="btn-admin-cred-simpan" class="btn-primary">Simpan Username &amp; Kata Sandi</button>
+                <button type="submit" id="btn-admin-cred-simpan" class="btn-primary">Simpan Akun Administrator</button>
+              </div>` : ''}
+          </form>
+
+          <!-- FORM 3: MANAJEMEN AKUN BENDAHARA SAS -->
+          <form onsubmit="SettingsController.saveBendaharaAccount(event)" class="card-surface overflow-hidden">
+            <div class="p-5 sm:p-6 border-b border-slate-100 bg-emerald-50/40 flex items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Akun Bendahara SAS</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Kelola nama lengkap, email/username, kata sandi, dan status aktif akun Bendahara SAS.</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100/80 text-emerald-800 border border-emerald-200 shrink-0">
+                Bendahara SAS
+              </span>
+            </div>
+
+            <div class="p-5 sm:p-6 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="setting-bendahara-nama" class="form-label">Nama Lengkap Bendahara</label>
+                  <input
+                    id="setting-bendahara-nama"
+                    type="text"
+                    required
+                    value="${LogoUtil.escapeAttr(m.bendaharaSas || '')}"
+                    placeholder="Contoh: Imroatul Hamidah, S.Pd.I"
+                    class="form-input"
+                    ${!canWrite ? 'disabled' : ''}
+                  />
+                </div>
+                <div>
+                  <label for="setting-bendahara-status" class="form-label">Status Akun</label>
+                  <select id="setting-bendahara-status" class="form-input" ${!canWrite ? 'disabled' : ''}>
+                    <option value="Aktif">Aktif</option>
+                    <option value="Nonaktif">Nonaktif</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="setting-bendahara-username" class="form-label">Email / Username Bendahara</label>
+                  <input
+                    id="setting-bendahara-username"
+                    type="text"
+                    required
+                    minlength="3"
+                    placeholder="Contoh: bendahara@mimiftahululum.sch.id"
+                    class="form-input"
+                    ${!canWrite ? 'disabled' : ''}
+                  />
+                </div>
+                <div>
+                  <label for="setting-bendahara-password" class="form-label">Kata Sandi Baru <span class="text-slate-400 font-normal">(Opsional saat edit)</span></label>
+                  <div class="relative">
+                    <input
+                      id="setting-bendahara-password"
+                      type="password"
+                      minlength="4"
+                      placeholder="Kosongkan jika tidak diubah"
+                      class="form-input pr-10"
+                      ${!canWrite ? 'disabled' : ''}
+                    />
+                    <button
+                      type="button"
+                      onclick="Auth.togglePasswordVisibility('setting-bendahara-password', this)"
+                      aria-label="Tampilkan kata sandi"
+                      class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-800 cursor-pointer"
+                    >${eyeIconSvg}</button>
+                  </div>
+                </div>
+              </div>
+
+              <p class="text-[11px] text-slate-400">
+                Catatan: Saat nama lengkap Bendahara disimpan, nama pada pengaturan laporan &amp; tanda tangan kwitansi otomatis ikut diperbarui.
+              </p>
+            </div>
+
+            ${canWrite ? `
+              <div class="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+                <button type="submit" id="btn-bendahara-simpan" class="btn-primary bg-emerald-600 hover:bg-emerald-700 border-emerald-600">Simpan Akun Bendahara</button>
               </div>` : ''}
           </form>
         </div>
 
-        <!-- PANEL KANAN: PRATINJAU LOGO & STATUS KONEKSI (TETAP UTUH) -->
+        <!-- PANEL KANAN: PRATINJAU LOGO & STATUS KONEKSI -->
         <div class="lg:col-span-4 space-y-5">
           <div class="card-surface p-5 sm:p-6 text-center">
             <p class="text-xs font-bold uppercase tracking-wider text-cyan-800">Pratinjau Logo Madrasah</p>
@@ -7596,6 +7697,8 @@ window.AdminSASController = (function () {
     console.warn('[AdminSAS] Token tetap kosong. Key sessionStorage:', Object.keys(window.sessionStorage || {}), 'Key localStorage:', Object.keys(window.localStorage || {}));
     return '';
   }
+
+  
 
   function _idKegiatan() {
     const active = (window.AppState && typeof AppState.getActiveKegiatan === 'function')
@@ -8594,6 +8697,74 @@ window.AdminSASController = (function () {
     cetakKwitansi, cetakRekapKelas, cetakBelumKelas, kirimWaBelumKelas
   };
 })();
+
+/**
+ * ============================================================================
+ * ACCESS GUARD — Pembatasan Menu & Aksi untuk Peran BENDAHARA_SAS
+ * Letakkan tepat sebelum penutup </body> atau setelah Router di index.html.
+ * ============================================================================
+ */
+window.AccessGuard = {
+  isBendahara: function () {
+    const u = (window.AppState && (AppState.user || AppState.session)) || {};
+    const peran = String(u.peran || u.role || '').toUpperCase().trim();
+    return peran === 'BENDAHARA_SAS';
+  },
+
+  deny: function () {
+    const msg = 'Maaf, hanya Administrator yang dapat menggunakan fitur ini.';
+    if (typeof Swal !== 'undefined') {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Akses Dibatasi',
+        text: msg,
+        confirmButtonText: 'Mengerti',
+        confirmButtonColor: '#0e7490'
+      });
+    } else {
+      const old = document.getElementById('modal-akses-ditolak');
+      if (old) old.remove();
+      const modal = document.createElement('div');
+      modal.id = 'modal-akses-ditolak';
+      modal.className = 'fixed inset-0 z-[80] bg-slate-900/50 flex items-center justify-center p-4';
+      modal.innerHTML =
+        '<div class="bg-white rounded-2xl shadow-2xl border border-amber-200 max-w-sm w-full p-6 text-center space-y-4">' +
+        '<div class="w-12 h-12 mx-auto rounded-full bg-amber-100 text-amber-600 flex items-center justify-center">' +
+        '<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m0-8v4m0 8a9 9 0 110-18 9 9 0 010 18z"/></svg>' +
+        '</div>' +
+        '<div><h4 class="text-base font-extrabold text-slate-900">Akses Dibatasi</h4>' +
+        '<p class="text-xs text-slate-600 mt-1">' + msg + '</p></div>' +
+        '<button type="button" onclick="this.closest(\'#modal-akses-ditolak\').remove()" class="w-full h-10 rounded-xl text-xs font-bold text-white bg-cyan-700 hover:bg-cyan-800 cursor-pointer">Mengerti</button>' +
+        '</div>';
+      document.body.appendChild(modal);
+    }
+    return false;
+  },
+
+  // Panggil setelah login / bootstrap berhasil untuk menyembunyikan menu non-Bendahara
+  applyMenuVisibility: function () {
+    const allowedRoutes = [
+      'dashboard',
+      'pendataan',
+      'pembiayaan-lainnya',
+      'administrasi-sas',
+      'rekap-panitia',
+      'rekap-pekerjaan',
+      'rekap-keseluruhan'
+    ];
+    const isB = this.isBendahara();
+    document.querySelectorAll('[data-route]').forEach(function (el) {
+      const route = el.getAttribute('data-route');
+      if (isB && allowedRoutes.indexOf(route) === -1) {
+        el.classList.add('hidden');
+      } else {
+        el.classList.remove('hidden');
+      }
+    });
+  }
+};
+
+
 </script>
 </body>
 </html>
