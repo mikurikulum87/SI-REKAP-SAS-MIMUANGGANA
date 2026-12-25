@@ -7937,35 +7937,7 @@ window.AdminSASController = (function () {
       })
       .apiCatatPembayaranAdminSAS(_token(), payload);
   }
-    if (!namaKeg) {
-      const sel = document.getElementById('header-kegiatan-select');
-      if (sel && sel.selectedIndex >= 0) {
-        namaKeg = String(sel.options[sel.selectedIndex].text || '')
-          .replace(/\s*[—–-]\s*(Aktif|Arsip|Selesai).*$/i, '')
-          .trim();
-      }
-    }
-    if (!namaKeg) namaKeg = 'Sumatif Akhir Semester (SAS)';
-
-    const d = state.data || {};
-    const logoUrl = String(
-      s.LOGO_URL ||
-      (window.LogoUtil && typeof LogoUtil.getLogoUrl === 'function' ? LogoUtil.getLogoUrl() : '') ||
-      ''
-    ).trim();
-
-    return {
-      nama: s.NAMA_MADRASAH || 'MI MIFTAHUL ULUM ANGGANA',
-      alamat: s.ALAMAT_MADRASAH || 'Kec. Anggana, Kab. Kutai Kartanegara, Kalimantan Timur',
-      tagline: s.TAGLINE_MADRASAH || 'Madrasah Maju, Bermutu, Mendunia',
-      logoUrl: logoUrl,
-      kegiatan: namaKeg,
-      semester: d.semester || 'Ganjil',
-      bendahara: d.namaBendaharaSAS || s.BENDAHARA_SAS || 'Bendahara SAS',
-      tglCetak: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
-    };
-  }
-
+    
   function batalkan(idSiswa) {
     if (!state.data) return;
     const s = (state.data.items || []).find(i => i.idSiswa === idSiswa);
