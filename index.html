@@ -542,7 +542,7 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
   <!-- =========================================================
        MODAL PILIHAN APLIKASI (SI-REKAP SAS, INFAQ & PMBM)
        ========================================================= -->
-  <div id="portal-select-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs" onclick="if(event.target===this){this.classList.add('hidden');}">
+  <div id="portal-select-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm" onclick="if(event.target===this){this.classList.add('hidden');}">
     <div class="bg-white rounded-3xl border border-cyan-100 shadow-2xl max-w-4xl w-full p-6 sm:p-8 relative">
       <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
         <div>
@@ -1044,6 +1044,9 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
   </div>   <!-- penutup grid / #adm-tab-master -->
 </div>     <!-- penutup #view-administrasi-sas -->
 
+</div>   <!-- penutup #main-wrapper -->
+</div>   <!-- penutup #app-shell -->
+
   <!-- Modal Preview & Validasi Import Excel -->
 <div id="adm-modal-preview-import" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
   <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[85vh] flex flex-col">
@@ -1080,22 +1083,23 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
 </div>
 
 <!-- Modal Pembayaran Lunas (1x Bayar) -->
-<div id="adm-modal-bayar" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+<div id="adm-modal-bayar" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4" onclick="if (event.target === this) AdminSASController.tutupModalBayar()">
   <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-5 space-y-4">
     <div class="flex items-start justify-between">
       <div>
         <h4 class="text-base font-extrabold text-slate-900">Konfirmasi Pembayaran Lunas</h4>
         <p id="adm-modal-bayar-siswa" class="text-xs text-slate-500 mt-0.5">-</p>
       </div>
-      <button type="button" onclick="AdminSASController.tutupModalBayar()" class="p-1 text-slate-400 hover:text-slate-700 cursor-pointer">✕</button>
+      <button type="button" onclick="AdminSASController.tutupModalBayar()" aria-label="Tutup modal" class="p-1 text-slate-400 hover:text-slate-700 cursor-pointer">✕</button>
     </div>
+
     <div class="space-y-3">
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Bayar</label>
+        <label for="adm-bayar-tanggal" class="block text-xs font-bold text-slate-700 mb-1">Tanggal Bayar</label>
         <input id="adm-bayar-tanggal" type="date" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs" />
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">Metode Pembayaran</label>
+        <label for="adm-bayar-metode" class="block text-xs font-bold text-slate-700 mb-1">Metode Pembayaran</label>
         <select id="adm-bayar-metode" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-semibold">
           <option value="Tunai">Tunai</option>
           <option value="Transfer">Transfer</option>
@@ -1106,16 +1110,13 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
         <span id="adm-bayar-nominal-txt" class="text-sm font-extrabold text-emerald-700">Rp 0</span>
       </div>
     </div>
+
     <div class="flex items-center justify-end gap-2 pt-2">
       <button type="button" onclick="AdminSASController.tutupModalBayar()" class="h-10 px-4 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">Batal</button>
       <button type="button" onclick="AdminSASController.simpanBayarLunas()" class="h-10 px-5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer">Simpan Lunas</button>
     </div>
   </div>
 </div>
-  </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
 <script>
 /* =====================================================================
@@ -1481,7 +1482,12 @@ const Auth = {
   SESSION_STORAGE_KEY: 'MI_SAS_AUTH_SESSION_V1',
   BOOTSTRAP_CACHE_KEY: 'MI_SAS_BOOTSTRAP_CACHE_V1',
   hasPermission(perm) {
-    return !!(AppState.session && String(AppState.session.peran || '').toUpperCase() === 'ADMIN');
+    const peran = String((AppState.session && AppState.session.peran) || '').toUpperCase().trim();
+    if (peran === 'ADMIN') return true;
+    if (peran === 'BENDAHARA_SAS') {
+      return ['ADMIN_SAS_WRITE', 'REKAP_READ'].includes(perm); // sesuaikan kebutuhan izin Bendahara
+    }
+    return false;
   },
   showLoginError(msg) {
     const box = document.getElementById('login-alert') || document.getElementById('login-error-box');
@@ -5573,8 +5579,6 @@ const SettingsController = {
     }
     this.previewLogo(cleanUrl);
   },
-
-  
 
   /**
    * Menyimpan pengaturan identitas madrasah ke server dengan loading khusus pada tombol Simpan.
