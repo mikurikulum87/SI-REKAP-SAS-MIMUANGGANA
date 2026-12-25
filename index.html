@@ -1117,6 +1117,28 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
   </div>
 </div>
 
+<!-- Modal Akses Ditolak (Smooth Pop-up) -->
+<div id="modal-access-denied"
+     onclick="if (event.target === this) closeAccessDeniedModal()"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 opacity-0 transition-opacity duration-200">
+  <div id="modal-access-denied-box" class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center transform scale-95 transition-transform duration-200 border border-slate-100">
+    <div class="w-12 h-12 mx-auto rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center mb-3.5">
+      <svg class="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+      </svg>
+    </div>
+    <h4 class="text-base font-extrabold text-slate-900">Akses Dibatasi</h4>
+    <p id="modal-access-denied-msg" class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+      Maaf, fitur ini hanya administrator yang dapat menggunakannya.
+    </p>
+    <button type="button" onclick="closeAccessDeniedModal()"
+      class="mt-5 w-full py-2.5 px-4 rounded-xl bg-cyan-800 hover:bg-cyan-900 text-white text-sm font-bold transition shadow-sm cursor-pointer">
+      Mengerti
+    </button>
+  </div>
+</div>
+
+
 <script>
 /* =====================================================================
 [JS-00] KONFIGURASI API BACKEND & JEMBATAN OTOMATIS GITHUB PAGES
@@ -1725,8 +1747,8 @@ const Auth = {
     }
 
     if (typeof applySidebarPermissions === 'function') {
-      applySidebarPermissions();
-    }
+  applySidebarPermissions(peran);
+}
   },
   restoreSession() {
     try {
@@ -2077,10 +2099,15 @@ const Auth = {
   }
 };
 
-function applySidebarPermissions() {
+function applySidebarPermissions(roleOverride) {
   const peran = String(
-    (window.AppState && AppState.session && AppState.session.peran) || ''
+    roleOverride ||
+    (typeof AppState !== 'undefined' && AppState.session && AppState.session.peran) ||
+    ''
   ).toUpperCase().trim();
+
+  // Pengaman: jika peran belum terbaca, jangan sembunyikan seluruh menu
+  if (!peran) return;
 
   document.querySelectorAll('[data-roles]').forEach((el) => {
     const allowed = (el.getAttribute('data-roles') || '')
@@ -2088,7 +2115,7 @@ function applySidebarPermissions() {
       .map((r) => r.trim().toUpperCase())
       .filter(Boolean);
 
-    if (allowed.includes(peran)) {
+    if (peran === 'ADMIN' || allowed.includes(peran)) {
       el.classList.remove('hidden');
     } else {
       el.classList.add('hidden');
@@ -6148,9 +6175,9 @@ const Pages = {
               </p>
 
               <div class="flex flex-wrap gap-2.5 mt-5">
-                <button type="button" onclick="if (String((AppState.session && AppState.session.peran) || '').toUpperCase().trim() === 'BENDAHARA_SAS') { alert('Maaf, fitur ini hanya administrator yang dapat menggunakannya.'); } else { Router.navigate('pendataan'); }"
-                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-cyan-900 text-xs font-bold hover:bg-cyan-50 transition shadow-sm cursor-pointer">
-                  Formulir Online Guru
+                <button type="button" onclick="if (String((AppState.session && AppState.session.peran) || '').toUpperCase().trim() === 'BENDAHARA_SAS') { showAccessDeniedModal('Maaf, fitur ini hanya administrator yang dapat menggunakannya.'); } else { Router.navigate('pendataan'); }"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-cyan-900 text-xs font-bold hover:bg-cyan-50 transition shadow-sm cursor-pointer">
+                   Formulir Online Guru
                 </button>
                 <button type="button" onclick="Router.navigate('rekap-keseluruhan')"
                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 border border-white/25 text-white text-xs font-bold hover:bg-white/20 transition cursor-pointer">
@@ -8976,6 +9003,42 @@ window.AccessGuard = {
     });
   }
 };
+
+function showAccessDeniedModal(message) {
+  const modal = document.getElementById('modal-access-denied');
+  const box = document.getElementById('modal-access-denied-box');
+  const msgEl = document.getElementById('modal-access-denied-msg');
+  if (!modal || !box) return;
+
+  if (msgEl && message) msgEl.textContent = message;
+
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+
+  // Memicu animasi fade-in dan zoom-in
+  requestAnimationFrame(() => {
+    modal.classList.remove('opacity-0');
+    modal.classList.add('opacity-100');
+    box.classList.remove('scale-95');
+    box.classList.add('scale-100');
+  });
+}
+
+function closeAccessDeniedModal() {
+  const modal = document.getElementById('modal-access-denied');
+  const box = document.getElementById('modal-access-denied-box');
+  if (!modal || !box) return;
+
+  modal.classList.remove('opacity-100');
+  modal.classList.add('opacity-0');
+  box.classList.remove('scale-100');
+  box.classList.add('scale-95');
+
+  setTimeout(() => {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }, 200);
+}
 
 
 </script>
