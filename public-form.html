@@ -474,6 +474,138 @@
 
     @keyframes spin { to { transform: rotate(360deg); } }
     .hidden { display: none !important; }
+    
+    /* ================= TAB SWITCHER & SETORAN WALI KELAS ================= */
+.pub-tabs {
+  display: flex;
+  gap: 8px;
+  background: #e2e8f0;
+  padding: 5px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+.pub-tab-btn {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.pub-tab-btn.active {
+  background: #ffffff;
+  color: var(--primary-dark);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.stk-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 600px) {
+  .stk-grid-2 { grid-template-columns: 1fr; }
+}
+
+.stk-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0 10px;
+}
+.stk-mini-btn {
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.stk-mini-btn:hover { background: #f8fafc; }
+
+.stk-list-box {
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  overflow: hidden;
+  max-height: 380px;
+  overflow-y: auto;
+  background: #ffffff;
+}
+.stk-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.stk-row:last-child { border-bottom: none; }
+.stk-row:hover { background: #f8fafc; }
+.stk-row.disabled {
+  background: #f8fafc;
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+.stk-row.checked { background: var(--primary-light); }
+.stk-row-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.stk-row-left input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--primary);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.stk-name { font-weight: 600; color: var(--text); }
+.stk-id { font-size: 11px; color: var(--muted); font-family: monospace; }
+.stk-nom { font-weight: 700; color: var(--success); white-space: nowrap; }
+
+.stk-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.stk-badge-lunas { background: var(--success-bg); color: var(--success); border: 1px solid var(--success-border); }
+.stk-badge-pending { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border); }
+.stk-badge-belum { background: #f1f5f9; color: var(--muted); border: 1px solid var(--border); }
+
+.stk-total-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--primary-light);
+  border: 1.5px solid var(--primary-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-top: 12px;
+}
+.stk-total-val {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--primary-dark);
+}
+
   </style>
 </head>
 <body>
@@ -491,6 +623,16 @@
       <div class="kegiatan-meta" id="kegiatanMeta">
         <span>Memuat informasi kegiatan...</span>
       </div>
+    </div>
+
+    <!-- Navigasi Tab Formulir Publik -->
+    <div class="pub-tabs">
+      <button type="button" id="pubTabBtnHonor" class="pub-tab-btn active" onclick="SetoranKelasPublic.switchTab('honor')">
+        1. Pekerjaan &amp; Honor Guru
+      </button>
+      <button type="button" id="pubTabBtnSetoran" class="pub-tab-btn" onclick="SetoranKelasPublic.switchTab('setoran')">
+        2. Setoran Wali Kelas
+      </button>
     </div>
 
     <!-- Loading State -->
@@ -651,7 +793,112 @@
       <div class="summary-detail-list" id="receiptBox"></div>
       <button type="button" class="btn-secondary" id="btnEditAgain">Ubah / Kirim Ulang Data</button>
     </div>
-  </div>
+   
+   <!-- ===================================================================
+         TAB 2: FORMULIR SETORAN ADMINISTRASI WALI KELAS
+         =================================================================== -->
+    <section id="sectionSetoranKelas" class="hidden">
+      <div class="alert alert-info">
+        <strong>Alur Setoran Wali Kelas:</strong> Pilih kelas Anda, centang siswa yang telah membayar, lalu kirim laporan. Status siswa akan menjadi <strong>Menunggu Verifikasi</strong> sampai disetujui oleh Bendahara/Admin SAS.
+      </div>
+
+      <div id="stkErrorAlert" class="alert alert-danger hidden"></div>
+
+      <div id="stkFormWrap">
+        <!-- Langkah 1: Pilih Kelas & Tanggal -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-wrap">
+              <h2><span class="step-pill">1</span> Data Kelas &amp; Setoran</h2>
+              <p class="card-desc">Pilih rombel/kelas Anda untuk memuat daftar siswa terbaru.</p>
+            </div>
+          </div>
+
+          <div class="stk-grid-2">
+            <div>
+              <label class="field-label" for="stkSelectKelas">Kelas / Rombel <span class="required">*</span></label>
+              <select id="stkSelectKelas" onchange="SetoranKelasPublic.onChangeKelas()">
+                <option value="">-- Memuat daftar kelas... --</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="stkNamaWali">Nama Wali Kelas</label>
+              <input type="text" id="stkNamaWali" placeholder="Otomatis terisi / ketik manual" />
+            </div>
+            <div>
+              <label class="field-label" for="stkTanggal">Tanggal Setor <span class="required">*</span></label>
+              <input type="date" id="stkTanggal" />
+            </div>
+            <div>
+              <label class="field-label" for="stkMetode">Metode Setoran <span class="required">*</span></label>
+              <select id="stkMetode">
+                <option value="Tunai">Tunai (Uang Fisik ke Bendahara)</option>
+                <option value="Transfer">Transfer Rekening Madrasah/Panitia</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top: 12px;">
+            <label class="field-label" for="stkCatatan">Catatan Tambahan (Opsional)</label>
+            <input type="text" id="stkCatatan" maxlength="250" placeholder="Contoh: Uang titipan dititipkan lewat Bendahara pada jam istirahat" />
+          </div>
+        </div>
+
+        <!-- Langkah 2: Pilih Siswa -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-wrap">
+              <h2><span class="step-pill">2</span> Pilih Siswa yang Membayar</h2>
+              <p class="card-desc">Siswa berstatus <strong>Lunas</strong> atau <strong>Menunggu Verifikasi</strong> otomatis terkunci agar tidak ganda.</p>
+            </div>
+            <div class="counter-badge" id="stkBadgeSelected">0 Dipilih</div>
+          </div>
+
+          <div class="stk-toolbar">
+            <input type="text" id="stkSearchSiswa" placeholder="Cari nama siswa..." oninput="SetoranKelasPublic.renderSiswaList()" style="max-width: 220px; padding: 7px 10px; font-size: 13px;" />
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="stk-mini-btn" onclick="SetoranKelasPublic.onChangeKelas()" title="Muat ulang status terbaru dari Admin">↻ Refresh Status</button>
+              <button type="button" class="stk-mini-btn" style="background:#e0f2fe; border-color:#7dd3fc; color:#0369a1;" onclick="SetoranKelasPublic.cetakRekapKelasTerbaru()">🖨 Cetak Rekap Kelas (A4)</button>
+              <button type="button" class="stk-mini-btn" onclick="SetoranKelasPublic.selectAllBelumBayar(true)">Pilih Semua Belum Bayar</button>
+              <button type="button" class="stk-mini-btn" onclick="SetoranKelasPublic.selectAllBelumBayar(false)">Batal Pilih</button>
+            </div>
+          </div>
+
+          <div id="stkListContainer" class="stk-list-box">
+            <div class="empty-box" style="margin:0; border:none;">Pilih kelas terlebih dahulu pada Langkah 1.</div>
+          </div>
+
+          <div class="stk-total-bar">
+            <div>
+              <div style="font-size:12px; color:var(--muted); font-weight:600;">Total Setoran Terpilih (<span id="stkSumCount">0</span> Siswa)</div>
+              <div class="stk-total-val" id="stkSumNominal">Rp0</div>
+            </div>
+            <button type="button" class="btn-submit" id="stkBtnSubmit" style="width:auto; min-width:220px;" onclick="SetoranKelasPublic.submit()">
+              Kirim Laporan Setoran
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Layar Sukses & Cetak Rekap A4 -->
+      <div id="stkSuccessWrap" class="card hidden">
+        <div class="alert alert-success">
+          <strong>Laporan Setoran Berhasil Dikirim!</strong>
+          <p id="stkSuccessMsg" style="margin-top:4px;"></p>
+        </div>
+        <div id="stkReceiptBox" class="summary-detail-list"></div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:14px;">
+          <button type="button" class="btn-submit" style="width:auto; padding:10px 18px; font-size:13px;" onclick="SetoranKelasPublic.cetakRekapA4()">
+            Cetak / Simpan PDF Rekap (A4)
+          </button>
+          <button type="button" class="btn-secondary" style="margin-top:0;" onclick="SetoranKelasPublic.resetForm()">
+            Buat Laporan Setoran Baru
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </div> <!-- penutup .container -->
 
   <!-- Pop-Up Apresiasi & Rincian Honor Guru -->
   <style>
@@ -2008,6 +2255,501 @@
         }
       });
     })();
+  </script>
+
+  <!-- Pop-Up Konfirmasi & Berhasil Setoran Wali Kelas -->
+  <div id="stk-confirm-modal" class="honor-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="honor-modal-card" style="max-width:440px;">
+      <div class="honor-modal-header" style="padding:16px 20px;">
+        <div class="honor-modal-badge">KONFIRMASI SETORAN</div>
+        <h3 class="honor-modal-thanks" style="font-size:16px;">Periksa Data Sebelum Dikirim</h3>
+      </div>
+      <div class="honor-modal-body">
+        <div id="stk-confirm-summary" class="summary-detail-list" style="margin-bottom:14px;"></div>
+        <div style="display:flex; gap:10px;">
+          <button type="button" class="btn-secondary" style="flex:1; margin-top:0;" onclick="SetoranKelasPublic.tutupModalKonfirmasi()">Batal / Cek Lagi</button>
+          <button type="button" class="btn-submit" style="flex:1; padding:10px 14px; font-size:13px;" onclick="SetoranKelasPublic.konfirmasiKirim()">Ya, Kirim Sekarang</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="stk-success-modal" class="honor-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="honor-modal-card" style="max-width:440px;">
+      <div class="honor-modal-header" style="background:linear-gradient(135deg,#047857 0%,#059669 100%); padding:18px 20px;">
+        <div class="honor-modal-icon">&#10003;</div>
+        <div class="honor-modal-badge">LAPORAN TERKIRIM</div>
+        <h3 class="honor-modal-thanks" style="font-size:16px;">Menunggu Persetujuan Bendahara</h3>
+        <p class="honor-modal-sub" id="stk-success-modal-sub">Setoran Anda telah masuk antrean verifikasi admin.</p>
+      </div>
+      <div class="honor-modal-body">
+        <div id="stk-success-modal-detail" class="summary-detail-list" style="margin-bottom:14px;"></div>
+        <button type="button" class="honor-modal-close-btn" style="background:#047857;" onclick="SetoranKelasPublic.tutupModalSukses()">
+          OK, Mengerti
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+    const SetoranKelasPublic = {
+      kelasLoaded: false,
+      idKegiatan: '',
+      siswaItems: [],
+      selectedIds: new Set(),
+      lastReceipt: null,
+
+      _esc(v) {
+        return String(v ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      },
+
+      _rp(n) {
+        return 'Rp' + Math.round(Number(n || 0)).toLocaleString('id-ID');
+      },
+
+      _showErr(msg) {
+        const el = document.getElementById('stkErrorAlert');
+        if (!el) return;
+        if (!msg) {
+          el.classList.add('hidden');
+          el.textContent = '';
+          return;
+        }
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      },
+
+      switchTab(tab) {
+        const isSetoran = tab === 'setoran';
+        const btnHonor = document.getElementById('pubTabBtnHonor');
+        const btnSetoran = document.getElementById('pubTabBtnSetoran');
+        if (btnHonor) btnHonor.classList.toggle('active', !isSetoran);
+        if (btnSetoran) btnSetoran.classList.toggle('active', isSetoran);
+
+        const secSetoran = document.getElementById('sectionSetoranKelas');
+        const honorIds = ['stateLoading', 'stateBlocked', 'sasForm', 'stateSuccess'];
+
+        if (isSetoran) {
+          honorIds.forEach(id => document.getElementById(id)?.classList.add('hidden'));
+          secSetoran?.classList.remove('hidden');
+          this._ensureInit();
+        } else {
+          secSetoran?.classList.add('hidden');
+          // Kembalikan form honor (tampilkan sasForm jika tidak sedang loading/blocked)
+          document.getElementById('sasForm')?.classList.remove('hidden');
+        }
+      },
+
+      _ensureInit() {
+        const tglEl = document.getElementById('stkTanggal');
+        if (tglEl && !tglEl.value) {
+          const now = new Date();
+          const y = now.getFullYear();
+          const m = String(now.getMonth() + 1).padStart(2, '0');
+          const d = String(now.getDate()).padStart(2, '0');
+          tglEl.value = `${y}-${m}-${d}`;
+        }
+        if (this.kelasLoaded) return;
+
+        const sel = document.getElementById('stkSelectKelas');
+        if (!sel) return;
+        sel.innerHTML = '<option value="">-- Memuat daftar kelas... --</option>';
+
+        google.script.run
+          .withSuccessHandler(res => {
+            if (!res || !res.success) {
+              sel.innerHTML = '<option value="">Gagal memuat kelas</option>';
+              this._showErr((res && res.message) || 'Gagal memuat daftar kelas.');
+              return;
+            }
+            this.kelasLoaded = true;
+            this.idKegiatan = res.idKegiatan || 'KEG-0001';
+            const list = res.data || [];
+            sel.innerHTML = '<option value="">-- Pilih Kelas / Rombel --</option>' +
+              list.map(k => `<option value="${this._esc(k.kelas)}" data-wali="${this._esc(k.waliKelas || '')}">${this._esc(k.kelas)} (${k.jumlahSiswa} siswa)</option>`).join('');
+          })
+          .withFailureHandler(err => {
+            sel.innerHTML = '<option value="">Error koneksi server</option>';
+            this._showErr('Kesalahan koneksi: ' + (err && err.message ? err.message : err));
+          })
+          .apiPublicGetDaftarKelas();
+      },
+
+      onChangeKelas() {
+        this._showErr('');
+        const sel = document.getElementById('stkSelectKelas');
+        const kelas = sel ? sel.value : '';
+        const opt = sel && sel.selectedOptions ? sel.selectedOptions[0] : null;
+        const waliInput = document.getElementById('stkNamaWali');
+        if (waliInput && opt) waliInput.value = opt.getAttribute('data-wali') || '';
+
+        this.selectedIds.clear();
+        this.siswaItems = [];
+        this.updateTotal();
+
+        const box = document.getElementById('stkListContainer');
+        if (!kelas) {
+          if (box) box.innerHTML = '<div class="empty-box" style="margin:0; border:none;">Pilih kelas terlebih dahulu pada Langkah 1.</div>';
+          return;
+        }
+
+        if (box) box.innerHTML = '<div class="empty-box" style="margin:0; border:none;">Memuat daftar siswa kelas ' + this._esc(kelas) + '...</div>';
+
+        google.script.run
+          .withSuccessHandler(res => {
+            if (!res || !res.success) {
+              this._showErr((res && res.message) || 'Gagal memuat siswa.');
+              if (box) box.innerHTML = '<div class="empty-box" style="margin:0; border:none;">Gagal memuat daftar siswa.</div>';
+              return;
+            }
+            this.siswaItems = res.items || [];
+            if (waliInput && !waliInput.value && res.waliKelas) waliInput.value = res.waliKelas;
+            this.renderSiswaList();
+          })
+          .withFailureHandler(err => {
+            this._showErr('Kesalahan server: ' + (err && err.message ? err.message : err));
+          })
+          .apiPublicGetSiswaByKelas(kelas, this.idKegiatan);
+      },
+
+      renderSiswaList() {
+        const box = document.getElementById('stkListContainer');
+        if (!box) return;
+        const q = (document.getElementById('stkSearchSiswa')?.value || '').trim().toLowerCase();
+        const filtered = this.siswaItems.filter(s => !q || s.namaSiswa.toLowerCase().includes(q) || s.idSiswa.toLowerCase().includes(q));
+
+        if (!filtered.length) {
+          box.innerHTML = '<div class="empty-box" style="margin:0; border:none;">Tidak ada siswa yang sesuai.</div>';
+          return;
+        }
+
+        box.innerHTML = filtered.map(s => {
+          const isLocked = s.statusBayar === 'Lunas' || s.statusBayar === 'Free' || s.statusBayar === 'Menunggu Verifikasi';
+          const isChecked = this.selectedIds.has(s.idSiswa);
+          const badgeClass = s.statusBayar === 'Lunas' || s.statusBayar === 'Free'
+            ? 'stk-badge-lunas'
+            : s.statusBayar === 'Menunggu Verifikasi'
+              ? 'stk-badge-pending'
+              : 'stk-badge-belum';
+
+          return `
+            <label class="stk-row ${isLocked ? 'disabled' : ''} ${isChecked ? 'checked' : ''}">
+              <div class="stk-row-left">
+                <input type="checkbox" ${isLocked ? 'disabled' : ''} ${isChecked ? 'checked' : ''}
+                  onchange="SetoranKelasPublic.toggleSiswa('${this._esc(s.idSiswa)}', this.checked)" />
+                <div style="min-width:0;">
+                  <div class="stk-name">${this._esc(s.namaSiswa)}</div>
+                  <div class="stk-id">${this._esc(s.idSiswa)}</div>
+                </div>
+              </div>
+              <div style="text-align:right; flex-shrink:0;">
+                <div class="stk-nom">${this._rp(s.nominalTagihan)}</div>
+                <span class="stk-badge ${badgeClass}">${this._esc(s.statusBayar)}</span>
+              </div>
+            </label>`;
+        }).join('');
+      },
+
+      toggleSiswa(idSiswa, checked) {
+        if (checked) this.selectedIds.add(idSiswa);
+        else this.selectedIds.delete(idSiswa);
+        this.renderSiswaList();
+        this.updateTotal();
+      },
+
+      selectAllBelumBayar(checkAll) {
+        if (!checkAll) {
+          this.selectedIds.clear();
+        } else {
+          this.siswaItems.forEach(s => {
+            if (s.statusBayar === 'Belum Bayar') this.selectedIds.add(s.idSiswa);
+          });
+        }
+        this.renderSiswaList();
+        this.updateTotal();
+      },
+
+      updateTotal() {
+        const selected = this.siswaItems.filter(s => this.selectedIds.has(s.idSiswa));
+        const total = selected.reduce((sum, s) => sum + Number(s.nominalTagihan || 0), 0);
+        const badge = document.getElementById('stkBadgeSelected');
+        const cnt = document.getElementById('stkSumCount');
+        const nom = document.getElementById('stkSumNominal');
+        if (badge) badge.textContent = selected.length + ' Dipilih';
+        if (cnt) cnt.textContent = selected.length;
+        if (nom) nom.textContent = this._rp(total);
+      },
+
+      pendingPayload: null,
+
+      submit() {
+        this._showErr('');
+        const kelas = document.getElementById('stkSelectKelas')?.value || '';
+        const waliKelas = (document.getElementById('stkNamaWali')?.value || '').trim();
+        const tanggalSetor = document.getElementById('stkTanggal')?.value || '';
+        const metode = document.getElementById('stkMetode')?.value || 'Tunai';
+        const catatanGuru = (document.getElementById('stkCatatan')?.value || '').trim();
+        const selected = this.siswaItems.filter(s => this.selectedIds.has(s.idSiswa));
+
+        if (!kelas) return this._showErr('Pilih kelas terlebih dahulu pada Langkah 1.');
+        if (!selected.length) return this._showErr('Centang minimal 1 siswa yang membayar pada Langkah 2.');
+
+        const total = selected.reduce((sum, s) => sum + Number(s.nominalTagihan || 0), 0);
+        this.pendingPayload = {
+          idKegiatan: this.idKegiatan,
+          kelas,
+          namaWaliKelas: waliKelas,
+          tanggalSetor,
+          metode,
+          catatanGuru,
+          totalNominal: total,
+          siswa: selected.map(s => ({
+            idSiswa: s.idSiswa,
+            namaSiswa: s.namaSiswa,
+            nominal: Number(s.nominalTagihan || 0)
+          }))
+        };
+
+        const sumEl = document.getElementById('stk-confirm-summary');
+        if (sumEl) {
+          sumEl.innerHTML = `
+            <div><strong>Kelas:</strong> ${this._esc(kelas)}</div>
+            <div><strong>Wali Kelas:</strong> ${this._esc(waliKelas || '-')}</div>
+            <div><strong>Tanggal &amp; Metode:</strong> ${this._esc(tanggalSetor)} · ${this._esc(metode)}</div>
+            <div><strong>Jumlah Siswa:</strong> ${selected.length} siswa</div>
+            <div style="margin-top:6px; font-size:15px;"><strong>Total Setoran:</strong> <strong style="color:var(--primary-dark);">${this._rp(total)}</strong></div>
+            <div style="margin-top:6px; font-size:11.5px; color:#64748b;">Pastikan jumlah siswa &amp; nominal sudah sesuai sebelum dikirim ke Bendahara/Admin.</div>
+          `;
+        }
+        document.getElementById('stk-confirm-modal')?.classList.add('is-open');
+      },
+
+      tutupModalKonfirmasi() {
+        document.getElementById('stk-confirm-modal')?.classList.remove('is-open');
+      },
+
+      tutupModalSukses() {
+        document.getElementById('stk-success-modal')?.classList.remove('is-open');
+      },
+
+      konfirmasiKirim() {
+        const payload = this.pendingPayload;
+        if (!payload) return;
+        this.tutupModalKonfirmasi();
+
+        const btn = document.getElementById('stkBtnSubmit');
+        if (btn) { btn.disabled = true; btn.textContent = 'Mengirim Laporan...'; }
+
+        google.script.run
+          .withSuccessHandler(res => {
+            if (btn) { btn.disabled = false; btn.textContent = 'Kirim Laporan Setoran'; }
+            if (!res || !res.success) {
+              return this._showErr((res && res.message) || 'Gagal mengirim laporan setoran.');
+            }
+
+            this.lastReceipt = Object.assign({}, payload, {
+              idSetoran: res.data ? res.data.idSetoran : '',
+              totalNominal: res.data ? res.data.totalNominal : payload.totalNominal
+            });
+            this.pendingPayload = null;
+
+            // Tampilkan Pop-Up Berhasil & Menunggu Persetujuan Bendahara
+            const subEl = document.getElementById('stk-success-modal-sub');
+            const detEl = document.getElementById('stk-success-modal-detail');
+            if (subEl) subEl.textContent = 'Status laporan saat ini: Menunggu Persetujuan Bendahara/Admin SAS.';
+            if (detEl) {
+              detEl.innerHTML = `
+                <div><strong>ID Setoran:</strong> ${this._esc(this.lastReceipt.idSetoran)}</div>
+                <div><strong>Kelas:</strong> ${this._esc(payload.kelas)} (${payload.siswa.length} siswa)</div>
+                <div><strong>Total Setoran:</strong> <strong style="color:#047857;">${this._rp(this.lastReceipt.totalNominal)}</strong></div>
+                <div style="margin-top:6px; font-size:11.5px; color:#64748b;">Anda dapat memantau status persetujuan dengan menekan tombol <strong>↻ Refresh Status</strong> atau mencetak rekap kelas terbaru.</div>
+              `;
+            }
+            document.getElementById('stk-success-modal')?.classList.add('is-open');
+
+            // Tampilkan layar sukses di belakang modal
+            document.getElementById('stkFormWrap')?.classList.add('hidden');
+            document.getElementById('stkSuccessWrap')?.classList.remove('hidden');
+            document.getElementById('stkSuccessMsg').textContent = res.message;
+
+            const li = payload.siswa.map((s, i) => `<li>${i + 1}. <strong>${this._esc(s.namaSiswa)}</strong> — ${this._rp(s.nominal)}</li>`).join('');
+            document.getElementById('stkReceiptBox').innerHTML = `
+              <div><strong>ID Setoran:</strong> ${this._esc(this.lastReceipt.idSetoran)}</div>
+              <div><strong>Kelas / Wali:</strong> ${this._esc(payload.kelas)} / ${this._esc(payload.namaWaliKelas || '-')}</div>
+              <div><strong>Tanggal &amp; Metode:</strong> ${this._esc(payload.tanggalSetor)} · ${this._esc(payload.metode)}</div>
+              <div><strong>Total Setoran (${payload.siswa.length} siswa):</strong> <strong style="color:var(--success);">${this._rp(this.lastReceipt.totalNominal)}</strong></div>
+              <div style="margin-top:8px;"><strong>Daftar Siswa:</strong><ul>${li}</ul></div>`;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          })
+          .withFailureHandler(err => {
+            if (btn) { btn.disabled = false; btn.textContent = 'Kirim Laporan Setoran'; }
+            this._showErr('Kesalahan server: ' + (err && err.message ? err.message : err));
+          })
+          .apiPublicSubmitSetoran(payload);
+      },
+
+      resetForm() {
+        document.getElementById('stkSuccessWrap')?.classList.add('hidden');
+        document.getElementById('stkFormWrap')?.classList.remove('hidden');
+        this.onChangeKelas();
+      },
+
+      cetakRekapKelasTerbaru() {
+        const kelas = document.getElementById('stkSelectKelas')?.value || '';
+        const waliKelas = (document.getElementById('stkNamaWali')?.value || '').trim();
+        if (!kelas || !this.siswaItems.length) {
+          return this._showErr('Pilih kelas terlebih dahulu untuk mencetak rekap kelas terbaru.');
+        }
+
+        const totalSiswa = this.siswaItems.length;
+        let jmlLunas = 0, jmlPending = 0, jmlBelum = 0;
+        let nomLunas = 0, nomPending = 0, nomBelum = 0;
+
+        const rows = this.siswaItems.map((s, i) => {
+          const nom = Number(s.nominalTagihan || 0);
+          let stText = s.statusBayar || 'Belum Bayar';
+          let badgeStyle = 'color:#64748b;';
+
+          if (stText === 'Lunas' || stText === 'Free') {
+            jmlLunas++;
+            nomLunas += (stText === 'Lunas' ? nom : 0);
+            badgeStyle = 'color:#047857;font-weight:bold;';
+          } else if (stText === 'Menunggu Verifikasi') {
+            jmlPending++;
+            nomPending += nom;
+            badgeStyle = 'color:#b45309;font-weight:bold;';
+          } else {
+            jmlBelum++;
+            nomBelum += nom;
+            badgeStyle = 'color:#b91c1c;';
+          }
+
+          return `
+            <tr>
+              <td style="text-align:center;">${i + 1}</td>
+              <td>${this._esc(s.namaSiswa)}</td>
+              <td style="text-align:right;">${this._rp(nom)}</td>
+              <td style="text-align:center;${badgeStyle}">${this._esc(stText)}</td>
+            </tr>`;
+        }).join('');
+
+        const tglCetak = new Date().toLocaleDateString('id-ID', {
+          day: '2-digit', month: 'long', year: 'numeric'
+        });
+
+        const win = window.open('', '_blank');
+        if (!win) { alert('Izinkan pop-up browser untuk mencetak rekap kelas A4.'); return; }
+        win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rekap Kelas ${this._esc(kelas)}</title>
+          <style>
+            @page { size: A4 portrait; margin: 12mm; }
+            body { font-family: Arial, sans-serif; color: #0f172a; font-size: 11px; }
+            h2, h3 { margin: 0; text-align: center; }
+            .sub { text-align: center; color: #475569; margin: 3px 0 12px; font-size: 10px; }
+            .summary { display: flex; gap: 8px; margin-bottom: 10px; }
+            .sum-box { flex: 1; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; text-align: center; }
+            .sum-box .lbl { font-size: 9px; color: #475569; text-transform: uppercase; }
+            .sum-box .val { font-size: 12px; font-weight: bold; margin-top: 2px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+            th, td { border: 1px solid #94a3b8; padding: 5px 7px; }
+            th { background: #e0f2fe; font-size: 10px; }
+            .ttd { display: flex; justify-content: space-between; margin-top: 28px; text-align: center; font-size: 10.5px; }
+            .no-print { margin-bottom: 10px; text-align: right; }
+            @media print { .no-print { display: none; } }
+          </style></head><body>
+          <div class="no-print"><button onclick="window.print()" style="padding:8px 14px;font-weight:bold;cursor:pointer;">Cetak / Simpan PDF (A4)</button></div>
+          <h2>MI MIFTAHUL ULUM ANGGANA</h2>
+          <h3>REKAP PEMBAYARAN ADMINISTRASI SAS — KELAS ${this._esc(kelas)}</h3>
+          <div class="sub">Wali Kelas: ${this._esc(waliKelas || '-')} • Dicetak per ${this._esc(tglCetak)} • Total Siswa: ${totalSiswa}</div>
+
+          <div class="summary">
+            <div class="sum-box" style="background:#ecfdf5;border-color:#a7f3d0;">
+              <div class="lbl">Lunas / Free</div>
+              <div class="val" style="color:#047857;">${jmlLunas} siswa (${this._rp(nomLunas)})</div>
+            </div>
+            <div class="sum-box" style="background:#fffbeb;border-color:#fde68a;">
+              <div class="lbl">Menunggu Verifikasi</div>
+              <div class="val" style="color:#b45309;">${jmlPending} siswa (${this._rp(nomPending)})</div>
+            </div>
+            <div class="sum-box" style="background:#fef2f2;border-color:#fecaca;">
+              <div class="lbl">Belum Bayar</div>
+              <div class="val" style="color:#b91c1c;">${jmlBelum} siswa (${this._rp(nomBelum)})</div>
+            </div>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th style="width:32px;text-align:center;">No</th>
+                <th>Nama Siswa</th>
+                <th style="width:95px;text-align:right;">Nominal</th>
+                <th style="width:130px;text-align:center;">Status</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+
+          <div class="ttd">
+            <div>Mengetahui,<br>Bendahara / Admin SAS<br><br><br><br>( _______________________ )</div>
+            <div>Wali Kelas ${this._esc(kelas)},<br><br><br><br><br><strong>${this._esc(waliKelas || '_______________________')}</strong></div>
+          </div>
+          </body></html>`);
+        win.document.close();
+      },
+
+      cetakRekapA4() {
+        const r = this.lastReceipt;
+        if (!r) return;
+        const rows = (r.siswa || []).map((s, i) => `
+          <tr>
+            <td style="text-align:center;">${i + 1}</td>
+            <td>${this._esc(s.idSiswa)}</td>
+            <td>${this._esc(s.namaSiswa)}</td>
+            <td style="text-align:right;font-weight:bold;">${this._rp(s.nominal)}</td>
+          </tr>`).join('');
+
+        const win = window.open('', '_blank');
+        if (!win) { alert('Izinkan pop-up browser untuk mencetak rekap A4.'); return; }
+        win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rekap Setoran ${this._esc(r.kelas)}</title>
+          <style>
+            @page { size: A4 portrait; margin: 14mm; }
+            body { font-family: Arial, sans-serif; color: #0f172a; font-size: 12px; }
+            h2, h3 { margin: 0; text-align: center; }
+            .sub { text-align: center; color: #475569; margin: 4px 0 14px; font-size: 11px; }
+            .meta { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 11px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+            th, td { border: 1px solid #94a3b8; padding: 6px 8px; }
+            th { background: #e0f2fe; text-align: left; }
+            .ttd { display: flex; justify-content: space-between; margin-top: 40px; text-align: center; font-size: 11px; }
+            .no-print { margin-bottom: 12px; text-align: right; }
+            @media print { .no-print { display: none; } }
+          </style></head><body>
+          <div class="no-print"><button onclick="window.print()" style="padding:8px 14px;font-weight:bold;cursor:pointer;">Cetak / Simpan PDF (A4)</button></div>
+          <h2>MI MIFTAHUL ULUM ANGGANA</h2>
+          <h3>REKAP SETORAN ADMINISTRASI SAS — KELAS ${this._esc(r.kelas)}</h3>
+          <div class="sub">ID Setoran: ${this._esc(r.idSetoran)} • Status: Menunggu Verifikasi Bendahara/Admin</div>
+          <div class="meta">
+            <div>Wali Kelas: <strong>${this._esc(r.namaWaliKelas || '-')}</strong></div>
+            <div>Tanggal Setor: <strong>${this._esc(r.tanggalSetor)} (${this._esc(r.metode)})</strong></div>
+          </div>
+          <table>
+            <thead><tr><th style="width:36px;text-align:center;">No</th><th style="width:120px;">ID Siswa</th><th>Nama Siswa</th><th style="width:110px;text-align:right;">Nominal</th></tr></thead>
+            <tbody>${rows}</tbody>
+            <tfoot><tr><th colspan="3" style="text-align:right;">TOTAL SETORAN (${r.siswa.length} SISWA)</th><th style="text-align:right;">${this._rp(r.totalNominal)}</th></tr></tfoot>
+          </table>
+          ${r.catatanGuru ? `<p style="margin-top:8px;font-size:11px;"><strong>Catatan:</strong> ${this._esc(r.catatanGuru)}</p>` : ''}
+          <div class="ttd">
+            <div>Bendahara / Admin SAS,<br><br><br><br>( _______________________ )</div>
+            <div>Wali Kelas ${this._esc(r.kelas)},<br><br><br><br><strong>${this._esc(r.namaWaliKelas || '_______________________')}</strong></div>
+          </div>
+          </body></html>`);
+        win.document.close();
+      }
+    };
   </script>
 </body>
 </html>

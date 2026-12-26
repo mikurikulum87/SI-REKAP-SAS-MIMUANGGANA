@@ -907,7 +907,7 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
     </div>
   </div>
 
-  <!-- Navigasi 4 Tab -->
+<!-- Navigasi 5 Tab -->
   <div class="flex items-center gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200 overflow-x-auto">
     <button type="button" id="adm-tab-btn-daftar" onclick="AdminSASController.switchTab('daftar')" class="flex-1 min-w-fit px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-white text-cyan-900 shadow-sm">
       1. Daftar &amp; Pembayaran Siswa
@@ -920,6 +920,10 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
     </button>
     <button type="button" id="adm-tab-btn-kenaikan" onclick="AdminSASController.switchTab('kenaikan')" class="flex-1 min-w-fit px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">
       4. Kenaikan Kelas
+    </button>
+    <button type="button" id="adm-tab-btn-verifikasi" onclick="AdminSASController.switchTab('verifikasi')" class="flex-1 min-w-fit px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900 inline-flex items-center justify-center gap-1.5">
+      <span>5. Verifikasi Setoran</span>
+      <span id="badge-pending-setoran" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white leading-none">0</span>
     </button>
   </div>
 
@@ -1131,6 +1135,10 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
         </button>
       </div>
     </div>
+  </div>
+<!-- ================= TAB 5: VERIFIKASI SETORAN WALI KELAS ================= -->
+  <div id="adm-tab-verifikasi" class="hidden space-y-4">
+    <div id="panel-verifikasi-setoran" class="space-y-4"></div>
   </div>
 </div>     <!-- penutup #view-administrasi-sas -->
 
@@ -2349,6 +2357,9 @@ const Auth = {
       clearInterval(this._dashboardRefreshTimer);
       this._dashboardRefreshTimer = null;
     }
+    if (window.VerifikasiSetoranController) {
+      VerifikasiSetoranController.stopPolling();
+    }
 
     AppState.isAuthenticated = false;
     AppState.session = null;
@@ -2361,7 +2372,6 @@ const Auth = {
     if (msg) this.showLoginError(msg);
     UI.hideLoading();
   }
-};
 
 function applySidebarPermissions(roleOverride) {
   const peran = String(
@@ -6469,6 +6479,8 @@ const Router = {
   }
 };
 
+
+
 /* =====================================================================
 [JS-08] PAGES RENDERER
 ===================================================================== */
@@ -8544,23 +8556,30 @@ window.AdminSASController = (function () {
       inpNom.dataset.rupiahBound = '1';
     }
     loadData(false);
+
+    if (window.VerifikasiSetoranController) {
+      VerifikasiSetoranController.startPolling();
+    }
   }
 
   function switchTab(tab) {
     state.activeTab = tab;
-    ['daftar', 'belum', 'master', 'kenaikan'].forEach(t => {
+    ['daftar', 'belum', 'master', 'kenaikan', 'verifikasi'].forEach(t => {
       const panel = document.getElementById('adm-tab-' + t);
       const btn = document.getElementById('adm-tab-btn-' + t);
       if (panel) panel.classList.toggle('hidden', t !== tab);
       if (btn) {
-        btn.className = t === tab
+        const extraLayout = t === 'verifikasi' ? ' inline-flex items-center justify-center gap-1.5' : '';
+        btn.className = (t === tab
           ? 'flex-1 min-w-fit px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-white text-cyan-900 shadow-sm'
-          : 'flex-1 min-w-fit px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
+          : 'flex-1 min-w-fit px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900') + extraLayout;
       }
     });
 
     if (tab === 'kenaikan') {
       renderTabelKenaikan();
+    } else if (tab === 'verifikasi' && window.VerifikasiSetoranController) {
+      VerifikasiSetoranController.bukaTab();
     }
   }
 
@@ -10217,6 +10236,375 @@ function applyFilter() {
     bukaModalBayar, tutupModalBayar, simpanBayarLunas, batalkan, bukaModalEdit, tutupModalEdit, simpanEditSiswa, bukaModalHapus, tutupModalHapus, konfirmasiHapusSiswa, simpanTarif, downloadTemplateExcel, handleExcelUpload, tutupPreviewImport, konfirmasiImportExcel, prosesKenaikanKelas, cetakKwitansi, cetakRekapKelas, cetakBelumKelas, kirimWaBelumKelas, toggleSelectRow, toggleSelectAll, clearSelection, bukaModalFree, tutupModalFree, konfirmasiFreeSiswa, batalkanFree, bukaModalBayarMassal, tutupModalBayarMassal, simpanBayarMassal, tutupModalSukses, renderTabelKenaikan, updateLabelTanggalMassal, getDaftarKelasAktif
   };
 })();
+
+/* =====================================================================
+ * [JS-07] VERIFIKASI SETORAN WALI KELAS CONTROLLER
+ * ===================================================================== */
+const VerifikasiSetoranController = {
+  items: [],
+  filterStatus: 'Menunggu Verifikasi',
+  lastPendingCount: -1,
+  pollTimer: null,
+
+  _esc(v) {
+    return String(v ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  },
+
+  _rp(n) {
+    return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+  },
+
+  _fmtDate(ymd) {
+    const s = String(ymd || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return s || '-';
+    const [y, m, d] = s.split('-');
+    return `${d}/${m}/${y}`;
+  },
+
+  /**
+   * Memulai auto-polling ringan setiap 60 detik untuk memantau setoran baru.
+   */
+  startPolling() {
+    if (this.pollTimer) clearInterval(this.pollTimer);
+    this.cekPendingCount(true);
+    this.pollTimer = setInterval(() => this.cekPendingCount(false), 60000);
+  },
+
+  stopPolling() {
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
+    }
+  },
+
+  /**
+   * Mengecek jumlah setoran berstatus Menunggu Verifikasi & memunculkan pop-up notifikasi.
+   */
+  cekPendingCount(isFirstLoad) {
+    if (typeof google === 'undefined' || !google.script || !google.script.run) return;
+    const token = (window.AppState && AppState.session) ? AppState.session.token : '';
+    if (!token) return;
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (!res || !res.success) return;
+        const count = Number(res.count || 0);
+        this._updateBadge(count);
+
+        // Munculkan pop-up saat pertama load jika > 0, atau saat ada setoran baru masuk
+        if (count > 0 && (isFirstLoad || (this.lastPendingCount >= 0 && count > this.lastPendingCount))) {
+          this.showNotifPopup(count);
+        }
+        this.lastPendingCount = count;
+      })
+      .apiAdminGetPendingSetoranCount(token);
+  },
+
+  _updateBadge(count) {
+    const badge = document.getElementById('badge-pending-setoran');
+    if (!badge) return;
+    if (count > 0) {
+      badge.textContent = count;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  },
+
+  /**
+   * Pop-up notifikasi modern di pojok kanan atas untuk admin/bendahara.
+   */
+  showNotifPopup(count) {
+    const old = document.getElementById('popup-notif-setoran');
+    if (old) old.remove();
+
+    const el = document.createElement('div');
+    el.id = 'popup-notif-setoran';
+    el.className = 'fixed top-5 right-5 z-[9999] max-w-sm w-full bg-white border border-amber-200 shadow-2xl rounded-2xl p-4 flex items-start gap-3 transition-all duration-300 translate-y-0 opacity-100';
+    el.innerHTML = `
+      <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 text-lg font-bold">
+        !
+      </div>
+      <div class="flex-1 min-w-0">
+        <p class="text-sm font-bold text-slate-900">Setoran Wali Kelas Masuk</p>
+        <p class="text-xs text-slate-600 mt-0.5">
+          Ada <strong class="text-amber-700">${count} laporan setoran</strong> yang menunggu persetujuan bendahara/admin.
+        </p>
+        <div class="flex items-center gap-2 mt-3">
+          <button type="button"
+            onclick="document.getElementById('popup-notif-setoran')?.remove(); VerifikasiSetoranController.bukaTab();"
+            class="px-3 py-1.5 rounded-lg bg-cyan-700 hover:bg-cyan-800 text-white text-xs font-semibold cursor-pointer">
+            Lihat Sekarang
+          </button>
+          <button type="button"
+            onclick="document.getElementById('popup-notif-setoran')?.remove();"
+            class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold cursor-pointer">
+            Tutup
+          </button>
+        </div>
+      </div>`;
+    document.body.appendChild(el);
+  },
+
+  /**
+   * Membuka panel Tab 5 Verifikasi Setoran & memuat data terbaru dari server.
+   */
+  bukaTab() {
+    const panel = document.getElementById('panel-verifikasi-setoran');
+    if (panel) panel.classList.remove('hidden');
+    this.loadData();
+  },
+
+  loadData() {
+    const panel = document.getElementById('panel-verifikasi-setoran');
+    if (panel) {
+      panel.innerHTML = `<div class="p-8 text-center text-sm text-slate-500">Memuat antrean setoran wali kelas...</div>`;
+    }
+
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      if (panel) panel.innerHTML = `<div class="p-8 text-center text-sm text-rose-600">Koneksi Google Apps Script tidak tersedia.</div>`;
+      return;
+    }
+
+    const token = (window.AppState && AppState.session) ? AppState.session.token : '';
+    google.script.run
+      .withSuccessHandler(res => {
+        if (!res || !res.success) {
+          if (panel) panel.innerHTML = `<div class="p-8 text-center text-sm text-rose-600">${this._esc((res && res.message) || 'Gagal memuat data.')}</div>`;
+          return;
+        }
+        this.items = res.data || [];
+        const pendingCount = this.items.filter(x => x.statusVerifikasi === 'Menunggu Verifikasi').length;
+        this._updateBadge(pendingCount);
+        this.lastPendingCount = pendingCount;
+        this.render();
+      })
+      .withFailureHandler(err => {
+        if (panel) panel.innerHTML = `<div class="p-8 text-center text-sm text-rose-600">Error: ${this._esc(err && err.message ? err.message : err)}</div>`;
+      })
+      .apiAdminListSetoran(token);
+  },
+
+  setFilter(status) {
+    this.filterStatus = status;
+    this.render();
+  },
+
+  render() {
+    const panel = document.getElementById('panel-verifikasi-setoran');
+    if (!panel) return;
+
+    const filtered = this.filterStatus === 'SEMUA'
+      ? this.items
+      : this.items.filter(x => x.statusVerifikasi === this.filterStatus);
+
+    const tabs = ['Menunggu Verifikasi', 'Disetujui', 'Ditolak', 'SEMUA'];
+    const tabHtml = tabs.map(t => {
+      const active = this.filterStatus === t;
+      const count = t === 'SEMUA' ? this.items.length : this.items.filter(x => x.statusVerifikasi === t).length;
+      return `<button type="button" onclick="VerifikasiSetoranController.setFilter('${t}')"
+        class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${active ? 'bg-cyan-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+        ${t === 'SEMUA' ? 'Semua' : t} (${count})
+      </button>`;
+    }).join('');
+
+    const rowsHtml = filtered.length === 0
+      ? `<tr><td colspan="7" class="text-center py-8 text-slate-400">Belum ada setoran pada kategori ini.</td></tr>`
+      : filtered.map(item => {
+          const st = item.statusVerifikasi;
+          const badgeClass = st === 'Disetujui'
+            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+            : st === 'Ditolak'
+              ? 'bg-rose-50 text-rose-700 border border-rose-200'
+              : 'bg-amber-50 text-amber-700 border border-amber-200';
+          return `
+            <tr class="align-middle border-b border-slate-100 hover:bg-slate-50/70">
+              <td class="py-3 px-3 font-mono text-xs font-bold text-cyan-800 whitespace-nowrap">${this._esc(item.idSetoran)}</td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <div class="font-semibold text-slate-900 text-xs">${this._esc(item.kelas)}</div>
+                <div class="text-[11px] text-slate-500">${this._esc(item.namaWaliKelas || 'Wali Kelas')}</div>
+              </td>
+              <td class="py-3 px-3 text-xs whitespace-nowrap">${item.jumlahSiswa} Siswa</td>
+              <td class="py-3 px-3 text-xs font-bold text-emerald-700 whitespace-nowrap">${this._rp(item.totalNominal)}</td>
+              <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">
+                ${this._fmtDate(item.tanggalSetor)} · ${this._esc(item.metode)}
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${badgeClass}">${this._esc(st)}</span>
+              </td>
+              <td class="py-3 px-3 text-right whitespace-nowrap">
+                <button type="button" onclick="VerifikasiSetoranController.bukaDetail('${this._esc(item.idSetoran)}')"
+                  class="px-3 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-800 border border-cyan-200 text-xs font-semibold cursor-pointer">
+                  ${st === 'Menunggu Verifikasi' ? 'Periksa & Proses' : 'Lihat Detail'}
+                </button>
+              </td>
+            </tr>`;
+        }).join('');
+
+    panel.innerHTML = `
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Verifikasi Setoran Wali Kelas</h3>
+            <p class="text-xs text-slate-500">Periksa uang fisik/transfer sebelum menyetujui agar status siswa otomatis Lunas.</p>
+          </div>
+          <button type="button" onclick="VerifikasiSetoranController.loadData()"
+            class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer">
+            Muat Ulang
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">${tabHtml}</div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
+              <tr>
+                <th class="py-2.5 px-3">ID Setoran</th>
+                <th class="py-2.5 px-3">Kelas & Wali</th>
+                <th class="py-2.5 px-3">Jumlah</th>
+                <th class="py-2.5 px-3">Total</th>
+                <th class="py-2.5 px-3">Tgl & Metode</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      </div>`;
+  },
+
+  bukaDetail(idSetoran) {
+    const item = this.items.find(x => x.idSetoran === idSetoran);
+    if (!item) return;
+
+    const listHtml = (item.siswa || []).map((s, idx) => `
+      <li class="flex items-center justify-between gap-3 py-1.5 border-b border-slate-100 last:border-0 text-xs">
+        <span class="min-w-0 truncate text-slate-700">${idx + 1}. <strong class="text-slate-900">${this._esc(s.namaSiswa)}</strong></span>
+        <span class="font-bold text-emerald-700 whitespace-nowrap shrink-0">${this._rp(s.nominal)}</span>
+      </li>`).join('');
+
+    const isPending = item.statusVerifikasi === 'Menunggu Verifikasi';
+    const actionHtml = isPending
+      ? `
+        <div class="space-y-3 pt-2 border-t border-slate-200">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Alasan Penolakan (wajib jika memilih Tolak)</label>
+            <input type="text" id="input-alasan-tolak-setoran" class="form-input text-xs"
+              placeholder="Contoh: Nominal kurang Rp 40.000 / uang belum diterima" />
+          </div>
+          <div class="flex flex-wrap justify-end gap-2">
+            <button type="button" onclick="UI.closeModal()" class="btn-secondary">Tutup</button>
+            <button type="button" id="btn-tolak-setoran"
+              onclick="VerifikasiSetoranController.reject('${this._esc(item.idSetoran)}')"
+              class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">
+              Tolak / Revisi
+            </button>
+            <button type="button" id="btn-setujui-setoran"
+              onclick="VerifikasiSetoranController.approve('${this._esc(item.idSetoran)}')"
+              class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+              Setujui &amp; Tandai Lunas
+            </button>
+          </div>
+        </div>`
+      : `
+        <div class="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs text-slate-600 space-y-1">
+          <p><strong>Status:</strong> ${this._esc(item.statusVerifikasi)}</p>
+          ${item.alasanTolak ? `<p class="text-rose-700"><strong>Alasan Ditolak:</strong> ${this._esc(item.alasanTolak)}</p>` : ''}
+          ${item.diverifikasiOleh ? `<p><strong>Diproses oleh:</strong> ${this._esc(item.diverifikasiOleh)}</p>` : ''}
+        </div>
+        <div class="flex justify-end pt-2"><button type="button" onclick="UI.closeModal()" class="btn-secondary">Tutup</button></div>`;
+
+    UI.openModal(`Detail Setoran (${item.idSetoran})`, `
+      <div class="space-y-4">
+        <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div><span class="text-slate-500">Kelas:</span> <strong class="text-slate-900">${this._esc(item.kelas)}</strong></div>
+          <div><span class="text-slate-500">Wali:</span> <strong class="text-slate-900">${this._esc(item.namaWaliKelas || '-')}</strong></div>
+          <div><span class="text-slate-500">Tanggal:</span> <strong>${this._fmtDate(item.tanggalSetor)}</strong></div>
+          <div><span class="text-slate-500">Metode:</span> <strong>${this._esc(item.metode)}</strong></div>
+          <div class="col-span-2 pt-1 border-t border-slate-200 flex justify-between">
+            <span class="text-slate-600">Total Setoran (${item.jumlahSiswa} Siswa):</span>
+            <strong class="text-emerald-700 text-sm">${this._rp(item.totalNominal)}</strong>
+          </div>
+        </div>
+        ${item.catatanGuru ? `<div class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5"><strong>Catatan Wali Kelas:</strong> ${this._esc(item.catatanGuru)}</div>` : ''}
+        <div>
+          <p class="text-xs font-bold text-slate-700 mb-1.5">Daftar Siswa</p>
+          <ul class="max-h-56 overflow-y-auto border border-slate-200 rounded-xl px-3 py-1 bg-white">${listHtml}</ul>
+        </div>
+        ${actionHtml}
+      </div>`);
+  },
+
+  approve(idSetoran) {
+    const btn = document.getElementById('btn-setujui-setoran');
+    if (btn && btn.disabled) return;
+    UI.setButtonLoading(btn, true, 'Menyetujui...');
+
+    const token = (window.AppState && AppState.session) ? AppState.session.token : '';
+    const namaAdmin = (window.AppState && AppState.session && AppState.session.user)
+      ? (AppState.session.user.nama || AppState.session.user.name || 'Administrator')
+      : 'Administrator';
+
+    google.script.run
+      .withSuccessHandler(res => {
+        UI.setButtonLoading(btn, false);
+        if (!res || !res.success) {
+          UI.toast((res && res.message) || 'Gagal menyetujui setoran.', 'error');
+          return;
+        }
+        UI.closeModal();
+        UI.toast(res.message, 'success');
+        this.loadData();
+        // Refresh juga data utama Admin SAS jika ada fungsinya
+        if (window.AdminSASController && typeof AdminSASController.refresh === 'function') {
+          AdminSASController.refresh();
+        }
+      })
+      .withFailureHandler(err => {
+        UI.setButtonLoading(btn, false);
+        UI.toast('Kesalahan server: ' + (err && err.message ? err.message : err), 'error');
+      })
+      .apiAdminApproveSetoran(token, idSetoran, namaAdmin);
+  },
+
+  reject(idSetoran) {
+    const alasan = (document.getElementById('input-alasan-tolak-setoran')?.value || '').trim();
+    if (!alasan) {
+      UI.toast('Isi alasan penolakan terlebih dahulu agar wali kelas tahu apa yang perlu diperbaiki.', 'warning');
+      return;
+    }
+
+    const btn = document.getElementById('btn-tolak-setoran');
+    if (btn && btn.disabled) return;
+    UI.setButtonLoading(btn, true, 'Memproses...');
+
+    const token = (window.AppState && AppState.session) ? AppState.session.token : '';
+    const namaAdmin = (window.AppState && AppState.session && AppState.session.user)
+      ? (AppState.session.user.nama || AppState.session.user.name || 'Administrator')
+      : 'Administrator';
+
+    google.script.run
+      .withSuccessHandler(res => {
+        UI.setButtonLoading(btn, false);
+        if (!res || !res.success) {
+          UI.toast((res && res.message) || 'Gagal menolak setoran.', 'error');
+          return;
+        }
+        UI.closeModal();
+        UI.toast(res.message, 'success');
+        this.loadData();
+      })
+      .withFailureHandler(err => {
+        UI.setButtonLoading(btn, false);
+        UI.toast('Kesalahan server: ' + (err && err.message ? err.message : err), 'error');
+      })
+      .apiAdminRejectSetoran(token, idSetoran, alasan, namaAdmin);
+  }
+};
 
 /**
  * ============================================================================
