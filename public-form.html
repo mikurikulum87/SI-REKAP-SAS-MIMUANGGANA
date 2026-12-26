@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Formulir Pendataan Pekerjaan Guru SAS — MI Miftahul Ulum Anggana</title>
+  <title>Portal SAS — Pekerjaan Guru &amp; Setoran Wali Kelas | MI Miftahul Ulum Anggana</title>
   <link rel="icon" type="image/png" href="./logo.png" />
   <style>
     :root {
@@ -48,26 +48,26 @@
       background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
       color: #ffffff;
       border-radius: var(--radius);
-      padding: 24px 22px;
-      margin-bottom: 18px;
+      padding: 22px 24px;
+      margin-bottom: 16px;
       box-shadow: var(--shadow);
     }
 
     .hero-top {
       display: flex;
-      align-items: flex-start;
-      gap: 14px;
+      align-items: center;
+      gap: 16px;
     }
 
     .hero-logo {
-      width: 52px;
-      height: 52px;
-      border-radius: 12px;
+      width: 60px;
+      height: 60px;
+      border-radius: 14px;
       background: #ffffff;
-      padding: 4px;
+      padding: 5px;
       object-fit: contain;
       flex-shrink: 0;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
     }
 
     .hero-content { flex: 1; min-width: 0; }
@@ -75,17 +75,18 @@
     .hero-badge {
       display: inline-block;
       background: rgba(255, 255, 255, 0.18);
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.32);
       border-radius: 999px;
-      padding: 4px 12px;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.3px;
-      margin-bottom: 10px;
+      padding: 3px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
     }
 
-    .hero h1 { font-size: 21px; font-weight: 700; line-height: 1.3; margin-bottom: 6px; }
-    .hero-sub { font-size: 14px; opacity: 0.92; }
+    .hero h1 { font-size: 21px; font-weight: 800; line-height: 1.25; margin-bottom: 4px; }
+    .hero-sub { font-size: 13.5px; opacity: 0.92; line-height: 1.4; }
 
     .kegiatan-meta {
       margin-top: 14px;
@@ -93,8 +94,10 @@
       border-top: 1px solid rgba(255, 255, 255, 0.22);
       display: flex;
       flex-wrap: wrap;
-      gap: 10px 18px;
-      font-size: 13px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px 12px;
+      font-size: 12.5px;
     }
 
     .kegiatan-meta span {
@@ -102,8 +105,9 @@
       align-items: center;
       gap: 6px;
       background: rgba(15, 23, 42, 0.2);
-      padding: 4px 10px;
-      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 4px 12px;
+      border-radius: 999px;
     }
 
     /* Card */
@@ -615,9 +619,9 @@
       <div class="hero-top">
         <img id="heroLogo" class="hero-logo hidden" alt="Logo Madrasah" onerror="this.classList.add('hidden')" />
         <div class="hero-content">
-          <div class="hero-badge" id="heroBadge">PENDATAAN SAS</div>
-          <h1 id="heroTitle">Formulir Pekerjaan Guru SAS</h1>
-          <p class="hero-sub">Isi rincian koreksi hasil ujian, pembuatan naskah soal, dan tugas mengawas ruang SAS.</p>
+          <div class="hero-badge" id="heroBadge">MI MIFTAHUL ULUM ANGGANA • PORTAL SAS</div>
+          <h1 id="heroTitle">Portal Sumatif Akhir Semester</h1>
+          <p class="hero-sub">Portal pendataan pekerjaan &amp; honor guru serta laporan setoran administrasi wali kelas.</p>
         </div>
       </div>
       <div class="kegiatan-meta" id="kegiatanMeta">
@@ -1348,6 +1352,15 @@
       function showBlocked(message) {
         el.stateLoading.classList.add('hidden');
         el.sasForm.classList.add('hidden');
+
+        // Sembunyikan juga panel Tab 2 (Setoran Wali Kelas)
+        const tabSetoran = document.getElementById('sectionSetoranKelas');
+        if (tabSetoran) tabSetoran.classList.add('hidden');
+
+        // Sembunyikan juga navigasi Tab 1 / Tab 2 (cek class atau ID pembungkus tombol tab Anda)
+        const tabNav = document.querySelector('.tab-switcher') || document.getElementById('public-tab-nav');
+        if (tabNav) tabNav.classList.add('hidden');
+
         el.stateBlocked.classList.remove('hidden');
         el.blockedMessage.textContent = message || 'Formulir tidak tersedia saat ini.';
       }
@@ -2335,13 +2348,25 @@
         const honorIds = ['stateLoading', 'stateBlocked', 'sasForm', 'stateSuccess'];
 
         if (isSetoran) {
+          // Jika form sedang ditutup oleh admin, jangan izinkan buka Tab 2
+          if (typeof state !== 'undefined' && !state.canSubmit) {
+            secSetoran?.classList.add('hidden');
+            document.getElementById('stateBlocked')?.classList.remove('hidden');
+            return;
+          }
           honorIds.forEach(id => document.getElementById(id)?.classList.add('hidden'));
           secSetoran?.classList.remove('hidden');
           this._ensureInit();
         } else {
           secSetoran?.classList.add('hidden');
-          // Kembalikan form honor (tampilkan sasForm jika tidak sedang loading/blocked)
-          document.getElementById('sasForm')?.classList.remove('hidden');
+          // Jika form sedang ditutup, tetap tampilkan kotak pesan blocked (bukan sasForm)
+          if (typeof state !== 'undefined' && !state.canSubmit) {
+            document.getElementById('sasForm')?.classList.add('hidden');
+            document.getElementById('stateBlocked')?.classList.remove('hidden');
+          } else {
+            document.getElementById('stateBlocked')?.classList.add('hidden');
+            document.getElementById('sasForm')?.classList.remove('hidden');
+          }
         }
       },
 
@@ -2407,6 +2432,7 @@
               if (box) box.innerHTML = '<div class="empty-box" style="margin:0; border:none;">Gagal memuat daftar siswa.</div>';
               return;
             }
+            this.namaBendahara = res.namaBendahara || 'Bendahara Madrasah';
             this.siswaItems = res.items || [];
             if (waliInput && !waliInput.value && res.waliKelas) waliInput.value = res.waliKelas;
             this.renderSiswaList();
@@ -2517,13 +2543,30 @@
 
         const sumEl = document.getElementById('stk-confirm-summary');
         if (sumEl) {
+          const listSiswaHtml = selected.map((s, i) => `
+            <div style="display:flex; justify-content:space-between; gap:8px; padding:5px 0; border-bottom:1px dashed #e2e8f0; font-size:12px;">
+              <span style="color:#1e293b;">${i + 1}. <strong>${this._esc(s.namaSiswa)}</strong></span>
+              <span style="color:#047857; font-weight:700; white-space:nowrap;">${this._rp(s.nominalTagihan)}</span>
+            </div>
+          `).join('');
+
           sumEl.innerHTML = `
-            <div><strong>Kelas:</strong> ${this._esc(kelas)}</div>
-            <div><strong>Wali Kelas:</strong> ${this._esc(waliKelas || '-')}</div>
-            <div><strong>Tanggal &amp; Metode:</strong> ${this._esc(tanggalSetor)} · ${this._esc(metode)}</div>
-            <div><strong>Jumlah Siswa:</strong> ${selected.length} siswa</div>
-            <div style="margin-top:6px; font-size:15px;"><strong>Total Setoran:</strong> <strong style="color:var(--primary-dark);">${this._rp(total)}</strong></div>
-            <div style="margin-top:6px; font-size:11.5px; color:#64748b;">Pastikan jumlah siswa &amp; nominal sudah sesuai sebelum dikirim ke Bendahara/Admin.</div>
+            <div style="display:grid; grid-template-columns:110px 1fr; row-gap:4px; font-size:12.5px; margin-bottom:10px;">
+              <span style="color:#64748b;">Kelas</span><strong>: ${this._esc(kelas)}</strong>
+              <span style="color:#64748b;">Wali Kelas</span><strong>: ${this._esc(waliKelas || '-')}</strong>
+              <span style="color:#64748b;">Tanggal</span><strong>: ${this._esc(tanggalSetor)} · ${this._esc(metode)}</strong>
+              <span style="color:#64748b;">Jumlah Siswa</span><strong>: ${selected.length} siswa</strong>
+            </div>
+            <div style="background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px; max-height:150px; overflow-y:auto; margin-bottom:10px;">
+              ${listSiswaHtml}
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; padding-top:8px; border-top:1px solid #cbd5e1;">
+              <span style="font-weight:700; color:#0f172a; font-size:13px;">Total Setoran</span>
+              <span style="font-size:17px; font-weight:800; color:var(--primary-dark, #0e7490);">${this._rp(total)}</span>
+            </div>
+            <div style="margin-top:8px; font-size:11px; color:#64748b; text-align:center;">
+              Pastikan nama siswa &amp; nominal sudah sesuai sebelum dikirim ke Bendahara/Admin.
+            </div>
           `;
         }
         document.getElementById('stk-confirm-modal')?.classList.add('is-open');
@@ -2599,9 +2642,35 @@
         this.onChangeKelas();
       },
 
+      _buildKopResmiHtml() {
+        const m = (window.state && state.madrasah) ? state.madrasah : {};
+        const logoUrl = m.logoUrl || m.logo_url || window.LOGO_MADRASAH_URL || '';
+        const nama = m.nama || 'MI MIFTAHUL ULUM ANGGANA';
+        const alamat = m.alamat || 'Kec. Anggana, Kab. Kutai Kartanegara, Kalimantan Timur';
+        const tagline = m.tagline || 'Madrasah Maju, Bermutu, Mendunia';
+
+        const logoImg = logoUrl
+          ? `<img src="${this._esc(logoUrl)}" alt="Logo" onerror="this.style.display='none'" style="width:68px;height:68px;object-fit:contain;" />`
+          : '';
+
+        return `
+          <div style="display:flex;align-items:center;gap:14px;border-bottom:3px solid #0f172a;padding-bottom:10px;margin-bottom:14px;">
+            <div style="width:78px;height:78px;border-radius:14px;background:#ecfeff;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              ${logoImg}
+            </div>
+            <div style="flex:1;text-align:center;line-height:1.3;padding-right:40px;">
+              <div style="font-size:12px;font-weight:800;color:#0e7490;letter-spacing:0.06em;text-transform:uppercase;">KEMENTERIAN AGAMA REPUBLIK INDONESIA</div>
+              <div style="font-size:19px;font-weight:900;color:#0f172a;letter-spacing:0.02em;text-transform:uppercase;margin:2px 0;">${this._esc(nama)}</div>
+              <div style="font-size:11px;color:#334155;">${this._esc(alamat)}</div>
+              <div style="font-size:11px;font-weight:700;font-style:italic;color:#b45309;margin-top:2px;">&ldquo;${this._esc(tagline)}&rdquo;</div>
+            </div>
+          </div>`;
+      },
+
       cetakRekapKelasTerbaru() {
         const kelas = document.getElementById('stkSelectKelas')?.value || '';
         const waliKelas = (document.getElementById('stkNamaWali')?.value || '').trim();
+        const bendahara = this.namaBendahara || 'Bendahara Madrasah';
         if (!kelas || !this.siswaItems.length) {
           return this._showErr('Pilih kelas terlebih dahulu untuk mencetak rekap kelas terbaru.');
         }
@@ -2647,8 +2716,8 @@
         win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rekap Kelas ${this._esc(kelas)}</title>
           <style>
             @page { size: A4 portrait; margin: 12mm; }
-            body { font-family: Arial, sans-serif; color: #0f172a; font-size: 11px; }
-            h2, h3 { margin: 0; text-align: center; }
+            body { font-family: Arial, sans-serif; color: #0f172a; font-size: 11px; margin: 0; }
+            h3 { margin: 0; text-align: center; font-size: 13px; text-transform: uppercase; }
             .sub { text-align: center; color: #475569; margin: 3px 0 12px; font-size: 10px; }
             .summary { display: flex; gap: 8px; margin-bottom: 10px; }
             .sum-box { flex: 1; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; text-align: center; }
@@ -2656,13 +2725,16 @@
             .sum-box .val { font-size: 12px; font-weight: bold; margin-top: 2px; }
             table { width: 100%; border-collapse: collapse; margin-top: 6px; }
             th, td { border: 1px solid #94a3b8; padding: 5px 7px; }
-            th { background: #e0f2fe; font-size: 10px; }
-            .ttd { display: flex; justify-content: space-between; margin-top: 28px; text-align: center; font-size: 10.5px; }
+            th { background: #e0f2fe; font-size: 10px; text-transform: uppercase; }
+            .ttd { display: flex; justify-content: space-between; margin-top: 28px; text-align: center; font-size: 10.5px; page-break-inside: avoid; }
+            .ttd-box { width: 42%; }
+            .ttd-space { height: 54px; }
             .no-print { margin-bottom: 10px; text-align: right; }
+            .btn-print { background: #0e7490; color: #fff; border: 0; padding: 8px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; }
             @media print { .no-print { display: none; } }
           </style></head><body>
-          <div class="no-print"><button onclick="window.print()" style="padding:8px 14px;font-weight:bold;cursor:pointer;">Cetak / Simpan PDF (A4)</button></div>
-          <h2>MI MIFTAHUL ULUM ANGGANA</h2>
+          <div class="no-print"><button class="btn-print" onclick="window.print()">Cetak / Simpan PDF (A4)</button></div>
+          ${this._buildKopResmiHtml()}
           <h3>REKAP PEMBAYARAN ADMINISTRASI SAS — KELAS ${this._esc(kelas)}</h3>
           <div class="sub">Wali Kelas: ${this._esc(waliKelas || '-')} • Dicetak per ${this._esc(tglCetak)} • Total Siswa: ${totalSiswa}</div>
 
@@ -2694,8 +2766,16 @@
           </table>
 
           <div class="ttd">
-            <div>Mengetahui,<br>Bendahara / Admin SAS<br><br><br><br>( _______________________ )</div>
-            <div>Wali Kelas ${this._esc(kelas)},<br><br><br><br><br><strong>${this._esc(waliKelas || '_______________________')}</strong></div>
+            <div class="ttd-box">
+              Mengetahui,<br>Bendahara / Admin SAS
+              <div class="ttd-space"></div>
+              <strong style="text-decoration:underline;">${this._esc(bendahara)}</strong>
+            </div>
+            <div class="ttd-box">
+              Anggana, ${this._esc(tglCetak)}<br>Wali Kelas ${this._esc(kelas)}
+              <div class="ttd-space"></div>
+              <strong style="text-decoration:underline;">${this._esc(waliKelas || '_______________________')}</strong>
+            </div>
           </div>
           </body></html>`);
         win.document.close();
@@ -2704,6 +2784,10 @@
       cetakRekapA4() {
         const r = this.lastReceipt;
         if (!r) return;
+        const bendahara = this.namaBendahara || 'Bendahara Madrasah';
+        const tglCetak = new Date().toLocaleDateString('id-ID', {
+          day: '2-digit', month: 'long', year: 'numeric'
+        });
         const rows = (r.siswa || []).map((s, i) => `
           <tr>
             <td style="text-align:center;">${i + 1}</td>
@@ -2716,20 +2800,23 @@
         if (!win) { alert('Izinkan pop-up browser untuk mencetak rekap A4.'); return; }
         win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rekap Setoran ${this._esc(r.kelas)}</title>
           <style>
-            @page { size: A4 portrait; margin: 14mm; }
-            body { font-family: Arial, sans-serif; color: #0f172a; font-size: 12px; }
-            h2, h3 { margin: 0; text-align: center; }
-            .sub { text-align: center; color: #475569; margin: 4px 0 14px; font-size: 11px; }
+            @page { size: A4 portrait; margin: 12mm; }
+            body { font-family: Arial, sans-serif; color: #0f172a; font-size: 11px; margin: 0; }
+            h3 { margin: 0; text-align: center; font-size: 13px; text-transform: uppercase; }
+            .sub { text-align: center; color: #475569; margin: 3px 0 12px; font-size: 10px; }
             .meta { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 11px; }
             table { width: 100%; border-collapse: collapse; margin-top: 6px; }
             th, td { border: 1px solid #94a3b8; padding: 6px 8px; }
-            th { background: #e0f2fe; text-align: left; }
-            .ttd { display: flex; justify-content: space-between; margin-top: 40px; text-align: center; font-size: 11px; }
-            .no-print { margin-bottom: 12px; text-align: right; }
+            th { background: #e0f2fe; text-align: left; font-size: 10px; text-transform: uppercase; }
+            .ttd { display: flex; justify-content: space-between; margin-top: 32px; text-align: center; font-size: 10.5px; page-break-inside: avoid; }
+            .ttd-box { width: 42%; }
+            .ttd-space { height: 54px; }
+            .no-print { margin-bottom: 10px; text-align: right; }
+            .btn-print { background: #0e7490; color: #fff; border: 0; padding: 8px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; }
             @media print { .no-print { display: none; } }
           </style></head><body>
-          <div class="no-print"><button onclick="window.print()" style="padding:8px 14px;font-weight:bold;cursor:pointer;">Cetak / Simpan PDF (A4)</button></div>
-          <h2>MI MIFTAHUL ULUM ANGGANA</h2>
+          <div class="no-print"><button class="btn-print" onclick="window.print()">Cetak / Simpan PDF (A4)</button></div>
+          ${this._buildKopResmiHtml()}
           <h3>REKAP SETORAN ADMINISTRASI SAS — KELAS ${this._esc(r.kelas)}</h3>
           <div class="sub">ID Setoran: ${this._esc(r.idSetoran)} • Status: Menunggu Verifikasi Bendahara/Admin</div>
           <div class="meta">
@@ -2743,8 +2830,16 @@
           </table>
           ${r.catatanGuru ? `<p style="margin-top:8px;font-size:11px;"><strong>Catatan:</strong> ${this._esc(r.catatanGuru)}</p>` : ''}
           <div class="ttd">
-            <div>Bendahara / Admin SAS,<br><br><br><br>( _______________________ )</div>
-            <div>Wali Kelas ${this._esc(r.kelas)},<br><br><br><br><strong>${this._esc(r.namaWaliKelas || '_______________________')}</strong></div>
+            <div class="ttd-box">
+              Mengetahui,<br>Bendahara / Admin SAS
+              <div class="ttd-space"></div>
+              <strong style="text-decoration:underline;">${this._esc(bendahara)}</strong>
+            </div>
+            <div class="ttd-box">
+              Anggana, ${this._esc(tglCetak)}<br>Wali Kelas ${this._esc(r.kelas)}
+              <div class="ttd-space"></div>
+              <strong style="text-decoration:underline;">${this._esc(r.namaWaliKelas || '_______________________')}</strong>
+            </div>
           </div>
           </body></html>`);
         win.document.close();
