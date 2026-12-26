@@ -5205,21 +5205,53 @@ const PembiayaanController = {
     google.script.run
       .withSuccessHandler(res => {
         if (AppState.currentRoute !== 'dashboard') return;
-        const items = (res && res.success && res.data && Array.isArray(res.data.items))
-          ? res.data.items
-          : [];
 
-        const totalSiswa = items.length;
-        const jmlLunas = items.filter(i => i.statusBayar === 'Lunas').length;
-        const jmlFree = items.filter(i => i.statusBayar === 'Free').length;
+        // Debug sementara: cek struktur asli dari apiGetAdministrasiDashboard di Console (F12)
+        console.log('[Dashboard AdminSAS] Response:', res);
+
+        const payload = (res && res.data) ? res.data : (res || {});
+
+        // Coba deteksi array siswa dari beberapa kemungkinan nama properti
+        const items =
+          Array.isArray(payload.items) ? payload.items :
+          Array.isArray(payload.siswa) ? payload.siswa :
+          Array.isArray(payload.rows) ? payload.rows :
+          Array.isArray(payload.list) ? payload.list :
+          Array.isArray(payload.data) ? payload.data :
+          Array.isArray(res && res.items) ? res.items :
+          [];
+
+        // Baca ringkasan jika backend sudah menyediakan summary/rekap langsung
+        const summary = payload.summary || payload.rekap || payload.statistik || payload.stats || {};
+
+        let totalSiswa = Number(summary.totalSiswa || summary.total_siswa || items.length || 0);
+        let jmlLunas = Number(summary.totalLunas || summary.jmlLunas || summary.lunas || 0);
+        let jmlFree = Number(summary.totalFree || summary.jmlFree || summary.free || 0);
+        let danaTerkumpul = Number(summary.danaTerkumpul || summary.totalNominalLunas || summary.sudahBayar || 0);
+
+        // Jika summary tidak ada, hitung dari array items
+        if (items.length > 0 && danaTerkumpul === 0 && jmlLunas === 0) {
+          totalSiswa = items.length;
+          items.forEach(i => {
+            const st = String(i.statusBayar || i.status_bayar || i.status || '').trim().toLowerCase();
+            const nom = Number(i.nominalTagihan || i.nominal_tagihan || i.nominal || i.tarif || i.jumlah || 0);
+            if (st === 'lunas') {
+              jmlLunas++;
+              danaTerkumpul += nom;
+            } else if (st === 'free' || st === 'gratis' || st === 'bebas') {
+              jmlFree++;
+            }
+          });
+        }
+
         const jmlBelum = Math.max(0, totalSiswa - jmlLunas - jmlFree);
 
-        const danaTerkumpul = items
-          .filter(i => i.statusBayar === 'Lunas')
-          .reduce((sum, i) => sum + Number(i.nominalTagihan || 0), 0);
-
         const totalEl = document.getElementById('dashboard-total-anggaran');
-        const totalAnggaran = Number(totalEl?.getAttribute('data-total-anggaran') || totalEl?.getAttribute('data-honor-total') || 0);
+        const totalAnggaran = Number(
+          totalEl?.getAttribute('data-total-anggaran') ||
+          totalEl?.getAttribute('data-honor-total') ||
+          0
+        );
         const selisih = danaTerkumpul - totalAnggaran;
         const isSurplus = selisih >= 0;
 
