@@ -907,7 +907,7 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
     </div>
   </div>
 
-  <!-- Navigasi 3 Tab -->
+  <!-- Navigasi 4 Tab -->
   <div class="flex items-center gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200 overflow-x-auto">
     <button type="button" id="adm-tab-btn-daftar" onclick="AdminSASController.switchTab('daftar')" class="flex-1 min-w-fit px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-white text-cyan-900 shadow-sm">
       1. Daftar &amp; Pembayaran Siswa
@@ -917,6 +917,9 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
     </button>
     <button type="button" id="adm-tab-btn-master" onclick="AdminSASController.switchTab('master')" class="flex-1 min-w-fit px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">
       3. Data Siswa &amp; Pengaturan Tarif
+    </button>
+    <button type="button" id="adm-tab-btn-kenaikan" onclick="AdminSASController.switchTab('kenaikan')" class="flex-1 min-w-fit px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900">
+      4. Kenaikan Kelas
     </button>
   </div>
 
@@ -996,7 +999,14 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
   <div id="adm-tab-master" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
     <!-- Atur Tarif & Semester Kegiatan -->
     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-      <h4 class="text-sm font-extrabold text-slate-900">Pengaturan Tarif Kegiatan Aktif</h4>
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h4 class="text-sm font-extrabold text-slate-900">Pengaturan Tarif Kegiatan Aktif</h4>
+          <p class="text-[11px] text-slate-500 mt-0.5">Atur semester dan nominal administrasi SAS per siswa.</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-200">Tarif Aktif</span>
+      </div>
+
       <div class="space-y-3">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Semester Kegiatan</label>
@@ -1011,17 +1021,6 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
         </div>
         <button type="button" onclick="AdminSASController.simpanTarif()" class="w-full h-10 rounded-xl text-xs font-bold text-white bg-cyan-700 hover:bg-cyan-800 cursor-pointer transition">
           Simpan Tarif Kegiatan
-        </button>
-      </div>
-
-      <hr class="border-slate-100" />
-      <div class="space-y-2">
-        <h4 class="text-sm font-extrabold text-slate-900">Kenaikan Kelas Massal (Tahun Ajaran Baru)</h4>
-        <p class="text-[11px] text-slate-500 leading-relaxed">
-          Menaikkan seluruh siswa aktif secara otomatis (contoh: <strong>1A → 2A</strong>, <strong>5C → 6C</strong>) dan menandai seluruh tingkat <strong>6 → Lulus</strong>. Riwayat pembayaran semester lalu tetap aman karena menggunakan <em>snapshot</em>.
-        </p>
-        <button type="button" onclick="AdminSASController.prosesKenaikanKelas()" class="h-10 px-4 rounded-xl text-xs font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 cursor-pointer transition">
-          Jalankan Kenaikan Kelas Massal
         </button>
       </div>
     </div>
@@ -1062,6 +1061,77 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
       </div>
     </div> <!-- penutup kartu Import Excel -->
   </div>   <!-- penutup grid / #adm-tab-master -->
+
+  <!-- ================= TAB 4: KENAIKAN KELAS MASSAL ================= -->
+  <div id="adm-tab-kenaikan" class="hidden space-y-4">
+    <!-- Banner Info & Peringatan Aman -->
+    <div class="bg-gradient-to-r from-amber-50 via-white to-cyan-50 rounded-2xl border border-amber-200/80 p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+        </div>
+        <div>
+          <h4 class="text-sm font-extrabold text-slate-900">Kenaikan Kelas Massal (Tahun Ajaran Baru)</h4>
+          <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">
+            Menaikkan seluruh siswa aktif per rombel ke tingkat berikutnya (contoh: <strong>1.01 → 2.01</strong>) dan menandai seluruh tingkat <strong>6 → Lulus / Alumni</strong>. Riwayat pembayaran semester lalu tetap aman karena menggunakan <em>snapshot</em>.
+          </p>
+        </div>
+      </div>
+      <div class="shrink-0 flex items-center gap-2">
+        <span id="adm-kenaikan-total-badge" class="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-amber-200 text-amber-800 shadow-sm">
+          0 Rombel • 0 Siswa
+        </span>
+      </div>
+    </div>
+
+    <!-- Tabel Pemetaan Rombel (Kelas Asal -> Kelas Tujuan) -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <h5 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Pemetaan Rombel Kelas</h5>
+          <span class="text-[11px] text-slate-400">Sesuaikan tujuan jika nama rombel berubah</span>
+        </div>
+        <button type="button" onclick="AdminSASController.renderTabelKenaikan()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold text-cyan-700 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 cursor-pointer transition">
+          ↻ Muat Ulang Rombel
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px]">
+              <th class="py-2.5 px-4 w-12 text-center">No</th>
+              <th class="py-2.5 px-4">Kelas Asal (Saat Ini)</th>
+              <th class="py-2.5 px-4 text-center">Jml Siswa</th>
+              <th class="py-2.5 px-4 text-center w-10">→</th>
+              <th class="py-2.5 px-4">Saran Kelas Tujuan Baru</th>
+              <th class="py-2.5 px-4 text-center">Status Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="adm-kenaikan-tbody" class="divide-y divide-slate-100">
+            <tr>
+              <td colspan="6" class="py-8 text-center text-xs text-slate-400">
+                Daftar rombel akan tampil otomatis saat tab ini dibuka.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Footer Eksekusi Aman -->
+      <div class="p-4 bg-slate-50/80 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-[11px] text-slate-600">
+          <span>💡 Sudah selesai menaikkan kelas?</span>
+          <button type="button" onclick="AdminSASController.switchTab('master')" class="font-bold text-cyan-700 hover:underline cursor-pointer">
+            Lanjut Import Siswa Baru Kelas 1 (Tab 3) →
+          </button>
+        </div>
+        <button type="button" onclick="AdminSASController.prosesKenaikanKelas()" class="h-10 px-5 rounded-xl text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 shadow-sm cursor-pointer transition shrink-0">
+          Jalankan Kenaikan Kelas Massal
+        </button>
+      </div>
+    </div>
+  </div>
 </div>     <!-- penutup #view-administrasi-sas -->
 
 </div>   <!-- penutup #main-wrapper -->
@@ -8236,7 +8306,7 @@ window.AdminSASController = (function () {
 
   function switchTab(tab) {
     state.activeTab = tab;
-    ['daftar', 'belum', 'master'].forEach(t => {
+    ['daftar', 'belum', 'master', 'kenaikan'].forEach(t => {
       const panel = document.getElementById('adm-tab-' + t);
       const btn = document.getElementById('adm-tab-btn-' + t);
       if (panel) panel.classList.toggle('hidden', t !== tab);
@@ -8246,6 +8316,85 @@ window.AdminSASController = (function () {
           : 'flex-1 min-w-fit px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
       }
     });
+
+    if (tab === 'kenaikan') {
+      renderTabelKenaikan();
+    }
+  }
+
+  function renderTabelKenaikan() {
+    const tbody = document.getElementById('adm-kenaikan-tbody');
+    const totalBadge = document.getElementById('adm-kenaikan-total-badge');
+    if (!tbody) return;
+
+    // Ambil daftar siswa aktif dari state (sesuaikan jika nama properti di state berbeda)
+    const items = Array.isArray(state.items) ? state.items :
+      Array.isArray(state.allItems) ? state.allItems :
+      Array.isArray(state.siswa) ? state.siswa : [];
+
+    // Kelompokkan siswa berdasarkan nama kelas
+    const kelasMap = {};
+    items.forEach(item => {
+      const namaKelas = String(item.kelas || item.namaKelas || '').trim();
+      if (!namaKelas || namaKelas.toLowerCase() === 'lulus' || namaKelas.toLowerCase() === 'alumni') return;
+      if (!kelasMap[namaKelas]) kelasMap[namaKelas] = 0;
+      kelasMap[namaKelas]++;
+    });
+
+    const daftarKelas = Object.keys(kelasMap).sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+
+    if (daftarKelas.length === 0) {
+      if (totalBadge) totalBadge.textContent = '0 Rombel • 0 Siswa';
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6" class="py-8 text-center text-xs text-slate-400">
+            Belum ada data rombel aktif yang dapat ditampilkan.
+          </td>
+        </tr>`;
+      return;
+    }
+
+    let totalSiswa = 0;
+    const rowsHtml = daftarKelas.map((kelasAsal, idx) => {
+      const jml = kelasMap[kelasAsal];
+      totalSiswa += jml;
+
+      // Deteksi angka tingkat di awal nama kelas (contoh: "1.01 Imam Malik" atau "1A")
+      const matchTingkat = kelasAsal.match(/^(\d+)/);
+      const tingkat = matchTingkat ? Number(matchTingkat[1]) : 0;
+      const isLulus = tingkat >= 6;
+
+      // Buat saran kelas tujuan otomatis
+      const saranTujuan = isLulus
+        ? 'Lulus / Alumni'
+        : (tingkat > 0 ? kelasAsal.replace(/^(\d+)/, String(tingkat + 1)) : kelasAsal);
+
+      const badgeAksi = isLulus
+        ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">Lulus / Alumni</span>`
+        : `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">Naik Kelas</span>`;
+
+      return `
+        <tr class="hover:bg-slate-50/80 transition">
+          <td class="py-2.5 px-4 text-center text-slate-400 font-semibold">${idx + 1}</td>
+          <td class="py-2.5 px-4 font-bold text-slate-800 whitespace-nowrap">${kelasAsal}</td>
+          <td class="py-2.5 px-4 text-center">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-bold text-[11px]">${jml} siswa</span>
+          </td>
+          <td class="py-2.5 px-4 text-center text-slate-400 font-bold">→</td>
+          <td class="py-2.5 px-4">
+            <input type="text" value="${saranTujuan}" ${isLulus ? 'readonly' : ''}
+              class="w-full max-w-[220px] h-8 px-2.5 rounded-lg border text-xs font-semibold ${
+                isLulus
+                  ? 'bg-amber-50/60 border-amber-200 text-amber-800 cursor-not-allowed'
+                  : 'bg-white border-slate-200 text-slate-800 focus:border-cyan-500 focus:outline-none'
+              }" />
+          </td>
+          <td class="py-2.5 px-4 text-center">${badgeAksi}</td>
+        </tr>`;
+    }).join('');
+
+    if (totalBadge) totalBadge.textContent = `${daftarKelas.length} Rombel • ${totalSiswa} Siswa`;
+    tbody.innerHTML = rowsHtml;
   }
 
   function loadData(silent) {
@@ -9768,7 +9917,7 @@ function applyFilter() {
 
   return {
     init, switchTab, loadData, applyFilter, formatNominalInput,
-    bukaModalBayar, tutupModalBayar, simpanBayarLunas, batalkan, bukaModalEdit, tutupModalEdit, simpanEditSiswa, bukaModalHapus, tutupModalHapus, konfirmasiHapusSiswa, simpanTarif, downloadTemplateExcel, handleExcelUpload, tutupPreviewImport, konfirmasiImportExcel, prosesKenaikanKelas, cetakKwitansi, cetakRekapKelas, cetakBelumKelas, kirimWaBelumKelas, toggleSelectRow, toggleSelectAll, clearSelection, bukaModalFree, tutupModalFree, konfirmasiFreeSiswa, batalkanFree, bukaModalBayarMassal, tutupModalBayarMassal, simpanBayarMassal, tutupModalSukses
+    bukaModalBayar, tutupModalBayar, simpanBayarLunas, batalkan, bukaModalEdit, tutupModalEdit, simpanEditSiswa, bukaModalHapus, tutupModalHapus, konfirmasiHapusSiswa, simpanTarif, downloadTemplateExcel, handleExcelUpload, tutupPreviewImport, konfirmasiImportExcel, prosesKenaikanKelas, cetakKwitansi, cetakRekapKelas, cetakBelumKelas, kirimWaBelumKelas, toggleSelectRow, toggleSelectAll, clearSelection, bukaModalFree, tutupModalFree, konfirmasiFreeSiswa, batalkanFree, bukaModalBayarMassal, tutupModalBayarMassal, simpanBayarMassal, tutupModalSukses, renderTabelKenaikan
   };
 })();
 
