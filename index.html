@@ -1138,6 +1138,142 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
   </div>
 </div>
 
+<!-- Modal Edit Data Siswa -->
+<div id="adm-modal-edit"
+     onclick="if (event.target === this) AdminSASController.tutupModalEdit()"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 opacity-0 transition-opacity duration-200">
+  <div id="adm-modal-edit-box" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-5 space-y-4 transform scale-95 transition-transform duration-200">
+    <div class="flex items-start justify-between">
+      <div>
+        <h4 class="text-base font-extrabold text-slate-900">Edit Data Siswa</h4>
+        <p class="text-xs text-slate-500 mt-0.5">Perbarui nama, NISN, atau kelas siswa.</p>
+      </div>
+      <button type="button" onclick="AdminSASController.tutupModalEdit()" aria-label="Tutup modal" class="p-1 text-slate-400 hover:text-slate-700 cursor-pointer">✕</button>
+    </div>
+
+    <div class="space-y-3">
+      <div>
+        <label for="adm-edit-nama" class="block text-xs font-bold text-slate-700 mb-1">Nama Siswa</label>
+        <input id="adm-edit-nama" type="text" placeholder="Masukkan nama lengkap siswa" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="adm-edit-nisn" class="block text-xs font-bold text-slate-700 mb-1">NISN</label>
+          <input id="adm-edit-nisn" type="text" placeholder="Opsional" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+        </div>
+        <div>
+          <label for="adm-edit-kelas" class="block text-xs font-bold text-slate-700 mb-1">Kelas</label>
+          <input id="adm-edit-kelas" type="text" placeholder="Misal: 1A" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-end gap-2 pt-2">
+      <button type="button" onclick="AdminSASController.tutupModalEdit()" class="h-10 px-4 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">Batal</button>
+      <button type="button" id="adm-btn-simpan-edit" onclick="AdminSASController.simpanEditSiswa()" class="h-10 px-5 rounded-xl text-xs font-bold text-white bg-cyan-700 hover:bg-cyan-800 cursor-pointer transition">Simpan Perubahan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Konfirmasi Hapus Siswa -->
+<div id="adm-modal-hapus"
+     onclick="if (event.target === this) AdminSASController.tutupModalHapus()"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 opacity-0 transition-opacity duration-200">
+  <div id="adm-modal-hapus-box" class="bg-white rounded-2xl shadow-2xl border border-rose-100 w-full max-w-sm p-6 text-center space-y-4 transform scale-95 transition-transform duration-200">
+    <div class="w-12 h-12 mx-auto rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center">
+      <svg class="w-6 h-6 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+      </svg>
+    </div>
+    <div>
+      <h4 class="text-base font-extrabold text-slate-900">Hapus Data Siswa?</h4>
+      <p id="adm-modal-hapus-msg" class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+        Data siswa akan dihapus dari daftar aktif.
+      </p>
+    </div>
+    <div class="flex items-center justify-center gap-2 pt-1">
+      <button type="button" onclick="AdminSASController.tutupModalHapus()" class="flex-1 h-10 px-4 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer transition">
+        Batal
+      </button>
+      <button type="button" id="adm-btn-confirm-hapus" onclick="AdminSASController.konfirmasiHapusSiswa()" class="flex-1 h-10 px-4 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 cursor-pointer transition">
+        Ya, Hapus
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Konfirmasi Free / Bebas Tagihan -->
+<div id="adm-modal-free"
+     onclick="if (event.target === this) AdminSASController.tutupModalFree()"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 opacity-0 transition-opacity duration-200">
+  <div id="adm-modal-free-box" class="bg-white rounded-2xl shadow-2xl border border-sky-100 w-full max-w-md p-5 space-y-4 transform scale-95 transition-transform duration-200">
+    <div class="flex items-start gap-3">
+      <div class="w-10 h-10 rounded-full bg-sky-50 border border-sky-200 text-sky-600 flex items-center justify-center shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>
+        </svg>
+      </div>
+      <div class="min-w-0 flex-1">
+        <h4 class="text-base font-extrabold text-slate-900">Bebaskan Tagihan (Free)?</h4>
+        <p id="adm-modal-free-siswa" class="text-xs text-slate-500 mt-0.5">-</p>
+      </div>
+      <button type="button" onclick="AdminSASController.tutupModalFree()" aria-label="Tutup modal" class="p-1 text-slate-400 hover:text-slate-700 cursor-pointer">✕</button>
+    </div>
+
+    <div>
+      <label for="adm-free-keterangan" class="block text-xs font-bold text-slate-700 mb-1">Keterangan (Opsional)</label>
+      <input id="adm-free-keterangan" type="text" placeholder="Misal: Anak Guru / Yatim / Kurang Mampu" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500" />
+      <p class="text-[11px] text-slate-400 mt-1">Siswa berstatus <strong>Free</strong> tidak dihitung sebagai tunggakan.</p>
+    </div>
+
+    <div class="flex items-center justify-end gap-2 pt-1">
+      <button type="button" onclick="AdminSASController.tutupModalFree()" class="h-10 px-4 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">Batal</button>
+      <button type="button" id="adm-btn-confirm-free" onclick="AdminSASController.konfirmasiFreeSiswa()" class="h-10 px-5 rounded-xl text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 cursor-pointer transition">Bebaskan Tagihan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Bayar Massal / Kolektif -->
+<div id="adm-modal-bayar-massal"
+     onclick="if (event.target === this) AdminSASController.tutupModalBayarMassal()"
+     class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 opacity-0 transition-opacity duration-200">
+  <div id="adm-modal-bayar-massal-box" class="bg-white rounded-2xl shadow-2xl border border-emerald-100 w-full max-w-md p-5 space-y-4 transform scale-95 transition-transform duration-200">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h4 class="text-base font-extrabold text-slate-900">Bayar Kolektif / Massal</h4>
+        <p class="text-xs text-slate-500 mt-0.5">
+          <span id="adm-massal-count" class="font-bold text-slate-800">0</span> siswa dipilih • Total:
+          <span id="adm-massal-total" class="font-extrabold text-emerald-700">Rp 0</span>
+        </p>
+      </div>
+      <button type="button" onclick="AdminSASController.tutupModalBayarMassal()" aria-label="Tutup modal" class="p-1 text-slate-400 hover:text-slate-700 cursor-pointer">✕</button>
+    </div>
+
+    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 max-h-40 overflow-y-auto">
+      <ul id="adm-massal-list" class="space-y-1 text-xs text-slate-700"></ul>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label for="adm-massal-tanggal" class="block text-xs font-bold text-slate-700 mb-1">Tanggal Bayar</label>
+        <input id="adm-massal-tanggal" type="date" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+      <div>
+        <label for="adm-massal-metode" class="block text-xs font-bold text-slate-700 mb-1">Metode Pembayaran</label>
+        <select id="adm-massal-metode" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <option value="Tunai">Tunai</option>
+          <option value="Transfer">Transfer</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-end gap-2 pt-1">
+      <button type="button" onclick="AdminSASController.tutupModalBayarMassal()" class="h-10 px-4 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">Batal</button>
+      <button type="button" id="adm-btn-simpan-massal" onclick="AdminSASController.simpanBayarMassal()" class="h-10 px-5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer transition">Simpan Pembayaran Massal</button>
+    </div>
+  </div>
+</div>
+
 <!-- Modal Akses Ditolak (Smooth Pop-up) -->
 <div id="modal-access-denied"
      onclick="if (event.target === this) closeAccessDeniedModal()"
@@ -8528,6 +8664,483 @@ window.AdminSASController = (function () {
     });
   }
 
+  let editingSiswa = null;
+
+  function bukaModalEdit(idSiswa) {
+    if (!state.data) return;
+    const s = (state.data.items || []).find(i => i.idSiswa === idSiswa);
+    if (!s) return;
+    editingSiswa = s;
+
+    document.getElementById('adm-edit-nama').value = s.namaSiswa || '';
+    document.getElementById('adm-edit-nisn').value = s.nisn || '';
+    document.getElementById('adm-edit-kelas').value = s.kelas || '';
+
+    const modal = document.getElementById('adm-modal-edit');
+    const box = document.getElementById('adm-modal-edit-box');
+    if (!modal || !box) return;
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    requestAnimationFrame(() => {
+      modal.classList.remove('opacity-0');
+      modal.classList.add('opacity-100');
+      box.classList.remove('scale-95');
+      box.classList.add('scale-100');
+    });
+  }
+
+  function tutupModalEdit() {
+    const modal = document.getElementById('adm-modal-edit');
+    const box = document.getElementById('adm-modal-edit-box');
+    if (!modal || !box) return;
+
+    modal.classList.remove('opacity-100');
+    modal.classList.add('opacity-0');
+    box.classList.remove('scale-100');
+    box.classList.add('scale-95');
+
+    setTimeout(() => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      editingSiswa = null;
+    }, 200);
+  }
+
+  function simpanEditSiswa() {
+    if (!editingSiswa) return;
+    const namaBaru = (document.getElementById('adm-edit-nama').value || '').trim();
+    const nisnBaru = (document.getElementById('adm-edit-nisn').value || '').trim();
+    const kelasBaru = (document.getElementById('adm-edit-kelas').value || '').trim().toUpperCase();
+
+    if (!namaBaru) {
+      return _toast('Nama siswa tidak boleh kosong.', 'warning');
+    }
+    if (!kelasBaru) {
+      return _toast('Kelas siswa tidak boleh kosong.', 'warning');
+    }
+
+    const payload = {
+      idSiswa: editingSiswa.idSiswa,
+      namaSiswa: namaBaru,
+      nisn: nisnBaru,
+      kelas: kelasBaru
+    };
+
+    const btn = document.getElementById('adm-btn-simpan-edit');
+    const origHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML =
+        '<span class="inline-flex items-center gap-1.5">' +
+        '<svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>' +
+        'Menyimpan...</span>';
+    }
+
+    const resetBtn = () => {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    };
+
+    google.script.run
+      .withSuccessHandler(function (rawRes) {
+        resetBtn();
+        try {
+          _unwrapRes(rawRes);
+          tutupModalEdit();
+
+          if (typeof Swal !== 'undefined') {
+            Swal.fire({
+              icon: 'success',
+              title: 'Data Berhasil Diperbarui!',
+              html: '<p class="text-xs text-slate-600 mt-1">Data siswa <strong>' + _esc(payload.namaSiswa) + '</strong> (Kelas ' + _esc(payload.kelas) + ') telah disimpan.</p>',
+              confirmButtonText: 'Selesai',
+              confirmButtonColor: '#0e7490'
+            });
+          } else {
+            _toast('Data siswa ' + payload.namaSiswa + ' berhasil diperbarui.', 'success');
+          }
+          loadData(true);
+        } catch (e) {
+          console.error('[AdminSAS] simpanEditSiswa error:', e, rawRes);
+          _toast('Gagal memperbarui data: ' + e.message, 'error');
+        }
+      })
+      .withFailureHandler(function (err) {
+        resetBtn();
+        console.error('[AdminSAS] apiEditSiswaAdminSAS error:', err);
+        _toast('Gagal memperbarui data: ' + ((err && err.message) || err), 'error');
+      })
+      .apiEditSiswaAdminSAS(_token(), payload);
+  }
+
+  let deletingSiswa = null;
+
+  function bukaModalHapus(idSiswa) {
+    if (!state.data) return;
+    const s = (state.data.items || []).find(i => i.idSiswa === idSiswa);
+    if (!s) return;
+    deletingSiswa = s;
+
+    const msgEl = document.getElementById('adm-modal-hapus-msg');
+    if (msgEl) {
+      msgEl.innerHTML = 'Anda yakin ingin menghapus <strong>' + _esc(s.namaSiswa) + '</strong> (Kelas ' + _esc(s.kelas) + ')? Data akan hilang dari daftar tagihan aktif.';
+    }
+
+    const modal = document.getElementById('adm-modal-hapus');
+    const box = document.getElementById('adm-modal-hapus-box');
+    if (!modal || !box) return;
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    requestAnimationFrame(() => {
+      modal.classList.remove('opacity-0');
+      modal.classList.add('opacity-100');
+      box.classList.remove('scale-95');
+      box.classList.add('scale-100');
+    });
+  }
+
+  function tutupModalHapus() {
+    const modal = document.getElementById('adm-modal-hapus');
+    const box = document.getElementById('adm-modal-hapus-box');
+    if (!modal || !box) return;
+
+    modal.classList.remove('opacity-100');
+    modal.classList.add('opacity-0');
+    box.classList.remove('scale-100');
+    box.classList.add('scale-95');
+
+    setTimeout(() => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      deletingSiswa = null;
+    }, 200);
+  }
+
+  function konfirmasiHapusSiswa() {
+    if (!deletingSiswa) return;
+    const target = deletingSiswa;
+
+    const btn = document.getElementById('adm-btn-confirm-hapus');
+    const origHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML =
+        '<span class="inline-flex items-center gap-1.5">' +
+        '<svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>' +
+        'Menghapus...</span>';
+    }
+
+    const resetBtn = () => {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    };
+
+    google.script.run
+      .withSuccessHandler(function (rawRes) {
+        resetBtn();
+        try {
+          _unwrapRes(rawRes);
+          selectedIds.delete(target.idSiswa);
+          tutupModalHapus();
+
+          if (typeof Swal !== 'undefined') {
+            Swal.fire({
+              icon: 'success',
+              title: 'Data Berhasil Dihapus!',
+              html: '<p class="text-xs text-slate-600 mt-1">Siswa <strong>' + _esc(target.namaSiswa) + '</strong> (Kelas ' + _esc(target.kelas) + ') telah dihapus dari daftar aktif.</p>',
+              confirmButtonText: 'Selesai',
+              confirmButtonColor: '#059669'
+            });
+          } else {
+            _toast('Siswa ' + target.namaSiswa + ' berhasil dihapus.', 'success');
+          }
+          loadData(true);
+        } catch (e) {
+          console.error('[AdminSAS] konfirmasiHapusSiswa error:', e, rawRes);
+          _toast('Gagal menghapus data: ' + e.message, 'error');
+        }
+      })
+      .withFailureHandler(function (err) {
+        resetBtn();
+        console.error('[AdminSAS] apiHapusSiswaAdminSAS error:', err);
+        _toast('Gagal menghapus data: ' + ((err && err.message) || err), 'error');
+      })
+      .apiHapusSiswaAdminSAS(_token(), target.idSiswa);
+  }
+
+
+  let freeSiswa = null;
+
+  function bukaModalFree(idSiswa) {
+    if (!state.data) return;
+    const s = (state.data.items || []).find(i => i.idSiswa === idSiswa);
+    if (!s) return;
+    freeSiswa = s;
+
+    const infoEl = document.getElementById('adm-modal-free-siswa');
+    if (infoEl) {
+      infoEl.innerHTML = 'Tagihan milik <strong>' + _esc(s.namaSiswa) + '</strong> (Kelas ' + _esc(s.kelas) + ') sebesar <strong>' + _rp(s.nominalTagihan) + '</strong> akan dibebaskan.';
+    }
+    const ketEl = document.getElementById('adm-free-keterangan');
+    if (ketEl) ketEl.value = '';
+
+    const modal = document.getElementById('adm-modal-free');
+    const box = document.getElementById('adm-modal-free-box');
+    if (!modal || !box) return;
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    requestAnimationFrame(() => {
+      modal.classList.remove('opacity-0');
+      modal.classList.add('opacity-100');
+      box.classList.remove('scale-95');
+      box.classList.add('scale-100');
+    });
+  }
+
+  function tutupModalFree() {
+    const modal = document.getElementById('adm-modal-free');
+    const box = document.getElementById('adm-modal-free-box');
+    if (!modal || !box) return;
+
+    modal.classList.remove('opacity-100');
+    modal.classList.add('opacity-0');
+    box.classList.remove('scale-100');
+    box.classList.add('scale-95');
+
+    setTimeout(() => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      freeSiswa = null;
+    }, 200);
+  }
+
+  function konfirmasiFreeSiswa() {
+    if (!freeSiswa) return;
+    const s = freeSiswa;
+    const keterangan = (document.getElementById('adm-free-keterangan')?.value || '').trim() || 'Bebas Tagihan';
+
+    const payload = {
+      idKegiatan: _idKegiatan(),
+      idSiswa: s.idSiswa,
+      namaSiswa: s.namaSiswa,
+      kelas: s.kelas,
+      keterangan: keterangan
+    };
+
+    const btn = document.getElementById('adm-btn-confirm-free');
+    const origHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML =
+        '<span class="inline-flex items-center gap-1.5">' +
+        '<svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>' +
+        'Memproses...</span>';
+    }
+
+    const resetBtn = () => {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    };
+
+    google.script.run
+      .withSuccessHandler(function (rawRes) {
+        resetBtn();
+        try {
+          _unwrapRes(rawRes);
+          selectedIds.delete(s.idSiswa);
+          tutupModalFree();
+
+          if (typeof Swal !== 'undefined') {
+            Swal.fire({
+              icon: 'success',
+              title: 'Tagihan Berhasil Dibebaskan!',
+              html: '<p class="text-xs text-slate-600 mt-1">Siswa <strong>' + _esc(s.namaSiswa) + '</strong> (Kelas ' + _esc(s.kelas) + ') kini berstatus <strong class="text-sky-700">Free</strong>.</p>',
+              confirmButtonText: 'Selesai',
+              confirmButtonColor: '#0284c7'
+            });
+          } else {
+            _toast('Tagihan ' + s.namaSiswa + ' berhasil dibebaskan.', 'success');
+          }
+          loadData(true);
+        } catch (e) {
+          console.error('[AdminSAS] konfirmasiFreeSiswa error:', e, rawRes);
+          _toast('Gagal membebaskan tagihan: ' + e.message, 'error');
+        }
+      })
+      .withFailureHandler(function (err) {
+        resetBtn();
+        console.error('[AdminSAS] apiSetFreeSiswaAdminSAS error:', err);
+        _toast('Gagal membebaskan tagihan: ' + ((err && err.message) || err), 'error');
+      })
+      .apiSetFreeSiswaAdminSAS(_token(), payload);
+  }
+
+  function batalkanFree(idSiswa) {
+    if (!state.data) return;
+    const s = (state.data.items || []).find(i => i.idSiswa === idSiswa);
+    if (!s || !s.pembayaran || !s.pembayaran.idPembayaran) return;
+
+    google.script.run
+      .withSuccessHandler(function (rawRes) {
+        try {
+          _unwrapRes(rawRes);
+          if (typeof Swal !== 'undefined') {
+            Swal.fire({
+              icon: 'success',
+              title: 'Status Free Dibatalkan',
+              html: '<p class="text-xs text-slate-600 mt-1">Siswa <strong>' + _esc(s.namaSiswa) + '</strong> kembali ke status <strong class="text-rose-600">Belum Bayar</strong>.</p>',
+              confirmButtonText: 'Selesai',
+              confirmButtonColor: '#059669'
+            });
+          } else {
+            _toast('Status Free ' + s.namaSiswa + ' berhasil dibatalkan.', 'success');
+          }
+          loadData(true);
+        } catch (e) {
+          _toast('Gagal membatalkan status Free: ' + e.message, 'error');
+        }
+      })
+      .withFailureHandler(function (err) {
+        _toast('Gagal membatalkan status Free: ' + ((err && err.message) || err), 'error');
+      })
+      .apiBatalkanPembayaranAdminSAS(_token(), s.pembayaran.idPembayaran, 'Pembatalan status Free');
+  }
+
+
+  let bulkSiswaList = [];
+
+  function bukaModalBayarMassal() {
+    if (!state.data) return;
+    const allItems = state.data.items || [];
+    bulkSiswaList = allItems.filter(s => selectedIds.has(s.idSiswa) && s.statusBayar !== 'Lunas' && s.statusBayar !== 'Free');
+
+    if (bulkSiswaList.length === 0) {
+      return _toast('Pilih minimal 1 siswa berstatus Belum Bayar.', 'warning');
+    }
+
+    const total = bulkSiswaList.reduce((sum, s) => sum + Number(s.nominalTagihan || 0), 0);
+    document.getElementById('adm-massal-count').textContent = bulkSiswaList.length;
+    document.getElementById('adm-massal-total').textContent = _rp(total);
+    document.getElementById('adm-massal-tanggal').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('adm-massal-metode').value = 'Tunai';
+
+    const listEl = document.getElementById('adm-massal-list');
+    if (listEl) {
+      listEl.innerHTML = bulkSiswaList.map((s, idx) =>
+        '<li class="flex items-center justify-between py-1 border-b border-slate-100 last:border-0">' +
+        '<span>' + (idx + 1) + '. <strong class="text-slate-900">' + _esc(s.namaSiswa) + '</strong> (' + _esc(s.kelas) + ')</span>' +
+        '<span class="font-bold text-emerald-700">' + _rp(s.nominalTagihan) + '</span>' +
+        '</li>'
+      ).join('');
+    }
+
+    const modal = document.getElementById('adm-modal-bayar-massal');
+    const box = document.getElementById('adm-modal-bayar-massal-box');
+    if (!modal || !box) return;
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    requestAnimationFrame(() => {
+      modal.classList.remove('opacity-0');
+      modal.classList.add('opacity-100');
+      box.classList.remove('scale-95');
+      box.classList.add('scale-100');
+    });
+  }
+
+  function tutupModalBayarMassal() {
+    const modal = document.getElementById('adm-modal-bayar-massal');
+    const box = document.getElementById('adm-modal-bayar-massal-box');
+    if (!modal || !box) return;
+
+    modal.classList.remove('opacity-100');
+    modal.classList.add('opacity-0');
+    box.classList.remove('scale-100');
+    box.classList.add('scale-95');
+
+    setTimeout(() => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }, 200);
+  }
+
+  function simpanBayarMassal() {
+    if (!bulkSiswaList || bulkSiswaList.length === 0) return;
+
+    const payload = {
+      idKegiatan: _idKegiatan(),
+      tanggalBayar: document.getElementById('adm-massal-tanggal').value,
+      metode: document.getElementById('adm-massal-metode').value,
+      items: bulkSiswaList.map(s => ({
+        idSiswa: s.idSiswa,
+        namaSiswa: s.namaSiswa,
+        kelas: s.kelas,
+        nominal: Number(s.nominalTagihan || 0)
+      }))
+    };
+
+    const btn = document.getElementById('adm-btn-simpan-massal');
+    const origHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML =
+        '<span class="inline-flex items-center gap-1.5">' +
+        '<svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg>' +
+        'Menyimpan...</span>';
+    }
+
+    const resetBtn = () => {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    };
+
+    google.script.run
+      .withSuccessHandler(function (rawRes) {
+        resetBtn();
+        try {
+          const res = _unwrapRes(rawRes);
+          const jumlah = (res && res.jumlah) || payload.items.length;
+          tutupModalBayarMassal();
+          selectedIds.clear();
+          bulkSiswaList = [];
+
+          if (typeof Swal !== 'undefined') {
+            Swal.fire({
+              icon: 'success',
+              title: 'Pembayaran Massal Berhasil!',
+              html: '<p class="text-xs text-slate-600 mt-1">Sebanyak <strong>' + jumlah + ' siswa</strong> telah berhasil dicatat sebagai <strong class="text-emerald-700">Lunas</strong>.</p>',
+              confirmButtonText: 'Selesai',
+              confirmButtonColor: '#059669'
+            });
+          } else {
+            _toast(jumlah + ' siswa berhasil dicatat Lunas.', 'success');
+          }
+          loadData(true);
+        } catch (e) {
+          console.error('[AdminSAS] simpanBayarMassal error:', e, rawRes);
+          _toast('Gagal menyimpan pembayaran massal: ' + e.message, 'error');
+        }
+      })
+      .withFailureHandler(function (err) {
+        resetBtn();
+        console.error('[AdminSAS] apiCatatPembayaranMassalAdminSAS error:', err);
+        _toast('Gagal menyimpan pembayaran massal: ' + ((err && err.message) || err), 'error');
+      })
+      .apiCatatPembayaranMassalAdminSAS(_token(), payload);
+  }
+
+
   function simpanTarif() {
     const idKeg = _idKegiatan();
     if (!idKeg) return _toast('Pilih kegiatan SAS terlebih dahulu.', 'warning');
@@ -9074,9 +9687,7 @@ window.AdminSASController = (function () {
 
   return {
     init, switchTab, loadData, applyFilter, formatNominalInput,
-    bukaModalBayar, tutupModalBayar, simpanBayarLunas, batalkan,
-    simpanTarif, downloadTemplateExcel, handleExcelUpload, tutupPreviewImport, konfirmasiImportExcel, prosesKenaikanKelas,
-    cetakKwitansi, cetakRekapKelas, cetakBelumKelas, kirimWaBelumKelas, toggleSelectRow, toggleSelectAll, clearSelection
+    bukaModalBayar, tutupModalBayar, simpanBayarLunas, batalkan, bukaModalEdit, tutupModalEdit, simpanEditSiswa, bukaModalHapus, tutupModalHapus, konfirmasiHapusSiswa, simpanTarif, downloadTemplateExcel, handleExcelUpload, tutupPreviewImport, konfirmasiImportExcel, prosesKenaikanKelas, cetakKwitansi, cetakRekapKelas, cetakBelumKelas, kirimWaBelumKelas, toggleSelectRow, toggleSelectAll, clearSelection, bukaModalFree, tutupModalFree, konfirmasiFreeSiswa, batalkanFree, bukaModalBayarMassal, tutupModalBayarMassal, simpanBayarMassal
   };
 })();
 
