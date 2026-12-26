@@ -960,7 +960,7 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
       </div>
     </div>
 
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs">
           <thead>
@@ -968,13 +968,13 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
               <th class="py-3 px-3 w-10 text-center">
                 <input id="adm-check-all" type="checkbox" onchange="AdminSASController.toggleSelectAll(this.checked)" title="Pilih semua siswa Belum Bayar" class="w-4 h-4 rounded border-slate-300 text-cyan-700 focus:ring-cyan-500 cursor-pointer" />
               </th>
-              <th class="py-3 px-3 w-12 text-center">No</th>
-              <th class="py-3 px-4">Nama Siswa</th>
-              <th class="py-3 px-4 text-center">Kelas</th>
-              <th class="py-3 px-4 text-right">Nominal</th>
-              <th class="py-3 px-4 text-center">Status</th>
-              <th class="py-3 px-4">Tanggal / Metode</th>
-              <th class="py-3 px-4 text-center w-56">Aksi</th>
+              <th class="py-3 px-2 w-12 text-center">No</th>
+              <th class="py-3 px-3 min-w-[220px]">Nama Siswa</th>
+              <th class="py-3 px-3 text-center whitespace-nowrap">Kelas</th>
+              <th class="py-3 px-3 text-right whitespace-nowrap">Nominal</th>
+              <th class="py-3 px-3 text-center whitespace-nowrap">Status</th>
+              <th class="py-3 px-3 whitespace-nowrap">Tanggal / Metode</th>
+              <th class="py-3 px-3 text-center whitespace-nowrap w-56">Aksi</th>
             </tr>
           </thead>
           <tbody id="adm-tbody-siswa" class="divide-y divide-slate-100">
@@ -1908,7 +1908,7 @@ const Auth = {
     }
     AppState.isAuthenticated = true;
     AppState.session = session;
-    try { sessionStorage.setItem(this.SESSION_STORAGE_KEY, JSON.stringify(session)); } catch (e) {}
+    try { localStorage.setItem(this.SESSION_STORAGE_KEY, JSON.stringify(session)); } catch (e) {}
     const loginPassEl = document.getElementById('login-password');
     if (loginPassEl) { loginPassEl.value = ''; loginPassEl.type = 'password'; }
     const nameEl = document.getElementById('header-user-name');
@@ -1924,12 +1924,12 @@ const Auth = {
     }
 
     if (typeof applySidebarPermissions === 'function') {
-  applySidebarPermissions(peran);
-}
+      applySidebarPermissions(peran);
+    }
   },
   restoreSession() {
     try {
-      const raw = sessionStorage.getItem(this.SESSION_STORAGE_KEY);
+      const raw = localStorage.getItem(this.SESSION_STORAGE_KEY);
 
       if (!raw) {
         UI.hideLoading();
@@ -1946,7 +1946,7 @@ const Auth = {
         Date.now() <= expiresAtMs;
 
       if (!validUser) {
-        sessionStorage.removeItem(this.SESSION_STORAGE_KEY);
+        localStorage.removeItem(this.SESSION_STORAGE_KEY);
         UI.hideLoading();
         return;
       }
@@ -1954,7 +1954,7 @@ const Auth = {
       let lastRoute = 'dashboard';
 
       try {
-        const storedRoute = sessionStorage.getItem('MI_SAS_LAST_ROUTE_V1');
+        const storedRoute = localStorage.getItem('MI_SAS_LAST_ROUTE_V1');
 
         if (storedRoute && Router.routeMeta[storedRoute]) {
           lastRoute = storedRoute;
@@ -1967,7 +1967,7 @@ const Auth = {
 
       let cachedBootstrap = null;
       try {
-        const rawCache = sessionStorage.getItem(this.BOOTSTRAP_CACHE_KEY);
+        const rawCache = localStorage.getItem(this.BOOTSTRAP_CACHE_KEY);
         if (rawCache) cachedBootstrap = JSON.parse(rawCache);
       } catch (_) {}
 
@@ -1993,7 +1993,7 @@ const Auth = {
 
     } catch (e) {
       try {
-        sessionStorage.removeItem(this.SESSION_STORAGE_KEY);
+        localStorage.removeItem(this.SESSION_STORAGE_KEY);
       } catch (_) {}
 
       UI.hideLoading();
@@ -2002,7 +2002,7 @@ const Auth = {
   applyBootstrapData(d = {}, keepLoading = false) {
     try {
       if (d && typeof d === 'object' && Object.keys(d).length > 0) {
-        sessionStorage.setItem(this.BOOTSTRAP_CACHE_KEY, JSON.stringify(d));
+        localStorage.setItem(this.BOOTSTRAP_CACHE_KEY, JSON.stringify(d));
       }
     } catch (_) {}
 
@@ -2235,13 +2235,13 @@ const Auth = {
       })
       .apiGetDashboardPengisian(token);
   },
-  logout() {
+ logout() {
     const token = AppState.session ? AppState.session.token : '';
 
     UI.showLoading('Mengakhiri sesi administrator...');
 
     try {
-      sessionStorage.removeItem('MI_SAS_LAST_ROUTE_V1');
+      localStorage.removeItem('MI_SAS_LAST_ROUTE_V1');
     } catch (e) {}
 
     if (typeof google !== 'undefined' && google.script && google.script.run && token) {
@@ -2266,8 +2266,8 @@ const Auth = {
     AppState.isAuthenticated = false;
     AppState.session = null;
     try {
-      sessionStorage.removeItem(this.SESSION_STORAGE_KEY);
-      sessionStorage.removeItem(this.BOOTSTRAP_CACHE_KEY);
+      localStorage.removeItem(this.SESSION_STORAGE_KEY);
+      localStorage.removeItem(this.BOOTSTRAP_CACHE_KEY);
     } catch (e) {}
     document.getElementById('app-shell')?.classList.add('hidden');
     document.getElementById('login-view')?.classList.remove('hidden');
@@ -6047,7 +6047,7 @@ const Router = {
     'arsip': { title: 'Arsip Kegiatan', subtitle: 'Riwayat kegiatan SAS terdahulu' },
     'pengaturan': { title: 'Pengaturan Aplikasi', subtitle: 'Identitas madrasah dan logo' }
   },
-  navigate(route) {
+ navigate(route) {
     if (!this.routeMeta[route]) {
       route = 'dashboard';
     }
@@ -6056,7 +6056,7 @@ const Router = {
 
     if (AppState.isAuthenticated) {
       try {
-        sessionStorage.setItem('MI_SAS_LAST_ROUTE_V1', route);
+        localStorage.setItem('MI_SAS_LAST_ROUTE_V1', route);
       } catch (e) {}
     }
 
@@ -8075,7 +8075,7 @@ window.AdminSASController = (function () {
       'MI_SAS_SESSION_V1', 'MI_SAS_TOKEN_V1', 'sas_token',
       'sessionToken', 'token', 'auth_token', 'MI_SAS_AUTH'
     ];
-    const storages = [window.sessionStorage, window.localStorage];
+    const storages = [window.localStorage, window.sessionStorage];
     for (let s = 0; s < storages.length; s++) {
       const st = storages[s];
       if (!st) continue;
@@ -8330,7 +8330,7 @@ window.AdminSASController = (function () {
     applyFilter();
   }
 
-  function applyFilter() {
+function applyFilter() {
     if (!state.data) return;
     const fKelas = (document.getElementById('adm-filter-kelas')?.value || '').trim();
     const fStatus = (document.getElementById('adm-filter-status')?.value || '').trim();
@@ -8375,10 +8375,10 @@ window.AdminSASController = (function () {
         : _rp(s.nominalTagihan);
 
       const badge = lunas
-        ? '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Lunas</span>'
+        ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 whitespace-nowrap">Lunas</span>'
         : isFree
-          ? '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">Free</span>'
-          : '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Belum Bayar</span>';
+          ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200 whitespace-nowrap">Free</span>'
+          : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">Belum Bayar</span>';
 
       const tglMet = lunas && s.pembayaran
         ? _esc(_fmtTgl(s.pembayaran.tanggalBayar)) + ' • <span class="font-semibold text-slate-700">' + _esc(s.pembayaran.metode) + '</span>'
@@ -8391,33 +8391,33 @@ window.AdminSASController = (function () {
 
       let aksi = '';
       if (lunas) {
-        aksi = `<div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
+        aksi = `<div class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                   <button type="button" title="Cetak Kwitansi" onclick="AdminSASController.cetakKwitansi('${_esc(s.idSiswa)}')" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-cyan-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 cursor-pointer transition">${iconCetak}</button>
                   <button type="button" title="Batalkan Pembayaran" onclick="AdminSASController.batalkan('${_esc(s.idSiswa)}')" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 cursor-pointer transition">${iconUndo}</button>
                   ${btnEdit}${btnHapus}
                 </div>`;
       } else if (isFree) {
-        aksi = `<div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
+        aksi = `<div class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                   <button type="button" title="Batalkan Status Free" onclick="AdminSASController.batalkanFree('${_esc(s.idSiswa)}')" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 cursor-pointer transition">${iconUndo}</button>
                   ${btnEdit}${btnHapus}
                 </div>`;
       } else {
-        aksi = `<div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
-                  <button type="button" title="Bayar Lunas" onclick="AdminSASController.bukaModalBayar('${_esc(s.idSiswa)}')" class="h-8 px-2.5 inline-flex items-center justify-center rounded-lg text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer transition">Bayar</button>
+        aksi = `<div class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                  <button type="button" title="Bayar Lunas" onclick="AdminSASController.bukaModalBayar('${_esc(s.idSiswa)}')" class="h-8 px-3 inline-flex items-center justify-center rounded-lg text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer transition">Bayar</button>
                   <button type="button" title="Bebaskan Tagihan (Free)" onclick="AdminSASController.bukaModalFree('${_esc(s.idSiswa)}')" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 cursor-pointer transition">${iconFree}</button>
                   ${btnEdit}${btnHapus}
                 </div>`;
       }
 
       return `<tr class="hover:bg-cyan-50/40 transition ${isChecked ? 'bg-cyan-50/50' : ''}">
-        <td class="py-2.5 px-3 text-center">${checkboxHtml}</td>
-        <td class="py-2.5 px-3 text-center text-slate-500">${idx + 1}</td>
-        <td class="py-2.5 px-4"><div class="font-bold text-slate-900">${_esc(s.namaSiswa)}</div><div class="text-[11px] text-slate-400">${_esc(s.nisn || '-')}</div></td>
-        <td class="py-2.5 px-4 text-center"><span class="px-2 py-0.5 rounded-md bg-slate-100 font-bold text-slate-700">${_esc(s.kelas)}</span></td>
-        <td class="py-2.5 px-4 text-right font-bold text-slate-800 whitespace-nowrap">${nominalHtml}</td>
-        <td class="py-2.5 px-4 text-center">${badge}</td>
-        <td class="py-2.5 px-4 text-slate-600 whitespace-nowrap">${tglMet}</td>
-        <td class="py-2.5 px-4 text-center">${aksi}</td>
+        <td class="py-2.5 px-3 text-center align-middle">${checkboxHtml}</td>
+        <td class="py-2.5 px-2 text-center align-middle text-slate-500">${idx + 1}</td>
+        <td class="py-2.5 px-3 align-middle"><div class="font-bold text-slate-900 leading-tight">${_esc(s.namaSiswa)}</div><div class="text-[11px] text-slate-400 mt-0.5">${_esc(s.nisn || '-')}</div></td>
+        <td class="py-2.5 px-3 text-center align-middle whitespace-nowrap"><span class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-slate-100 text-[11px] font-bold text-slate-700 whitespace-nowrap">${_esc(s.kelas)}</span></td>
+        <td class="py-2.5 px-3 text-right align-middle font-bold text-slate-800 whitespace-nowrap">${nominalHtml}</td>
+        <td class="py-2.5 px-3 text-center align-middle whitespace-nowrap">${badge}</td>
+        <td class="py-2.5 px-3 align-middle text-slate-600 whitespace-nowrap">${tglMet}</td>
+        <td class="py-2.5 px-3 text-center align-middle whitespace-nowrap">${aksi}</td>
       </tr>`;
     }).join('');
 
