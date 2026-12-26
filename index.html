@@ -8327,15 +8327,20 @@ window.AdminSASController = (function () {
     const totalBadge = document.getElementById('adm-kenaikan-total-badge');
     if (!tbody) return;
 
-    // Ambil daftar siswa aktif dari state (sesuaikan jika nama properti di state berbeda)
-    const items = Array.isArray(state.items) ? state.items :
-      Array.isArray(state.allItems) ? state.allItems :
-      Array.isArray(state.siswa) ? state.siswa : [];
+    // Ambil payload dari state.data
+    const payload = state.data || {};
+    const items =
+      Array.isArray(payload.items) ? payload.items :
+      Array.isArray(payload.siswa) ? payload.siswa :
+      Array.isArray(payload.rows) ? payload.rows :
+      Array.isArray(payload.list) ? payload.list :
+      Array.isArray(payload.data) ? payload.data :
+      [];
 
     // Kelompokkan siswa berdasarkan nama kelas
     const kelasMap = {};
     items.forEach(item => {
-      const namaKelas = String(item.kelas || item.namaKelas || '').trim();
+      const namaKelas = String(item.kelas || item.namaKelas || item.nama_kelas || '').trim();
       if (!namaKelas || namaKelas.toLowerCase() === 'lulus' || namaKelas.toLowerCase() === 'alumni') return;
       if (!kelasMap[namaKelas]) kelasMap[namaKelas] = 0;
       kelasMap[namaKelas]++;
