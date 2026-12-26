@@ -8579,7 +8579,7 @@ window.AdminSASController = (function () {
 
     if (tab === 'kenaikan') {
       renderTabelKenaikan();
-    } else if (tab === 'verifikasi' && window.VerifikasiSetoranController) {
+    } else if (tab === 'verifikasi' && typeof VerifikasiSetoranController !== 'undefined') {
       VerifikasiSetoranController.bukaTab();
     }
   }
