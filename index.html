@@ -931,6 +931,7 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
           <option value="">Semua Status</option>
           <option value="Belum Bayar">Belum Bayar</option>
           <option value="Lunas">Lunas</option>
+          <option value="Free">Free / Bebas</option>
         </select>
         <input id="adm-search-nama" type="text" oninput="AdminSASController.applyFilter()" placeholder="Cari nama siswa atau NISN..." class="flex-1 h-10 px-3.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500" />
       </div>
@@ -942,22 +943,42 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
       </div>
     </div>
 
+    <!-- Bar Aksi Massal (muncul otomatis saat ada siswa dipilih) -->
+    <div id="adm-bulk-bar" class="hidden items-center justify-between gap-3 bg-cyan-900 text-white rounded-2xl px-4 py-2.5 shadow-sm">
+      <div class="text-xs font-semibold">
+        <span id="adm-bulk-count" class="font-extrabold">0</span> siswa dipilih
+        <span class="mx-2 text-cyan-400">•</span>
+        Total: <span id="adm-bulk-total" class="font-extrabold text-emerald-300">Rp 0</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="AdminSASController.clearSelection()" class="h-8 px-3 rounded-lg text-xs font-bold text-cyan-100 hover:bg-cyan-800 cursor-pointer transition">
+          Batal Pilih
+        </button>
+        <button type="button" onclick="AdminSASController.bukaModalBayarMassal()" class="h-8 px-3.5 rounded-lg text-xs font-bold bg-emerald-500 hover:bg-emerald-600 text-white cursor-pointer transition">
+          Bayar Terpilih
+        </button>
+      </div>
+    </div>
+
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs">
           <thead>
             <tr class="bg-cyan-50/80 border-b border-cyan-100 text-cyan-900 font-bold uppercase tracking-wider text-[11px]">
-              <th class="py-3 px-4 w-12 text-center">No</th>
+              <th class="py-3 px-3 w-10 text-center">
+                <input id="adm-check-all" type="checkbox" onchange="AdminSASController.toggleSelectAll(this.checked)" title="Pilih semua siswa Belum Bayar" class="w-4 h-4 rounded border-slate-300 text-cyan-700 focus:ring-cyan-500 cursor-pointer" />
+              </th>
+              <th class="py-3 px-3 w-12 text-center">No</th>
               <th class="py-3 px-4">Nama Siswa</th>
               <th class="py-3 px-4 text-center">Kelas</th>
               <th class="py-3 px-4 text-right">Nominal</th>
               <th class="py-3 px-4 text-center">Status</th>
               <th class="py-3 px-4">Tanggal / Metode</th>
-              <th class="py-3 px-4 text-center w-48">Aksi</th>
+              <th class="py-3 px-4 text-center w-56">Aksi</th>
             </tr>
           </thead>
           <tbody id="adm-tbody-siswa" class="divide-y divide-slate-100">
-            <tr><td colspan="7" class="py-10 text-center text-slate-400">Pilih menu untuk memuat data...</td></tr>
+            <tr><td colspan="8" class="py-10 text-center text-slate-400">Pilih menu untuk memuat data...</td></tr>
           </tbody>
         </table>
       </div>
@@ -8081,6 +8102,78 @@ window.AdminSASController = (function () {
     _renderBelumPerKelas();
   }
 
+  const selectedIds = new Set();
+
+  function _getVisibleBelumRows() {
+    if (!state.data) return [];
+    const fKelas = (document.getElementById('adm-filter-kelas')?.value || '').trim();
+    const fStatus = (document.getElementById('adm-filter-status')?.value || '').trim();
+    const q = (document.getElementById('adm-search-nama')?.value || '').toLowerCase().trim();
+
+    return (state.data.items || []).filter(i => {
+      if (fKelas && i.kelas !== fKelas) return false;
+      if (fStatus && i.statusBayar !== fStatus) return false;
+      if (q && i.namaSiswa.toLowerCase().indexOf(q) === -1 && String(i.nisn || '').toLowerCase().indexOf(q) === -1) return false;
+      return i.statusBayar !== 'Lunas' && i.statusBayar !== 'Free';
+    });
+  }
+
+  function _syncBulkBar() {
+    const bar = document.getElementById('adm-bulk-bar');
+    const cntEl = document.getElementById('adm-bulk-count');
+    const totEl = document.getElementById('adm-bulk-total');
+    const checkAll = document.getElementById('adm-check-all');
+    if (!bar) return;
+
+    const allItems = (state.data && state.data.items) || [];
+    let count = 0;
+    let total = 0;
+    allItems.forEach(s => {
+      if (selectedIds.has(s.idSiswa) && s.statusBayar !== 'Lunas' && s.statusBayar !== 'Free') {
+        count++;
+        total += Number(s.nominalTagihan || 0);
+      } else {
+        selectedIds.delete(s.idSiswa);
+      }
+    });
+
+    if (count > 0) {
+      bar.classList.remove('hidden');
+      bar.classList.add('flex');
+      if (cntEl) cntEl.textContent = count;
+      if (totEl) totEl.textContent = _rp(total);
+    } else {
+      bar.classList.add('hidden');
+      bar.classList.remove('flex');
+    }
+
+    if (checkAll) {
+      const visibleBelum = _getVisibleBelumRows();
+      const allChecked = visibleBelum.length > 0 && visibleBelum.every(s => selectedIds.has(s.idSiswa));
+      checkAll.checked = allChecked;
+    }
+  }
+
+  function toggleSelectRow(idSiswa, checked) {
+    if (checked) selectedIds.add(idSiswa);
+    else selectedIds.delete(idSiswa);
+    _syncBulkBar();
+  }
+
+  function toggleSelectAll(checked) {
+    const visibleBelum = _getVisibleBelumRows();
+    visibleBelum.forEach(s => {
+      if (checked) selectedIds.add(s.idSiswa);
+      else selectedIds.delete(s.idSiswa);
+    });
+    applyFilter();
+  }
+
+  function clearSelection() {
+    selectedIds.clear();
+    applyFilter();
+  }
+
   function applyFilter() {
     if (!state.data) return;
     const fKelas = (document.getElementById('adm-filter-kelas')?.value || '').trim();
@@ -8100,52 +8193,101 @@ window.AdminSASController = (function () {
     const tb = document.getElementById('adm-tbody-siswa');
     if (!tb) return;
     if (rows.length === 0) {
-      tb.innerHTML = '<tr><td colspan="7" class="py-10 text-center text-slate-400">Tidak ada data siswa yang sesuai filter.</td></tr>';
+      tb.innerHTML = '<tr><td colspan="8" class="py-10 text-center text-slate-400">Tidak ada data siswa yang sesuai filter.</td></tr>';
+      _syncBulkBar();
       return;
     }
 
+    const iconEdit = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>';
+    const iconHapus = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
+    const iconFree = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>';
+    const iconCetak = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>';
+    const iconUndo = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>';
+
     tb.innerHTML = rows.map((s, idx) => {
       const lunas = s.statusBayar === 'Lunas';
+      const isFree = s.statusBayar === 'Free';
+      const canSelect = !lunas && !isFree;
+      const isChecked = canSelect && selectedIds.has(s.idSiswa);
+
+      const checkboxHtml = canSelect
+        ? `<input type="checkbox" ${isChecked ? 'checked' : ''} onchange="AdminSASController.toggleSelectRow('${_esc(s.idSiswa)}', this.checked)" class="w-4 h-4 rounded border-slate-300 text-cyan-700 focus:ring-cyan-500 cursor-pointer" />`
+        : '<span class="inline-block w-4 h-4"></span>';
+
+      const nominalHtml = isFree
+        ? `<span class="text-slate-400 line-through mr-1">${_rp(s.nominalTagihan)}</span><span class="text-sky-700 font-bold">Rp 0</span>`
+        : _rp(s.nominalTagihan);
+
       const badge = lunas
         ? '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Lunas</span>'
-        : '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Belum Bayar</span>';
+        : isFree
+          ? '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">Free</span>'
+          : '<span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Belum Bayar</span>';
+
       const tglMet = lunas && s.pembayaran
         ? _esc(_fmtTgl(s.pembayaran.tanggalBayar)) + ' • <span class="font-semibold text-slate-700">' + _esc(s.pembayaran.metode) + '</span>'
-        : '<span class="text-slate-400">-</span>';
-      const aksi = lunas
-        ? `<div class="flex items-center justify-center gap-1.5">
-             <button type="button" onclick="AdminSASController.cetakKwitansi('${_esc(s.idSiswa)}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-cyan-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 cursor-pointer">Kwitansi</button>
-             <button type="button" onclick="AdminSASController.batalkan('${_esc(s.idSiswa)}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer">Batal</button>
-           </div>`
-        : `<button type="button" onclick="AdminSASController.bukaModalBayar('${_esc(s.idSiswa)}')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer">Bayar Lunas</button>`;
+        : isFree
+          ? '<span class="text-sky-700 font-medium">Bebas Tagihan</span>'
+          : '<span class="text-slate-400">-</span>';
 
-      return `<tr class="hover:bg-cyan-50/40 transition">
-        <td class="py-2.5 px-4 text-center text-slate-500">${idx + 1}</td>
+      const btnEdit = `<button type="button" title="Edit Data Siswa" onclick="AdminSASController.bukaModalEdit('${_esc(s.idSiswa)}')" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-200 cursor-pointer transition">${iconEdit}</button>`;
+      const btnHapus = `<button type="button" title="Hapus Siswa" onclick="AdminSASController.bukaModalHapus('${_esc(s.idSiswa)}')" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer transition">${iconHapus}</button>`;
+
+      let aksi = '';
+      if (lunas) {
+        aksi = `<div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
+                  <button type="button" title="Cetak Kwitansi" onclick="AdminSASController.cetakKwitansi('${_esc(s.idSiswa)}')" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-cyan-800 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 cursor-pointer transition">${iconCetak}</button>
+                  <button type="button" title="Batalkan Pembayaran" onclick="AdminSASController.batalkan('${_esc(s.idSiswa)}')" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 cursor-pointer transition">${iconUndo}</button>
+                  ${btnEdit}${btnHapus}
+                </div>`;
+      } else if (isFree) {
+        aksi = `<div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
+                  <button type="button" title="Batalkan Status Free" onclick="AdminSASController.batalkanFree('${_esc(s.idSiswa)}')" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 cursor-pointer transition">${iconUndo}</button>
+                  ${btnEdit}${btnHapus}
+                </div>`;
+      } else {
+        aksi = `<div class="flex items-center justify-center gap-1.5 whitespace-nowrap">
+                  <button type="button" title="Bayar Lunas" onclick="AdminSASController.bukaModalBayar('${_esc(s.idSiswa)}')" class="h-8 px-2.5 inline-flex items-center justify-center rounded-lg text-[11px] font-bold text-white bg-emerald-600 hover:bg-emerald-700 cursor-pointer transition">Bayar</button>
+                  <button type="button" title="Bebaskan Tagihan (Free)" onclick="AdminSASController.bukaModalFree('${_esc(s.idSiswa)}')" class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 cursor-pointer transition">${iconFree}</button>
+                  ${btnEdit}${btnHapus}
+                </div>`;
+      }
+
+      return `<tr class="hover:bg-cyan-50/40 transition ${isChecked ? 'bg-cyan-50/50' : ''}">
+        <td class="py-2.5 px-3 text-center">${checkboxHtml}</td>
+        <td class="py-2.5 px-3 text-center text-slate-500">${idx + 1}</td>
         <td class="py-2.5 px-4"><div class="font-bold text-slate-900">${_esc(s.namaSiswa)}</div><div class="text-[11px] text-slate-400">${_esc(s.nisn || '-')}</div></td>
         <td class="py-2.5 px-4 text-center"><span class="px-2 py-0.5 rounded-md bg-slate-100 font-bold text-slate-700">${_esc(s.kelas)}</span></td>
-        <td class="py-2.5 px-4 text-right font-bold text-slate-800">${_rp(s.nominalTagihan)}</td>
+        <td class="py-2.5 px-4 text-right font-bold text-slate-800 whitespace-nowrap">${nominalHtml}</td>
         <td class="py-2.5 px-4 text-center">${badge}</td>
-        <td class="py-2.5 px-4 text-slate-600">${tglMet}</td>
+        <td class="py-2.5 px-4 text-slate-600 whitespace-nowrap">${tglMet}</td>
         <td class="py-2.5 px-4 text-center">${aksi}</td>
       </tr>`;
     }).join('');
+
+    _syncBulkBar();
   }
 
   function _updateKPI(list) {
-    let totalTarget = 0, totalLunas = 0, jmlLunas = 0;
+    let totalTarget = 0, totalLunas = 0, jmlLunas = 0, jmlFree = 0, jmlWajib = 0;
     list.forEach(s => {
+      if (s.statusBayar === 'Free') {
+        jmlFree++;
+        return;
+      }
+      jmlWajib++;
       totalTarget += Number(s.nominalTagihan || 0);
       if (s.statusBayar === 'Lunas') {
         jmlLunas++;
         totalLunas += Number((s.pembayaran && s.pembayaran.nominal) || s.nominalTagihan || 0);
       }
     });
-    const jmlBelum = list.length - jmlLunas;
+    const jmlBelum = jmlWajib - jmlLunas;
     const totalBelum = Math.max(0, totalTarget - totalLunas);
-    const persen = list.length > 0 ? Math.round((jmlLunas / list.length) * 100) : 0;
+    const persen = jmlWajib > 0 ? Math.round((jmlLunas / jmlWajib) * 100) : 0;
 
     document.getElementById('adm-kpi-target').textContent = _rp(totalTarget);
-    document.getElementById('adm-kpi-target-sub').textContent = list.length + ' Siswa aktif';
+    document.getElementById('adm-kpi-target-sub').textContent = jmlWajib + ' Siswa wajib' + (jmlFree > 0 ? ' • ' + jmlFree + ' Free' : '');
     document.getElementById('adm-kpi-lunas').textContent = _rp(totalLunas);
     document.getElementById('adm-kpi-lunas-sub').textContent = jmlLunas + ' Siswa • ' + persen + '%';
     document.getElementById('adm-kpi-belum').textContent = _rp(totalBelum);
@@ -8934,7 +9076,7 @@ window.AdminSASController = (function () {
     init, switchTab, loadData, applyFilter, formatNominalInput,
     bukaModalBayar, tutupModalBayar, simpanBayarLunas, batalkan,
     simpanTarif, downloadTemplateExcel, handleExcelUpload, tutupPreviewImport, konfirmasiImportExcel, prosesKenaikanKelas,
-    cetakKwitansi, cetakRekapKelas, cetakBelumKelas, kirimWaBelumKelas
+    cetakKwitansi, cetakRekapKelas, cetakBelumKelas, kirimWaBelumKelas, toggleSelectRow, toggleSelectAll, clearSelection
   };
 })();
 
