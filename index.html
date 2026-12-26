@@ -5099,33 +5099,24 @@ const PembiayaanController = {
     const requestId = ++this._dashboardRequestId;
     const cleanId = String(idKegiatan || '').trim();
 
-    const pembiayaanEl = document.getElementById(
-      'dashboard-total-pembiayaan'
-    );
-
-    const totalEl = document.getElementById(
-      'dashboard-total-anggaran'
-    );
+    const pembiayaanEl = document.getElementById('dashboard-total-pembiayaan');
+    const totalEl = document.getElementById('dashboard-total-anggaran');
 
     if (!cleanId || !pembiayaanEl || !totalEl) return;
 
     const token = this.getToken();
     if (!token) return;
 
-    const honorTotal = Number(
-      totalEl.getAttribute('data-honor-total') || 0
-    );
+    const honorTotal = Number(totalEl.getAttribute('data-honor-total') || 0);
 
     pembiayaanEl.textContent = 'Memuat...';
     totalEl.textContent = 'Memuat...';
 
-    if (
-      typeof google === 'undefined' ||
-      !google.script ||
-      !google.script.run
-    ) {
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
       pembiayaanEl.textContent = 'Tidak tersedia';
       totalEl.textContent = RupiahUtil.format(honorTotal);
+      totalEl.setAttribute('data-total-anggaran', String(honorTotal));
+      this.loadDashboardAdminSAS(cleanId);
       return;
     }
 
@@ -5134,167 +5125,143 @@ const PembiayaanController = {
         if (
           requestId !== this._dashboardRequestId ||
           AppState.currentRoute !== 'dashboard' ||
-          String(
-            AppState.getActiveKegiatan()?.id_kegiatan || ''
-          ) !== cleanId
-        ) {
-          return;
-        }
-
-        const currentPembiayaanEl = document.getElementById(
-          'dashboard-total-pembiayaan'
-        );
-
-        const currentTotalEl = document.getElementById(
-          'dashboard-total-anggaran'
-        );
-
-        if (!currentPembiayaanEl || !currentTotalEl) return;
-
-        if (
-          !res ||
-          !res.success ||
-          !res.data ||
-          String(res.data.id_kegiatan || '') !== cleanId
-        ) {
-          currentPembiayaanEl.textContent = 'Gagal memuat';
-
-          currentTotalEl.textContent = RupiahUtil.format(
-            Number(
-              currentTotalEl.getAttribute('data-honor-total') || 0
-            )
-          );
-
-          return;
-        }
-
-        const totalPembiayaan = Number(res.data.total || 0);
-
-        const currentHonorTotal = Number(
-          currentTotalEl.getAttribute('data-honor-total') || 0
-        );
-
-        currentPembiayaanEl.textContent =
-          RupiahUtil.format(totalPembiayaan);
-
-        currentTotalEl.textContent = RupiahUtil.format(
-          currentHonorTotal + totalPembiayaan
-        );
-      })
-      .withFailureHandler(err => {
-        if (
-          requestId !== this._dashboardRequestId ||
-          AppState.currentRoute !== 'dashboard' ||
-          String(
-            AppState.getActiveKegiatan()?.id_kegiatan || ''
-          ) !== cleanId
-        ) {
-          return;
-        }
-
-        const currentPembiayaanEl = document.getElementById(
-          'dashboard-total-pembiayaan'
-        );
-
-        const currentTotalEl = document.getElementById(
-          'dashboard-total-anggaran'
-        );
-
-        if (currentPembiayaanEl) {
-          currentPembiayaanEl.textContent = 'Gagal memuat';
-        }
-
-        if (currentTotalEl) {
-          currentTotalEl.textContent = RupiahUtil.format(
-            Number(
-              currentTotalEl.getAttribute('data-honor-total') || 0
-            )
-          );
-        }
-
-        console.warn(
-          'Gagal memuat total Pembiayaan Lainnya:',
-          err && err.message ? err.message : err
-        );
-      })
-      .apiGetTotalPembiayaan(token, cleanId);
-  },
-
-  loadForRekap(idKegiatan) {
-    const requestId = ++this._rekapRequestId;
-    const cleanId = String(idKegiatan || '').trim();
-    const tbody = document.getElementById('rekap-pembiayaan-tbody');
-
-    if (!cleanId || !tbody) return;
-
-    // Tampilkan data cache lebih dulu jika kegiatan sama agar tidak berkedip
-    if (this._loadedKegiatanId === cleanId && Array.isArray(this.rows)) {
-      if (typeof Pages !== 'undefined' && typeof Pages.renderRekapPembiayaanSection === 'function') {
-        Pages.renderRekapPembiayaanSection(this.rows);
-      }
-    } else {
-      tbody.innerHTML = `
-        <tr>
-          <td colspan="10" class="py-3 px-4 text-center text-xs text-slate-400 italic">
-            Memuat rincian pembiayaan lainnya...
-          </td>
-        </tr>`;
-    }
-
-    const token = this.getToken();
-    if (!token || typeof google === 'undefined' || !google.script || !google.script.run) {
-      if (typeof Pages !== 'undefined' && typeof Pages.renderRekapPembiayaanSection === 'function') {
-        Pages.renderRekapPembiayaanSection(this._loadedKegiatanId === cleanId ? this.rows : []);
-      }
-      return;
-    }
-
-    google.script.run
-      .withSuccessHandler(res => {
-        if (
-          requestId !== this._rekapRequestId ||
-          AppState.currentRoute !== 'rekap-keseluruhan' ||
           String(AppState.getActiveKegiatan()?.id_kegiatan || '') !== cleanId
         ) {
           return;
         }
 
-        if (!res || !res.success) {
-          const currentTbody = document.getElementById('rekap-pembiayaan-tbody');
-          if (currentTbody) {
-            currentTbody.innerHTML = `
-              <tr>
-                <td colspan="10" class="py-3 px-4 text-center text-xs text-rose-600">
-                  Gagal memuat rincian pembiayaan lainnya.
-                </td>
-              </tr>`;
-          }
+        const currentPembiayaanEl = document.getElementById('dashboard-total-pembiayaan');
+        const currentTotalEl = document.getElementById('dashboard-total-anggaran');
+        if (!currentPembiayaanEl || !currentTotalEl) return;
+
+        const currentHonorTotal = Number(currentTotalEl.getAttribute('data-honor-total') || 0);
+
+        if (!res || !res.success || !res.data || String(res.data.id_kegiatan || '') !== cleanId) {
+          currentPembiayaanEl.textContent = 'Gagal memuat';
+          currentTotalEl.textContent = RupiahUtil.format(currentHonorTotal);
+          currentTotalEl.setAttribute('data-total-anggaran', String(currentHonorTotal));
+          this.loadDashboardAdminSAS(cleanId);
           return;
         }
 
-        const data = res.data || {};
-        this.currentKegiatanId = cleanId;
-        this._loadedKegiatanId = cleanId;
-        this.rows = (data.rows || []).map(row => this.formatRow(row));
-        this.total = Number(data.total || 0);
+        const totalPembiayaan = Number(res.data.total || 0);
+        const totalAnggaranGabungan = currentHonorTotal + totalPembiayaan;
 
-        if (typeof Pages !== 'undefined' && typeof Pages.renderRekapPembiayaanSection === 'function') {
-          Pages.renderRekapPembiayaanSection(this.rows);
+        currentPembiayaanEl.textContent = RupiahUtil.format(totalPembiayaan);
+        currentTotalEl.textContent = RupiahUtil.format(totalAnggaranGabungan);
+        currentTotalEl.setAttribute('data-total-anggaran', String(totalAnggaranGabungan));
+
+        // Lanjut muat ringkasan Administrasi SAS (Dana Lunas, Surplus/Defisit, Progres Siswa)
+        this.loadDashboardAdminSAS(cleanId);
+      })
+      .withFailureHandler(err => {
+        if (
+          requestId !== this._dashboardRequestId ||
+          AppState.currentRoute !== 'dashboard' ||
+          String(AppState.getActiveKegiatan()?.id_kegiatan || '') !== cleanId
+        ) {
+          return;
         }
+
+        const currentPembiayaanEl = document.getElementById('dashboard-total-pembiayaan');
+        const currentTotalEl = document.getElementById('dashboard-total-anggaran');
+        const currentHonorTotal = Number(currentTotalEl?.getAttribute('data-honor-total') || 0);
+
+        if (currentPembiayaanEl) currentPembiayaanEl.textContent = 'Gagal memuat';
+        if (currentTotalEl) {
+          currentTotalEl.textContent = RupiahUtil.format(currentHonorTotal);
+          currentTotalEl.setAttribute('data-total-anggaran', String(currentHonorTotal));
+        }
+
+        this.loadDashboardAdminSAS(cleanId);
+        console.warn('Gagal memuat total Pembiayaan Lainnya:', err && err.message ? err.message : err);
+      })
+      .apiGetTotalPembiayaan(token, cleanId);
+  },
+
+  loadDashboardAdminSAS(idKegiatan) {
+    const cleanId = String(idKegiatan || '').trim();
+    const token = this.getToken();
+    if (!cleanId || !token || typeof google === 'undefined' || !google.script || !google.script.run) return;
+
+    const danaEl = document.getElementById('dashboard-dana-terkumpul');
+    const danaSubEl = document.getElementById('dashboard-dana-terkumpul-sub');
+    const cardSaldo = document.getElementById('dashboard-card-saldo');
+    const saldoBar = document.getElementById('dashboard-saldo-bar');
+    const saldoLabel = document.getElementById('dashboard-saldo-label');
+    const saldoNominal = document.getElementById('dashboard-saldo-nominal');
+    const saldoSub = document.getElementById('dashboard-saldo-sub');
+    const saldoIconBox = document.getElementById('dashboard-saldo-icon-box');
+
+    const siswaBadge = document.getElementById('dashboard-siswa-badge');
+    const siswaPersen = document.getElementById('dashboard-siswa-persen');
+    const siswaBar = document.getElementById('dashboard-siswa-bar');
+    const siswaLunasText = document.getElementById('dashboard-siswa-lunas-text');
+    const siswaBelumText = document.getElementById('dashboard-siswa-belum-text');
+
+    if (!danaEl) return;
+
+    // Ganti nama endpoint di bawah jika di AdminSASController Anda berbeda
+    google.script.run
+      .withSuccessHandler(res => {
+        if (AppState.currentRoute !== 'dashboard') return;
+        const items = (res && res.success && res.data && Array.isArray(res.data.items))
+          ? res.data.items
+          : [];
+
+        const totalSiswa = items.length;
+        const jmlLunas = items.filter(i => i.statusBayar === 'Lunas').length;
+        const jmlFree = items.filter(i => i.statusBayar === 'Free').length;
+        const jmlBelum = Math.max(0, totalSiswa - jmlLunas - jmlFree);
+
+        const danaTerkumpul = items
+          .filter(i => i.statusBayar === 'Lunas')
+          .reduce((sum, i) => sum + Number(i.nominalTagihan || 0), 0);
+
+        const totalEl = document.getElementById('dashboard-total-anggaran');
+        const totalAnggaran = Number(totalEl?.getAttribute('data-total-anggaran') || totalEl?.getAttribute('data-honor-total') || 0);
+        const selisih = danaTerkumpul - totalAnggaran;
+        const isSurplus = selisih >= 0;
+
+        // 1. Update KPI Dana Terkumpul
+        danaEl.textContent = RupiahUtil.format(danaTerkumpul);
+        if (danaSubEl) danaSubEl.textContent = `${jmlLunas} dari ${totalSiswa} siswa telah lunas`;
+
+        // 2. Update KPI Saldo / Kekurangan secara dinamis
+        if (saldoNominal && saldoLabel && cardSaldo && saldoBar && saldoIconBox) {
+          saldoNominal.textContent = (isSurplus ? '+ ' : '- ') + RupiahUtil.format(Math.abs(selisih));
+
+          if (isSurplus) {
+            saldoLabel.textContent = 'Surplus / Sisa Dana';
+            saldoLabel.className = 'text-xs font-bold uppercase tracking-wider text-emerald-800';
+            saldoNominal.className = 'text-2xl font-black text-emerald-700 mt-2.5 tracking-tight min-h-[2rem] flex items-center';
+            if (saldoSub) saldoSub.textContent = 'Dana lunas sudah menutup 100% anggaran';
+            cardSaldo.className = 'relative overflow-hidden p-5 rounded-2xl bg-gradient-to-br from-white via-white to-emerald-50/70 border border-emerald-200/80 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200';
+            saldoBar.className = 'absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-teal-500';
+            saldoIconBox.className = 'w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0';
+          } else {
+            saldoLabel.textContent = 'Kekurangan Dana';
+            saldoLabel.className = 'text-xs font-bold uppercase tracking-wider text-rose-800';
+            saldoNominal.className = 'text-2xl font-black text-rose-600 mt-2.5 tracking-tight min-h-[2rem] flex items-center';
+            if (saldoSub) saldoSub.textContent = 'Target menutup 100% kebutuhan anggaran';
+            cardSaldo.className = 'relative overflow-hidden p-5 rounded-2xl bg-gradient-to-br from-white via-white to-rose-50/70 border border-rose-200/80 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200';
+            saldoBar.className = 'absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-rose-500 to-amber-500';
+            saldoIconBox.className = 'w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0';
+          }
+        }
+
+        // 3. Update Progres Pembayaran Siswa
+        const persen = totalSiswa > 0 ? Math.min(100, Math.round(((jmlLunas + jmlFree) / totalSiswa) * 100)) : 0;
+        if (siswaBadge) siswaBadge.textContent = `${jmlLunas + jmlFree} / ${totalSiswa} Siswa`;
+        if (siswaPersen) siswaPersen.textContent = `${persen}%`;
+        if (siswaBar) siswaBar.style.width = `${persen}%`;
+        if (siswaLunasText) siswaLunasText.textContent = `${jmlLunas} Lunas • ${jmlFree} Free`;
+        if (siswaBelumText) siswaBelumText.textContent = `${jmlBelum} belum bayar`;
       })
       .withFailureHandler(() => {
-        if (requestId !== this._rekapRequestId || AppState.currentRoute !== 'rekap-keseluruhan') return;
-        const currentTbody = document.getElementById('rekap-pembiayaan-tbody');
-        if (currentTbody) {
-          currentTbody.innerHTML = `
-            <tr>
-              <td colspan="10" class="py-3 px-4 text-center text-xs text-rose-600">
-                Gagal terhubung ke server untuk memuat pembiayaan lainnya.
-              </td>
-            </tr>`;
-        }
+        if (danaEl) danaEl.textContent = 'Rp0';
       })
-      .apiGetPembiayaanByKegiatan(token, cleanId);
+      .apiGetAdministrasiDashboard(token, cleanId);
   },
 
   addRow() {
@@ -6212,24 +6179,15 @@ const Pages = {
 
     const formatTanggalDashboard = (value) => {
       if (!value) return '-';
-
       const raw = String(value).trim();
       const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
-
       let tanggal;
-
       if (match) {
-        tanggal = new Date(
-          Number(match[1]),
-          Number(match[2]) - 1,
-          Number(match[3])
-        );
+        tanggal = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
       } else {
         tanggal = new Date(raw);
       }
-
       if (Number.isNaN(tanggal.getTime())) return raw;
-
       return new Intl.DateTimeFormat('id-ID', {
         day: 'numeric',
         month: 'long',
@@ -6252,12 +6210,10 @@ const Pages = {
               </span>
               <h3 class="text-2xl sm:text-3xl font-extrabold mt-4">Selamat Datang!</h3>
               <p class="text-sm text-cyan-100 mt-2 leading-relaxed">
-                Sistem Pengelolaan Honor Panitia dan Guru SAS
-                MI Miftahul Ulum Anggana.
+                Sistem Pengelolaan Honor Panitia dan Guru SAS MI Miftahul Ulum Anggana.
               </p>
               <p class="text-sm text-white/80 mt-4">
-                Belum ada kegiatan SAS yang tersedia. Silakan buat kegiatan
-                untuk mulai menggunakan sistem.
+                Belum ada kegiatan SAS yang tersedia. Silakan buat kegiatan untuk mulai menggunakan sistem.
               </p>
               <button type="button" onclick="Router.navigate('kegiatan')"
                 class="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-cyan-900 text-sm font-bold hover:bg-cyan-50 transition shadow-md cursor-pointer">
@@ -6296,21 +6252,18 @@ const Pages = {
     const totalHonorPanitia = panitiaAktif.reduce(
       (acc, p) => acc + Number(p.tarif_jabatan_snapshot || 0), 0
     );
-
     const totalHonorGuru = pekerjaanAktif.reduce(
       (acc, p) => acc + HonorController.computePekerjaanRow(activeKeg, p).total_honor_pekerjaan, 0
     );
-
     const totalAnggaran = totalHonorPanitia + totalHonorGuru;
 
     const persentasePengisian = guruAktif.length
       ? Math.min(100, Math.round((pengisianAktif.length / guruAktif.length) * 100))
       : 0;
-
     const belumMengisi = Math.max(0, guruAktif.length - pengisianAktif.length);
 
     return `
-      <div class="space-y-6">
+      <div class="space-y-5">
 
         ${isArchived ? `
           <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -6328,11 +6281,9 @@ const Pages = {
           </div>
         ` : ''}
 
-        <!-- HERO KEGIATAN (2 KOLOM RINGKAS) -->
+        <!-- 1. HERO KEGIATAN -->
         <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-cyan-900 via-cyan-800 to-teal-700 p-6 sm:p-7 text-white shadow-lg">
           <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-
-            <!-- Kolom Kiri: Identitas Kegiatan & Aksi Cepat -->
             <div class="lg:col-span-5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-xs font-semibold">
@@ -6353,8 +6304,8 @@ const Pages = {
 
               <div class="flex flex-wrap gap-2.5 mt-5">
                 <button type="button" onclick="if (String((AppState.session && AppState.session.peran) || '').toUpperCase().trim() === 'BENDAHARA_SAS') { showAccessDeniedModal('Maaf, fitur ini hanya administrator yang dapat menggunakannya.'); } else { Router.navigate('pendataan'); }"
-                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-cyan-900 text-xs font-bold hover:bg-cyan-50 transition shadow-sm cursor-pointer">
-                   Formulir Online Guru
+                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-cyan-900 text-xs font-bold hover:bg-cyan-50 transition shadow-sm cursor-pointer">
+                  Formulir Online Guru
                 </button>
                 <button type="button" onclick="Router.navigate('rekap-keseluruhan')"
                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 border border-white/25 text-white text-xs font-bold hover:bg-white/20 transition cursor-pointer">
@@ -6363,7 +6314,6 @@ const Pages = {
               </div>
             </div>
 
-            <!-- Kolom Kanan: Jadwal Pelaksanaan & Tarif Kegiatan -->
             <div class="lg:col-span-7 lg:border-l lg:border-white/15 lg:pl-7">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs text-cyan-50">
                 <div>
@@ -6391,207 +6341,274 @@ const Pages = {
                 </div>
               </div>
             </div>
-
           </div>
 
           <div class="absolute -right-16 -bottom-24 w-72 h-72 rounded-full border-[38px] border-white/10 pointer-events-none"></div>
           <div class="absolute right-20 -top-24 w-48 h-48 rounded-full bg-white/5 pointer-events-none"></div>
         </div>
 
-        <!-- STATISTIK UTAMA (4 KARTU SERAGAM) -->
-        <div>
-          <div class="flex items-center justify-between mb-3">
-            <div>
-              <h3 class="text-sm font-extrabold text-slate-800">Ringkasan Data</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Statistik kegiatan yang sedang dipilih</p>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-
-            <!-- Kartu 1: Guru Aktif -->
-            <div class="card-surface p-5 relative overflow-hidden">
-              <div class="flex items-center justify-between">
-                <p class="text-xs font-semibold text-slate-500">Guru Aktif</p>
-                <span class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center shrink-0">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m4-10a4 4 0 110-8 4 4 0 010 8zm8-5h5m-2.5-2.5v5"/>
-                  </svg>
-                </span>
-              </div>
-              <p class="text-3xl font-extrabold text-slate-900 mt-3">${guruAktif.length}</p>
-              <p class="text-[11px] text-slate-400 mt-1">Pendidik dan tenaga kependidikan</p>
-            </div>
-
-            <!-- Kartu 2: Mata Pelajaran -->
-            <div class="card-surface p-5 relative overflow-hidden">
-              <div class="flex items-center justify-between">
-                <p class="text-xs font-semibold text-slate-500">Mata Pelajaran</p>
-                <span class="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 4.5A2.5 2.5 0 016.5 2H20v17H6.5A2.5 2.5 0 014 16.5v-12zM4 16.5A2.5 2.5 0 016.5 14H20M8 6h8M8 9h5"/>
-                  </svg>
-                </span>
-              </div>
-              <p class="text-3xl font-extrabold text-slate-900 mt-3">${mapelAktif.length}</p>
-              <p class="text-[11px] text-slate-400 mt-1">Referensi mata pelajaran aktif</p>
-            </div>
-
-            <!-- Kartu 3: Panitia SAS -->
-            <div class="card-surface p-5 relative overflow-hidden">
-              <div class="flex items-center justify-between">
-                <p class="text-xs font-semibold text-slate-500">Panitia SAS</p>
-                <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m4-10a4 4 0 110-8 4 4 0 010 8zm8-5h5m-2.5-2.5v5"/>
-                  </svg>
-                </span>
-              </div>
-              <p class="text-3xl font-extrabold text-slate-900 mt-3">${panitiaAktif.length}</p>
-              <p class="text-[11px] text-slate-400 mt-1">Orang dalam struktur panitia</p>
-            </div>
-
-            <!-- Kartu 4: Total Anggaran SAS (Sorotan Utama) -->
-            <div class="card-surface p-5 relative overflow-hidden bg-gradient-to-br from-amber-50/80 via-white to-orange-50/60 border border-amber-200/80">
-              <div class="flex items-center justify-between">
-                <p class="text-xs font-bold text-amber-800">Total Anggaran SAS</p>
-                <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100 flex items-center justify-center shrink-0">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7zm14 5h.01M15 9h4v6h-4a3 3 0 010-6z"/>
-                  </svg>
-                </span>
-              </div>
-              <p
-                id="dashboard-total-anggaran"
-                data-honor-total="${totalAnggaran}"
-                class="text-2xl sm:text-[26px] font-extrabold text-slate-900 mt-3 tracking-tight min-h-[2.25rem] flex items-center">
-                <span class="inline-flex items-center gap-2.5 text-amber-800/80">
-                  <svg class="w-5 h-5 animate-spin text-amber-600" viewBox="0 0 24 24" fill="none">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-                    <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3.5a4.5 4.5 0 00-4.5 4.5H4z"></path>
-                  </svg>
-                  <span class="inline-block h-5 w-28 rounded-md bg-amber-200/60 animate-pulse"></span>
-                </span>
-              </p>
-              <p class="text-[11px] text-slate-500 mt-1">Akumulasi honor &amp; seluruh pembiayaan</p>
-            </div>
-
-          </div>
-        </div>
-
-        <!-- PROGRES PENDATAAN GURU (TERINTEGRASI TOMBOL REFRESH) -->
-        <div class="card-surface p-5 sm:p-6">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <h3 class="text-sm font-extrabold text-slate-800">Progres Pendataan Guru</h3>
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  ${pengisianAktif.length} / ${guruAktif.length} Guru
-                </span>
-              </div>
-              <p class="text-xs text-slate-500 mt-1">Pemantauan pengisian formulir kegiatan SAS</p>
-              <p
-                id="dashboard-refresh-status"
-                class="hidden text-[11px] text-cyan-700 font-medium mt-1">
-              </p>
-            </div>
-
-            <div class="flex items-center gap-3 self-start sm:self-center">
-              <button
-                id="btn-refresh-guru"
-                type="button"
-                onclick="Auth.refreshDashboardData(true)"
-                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl
-                       border border-cyan-200 bg-cyan-50 text-cyan-700
-                       text-xs font-bold hover:bg-cyan-100
-                       transition disabled:opacity-60 disabled:cursor-wait cursor-pointer">
-                <svg class="w-4 h-4" viewBox="0 0 24 24"
-                     fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M20 7v5h-5"></path>
-                  <path d="M4 17v-5h5"></path>
-                  <path d="M5.6 9a7 7 0 0 1 11.6-2L20 12"></path>
-                  <path d="M4 12l2.8 5a7 7 0 0 0 11.6-2"></path>
+        <!-- 2. STRIP RINGKAS (GURU, MAPEL, PANITIA) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div onclick="Router.navigate('guru')" class="group flex items-center justify-between px-4 py-3 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:border-cyan-300 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-700 border border-cyan-100 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2m4-10a4 4 0 110-8 4 4 0 010 8zm8-5h5m-2.5-2.5v5"/>
                 </svg>
-                <span>Refresh</span>
-              </button>
-              <span class="text-2xl sm:text-3xl font-extrabold text-cyan-800">${persentasePengisian}%</span>
+              </div>
+              <div>
+                <p class="text-[11px] font-semibold text-slate-500">Guru Aktif</p>
+                <p class="text-lg font-extrabold text-slate-900 leading-tight">${guruAktif.length} <span class="text-xs font-medium text-slate-400">Orang</span></p>
+              </div>
             </div>
+            <span class="text-slate-300 group-hover:text-cyan-600 group-hover:translate-x-0.5 transition-all text-sm">→</span>
           </div>
 
-          <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden mt-4">
-            <div class="h-full rounded-full bg-gradient-to-r from-cyan-600 to-teal-500 transition-all duration-500"
-              style="width:${persentasePengisian}%"></div>
+          <div onclick="Router.navigate('mapel')" class="group flex items-center justify-between px-4 py-3 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:border-blue-300 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 border border-blue-100 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 4.5A2.5 2.5 0 016.5 2H20v17H6.5A2.5 2.5 0 014 16.5v-12zM4 16.5A2.5 2.5 0 016.5 14H20M8 6h8M8 9h5"/>
+                </svg>
+              </div>
+              <div>
+                <p class="text-[11px] font-semibold text-slate-500">Mata Pelajaran</p>
+                <p class="text-lg font-extrabold text-slate-900 leading-tight">${mapelAktif.length} <span class="text-xs font-medium text-slate-400">Mapel</span></p>
+              </div>
+            </div>
+            <span class="text-slate-300 group-hover:text-blue-600 group-hover:translate-x-0.5 transition-all text-sm">→</span>
           </div>
 
-          <div class="flex flex-wrap justify-between gap-2 mt-3 text-xs">
-            <span class="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-              </svg>
-              ${pengisianAktif.length} guru sudah mengisi
-            </span>
-            <span class="font-semibold text-amber-700">${belumMengisi} guru belum mengisi</span>
+          <div onclick="Router.navigate('panitia')" class="group flex items-center justify-between px-4 py-3 rounded-2xl bg-white border border-slate-200/80 shadow-sm hover:border-amber-300 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 border border-amber-100 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+              </div>
+              <div>
+                <p class="text-[11px] font-semibold text-slate-500">Panitia SAS</p>
+                <p class="text-lg font-extrabold text-slate-900 leading-tight">${panitiaAktif.length} <span class="text-xs font-medium text-slate-400">Orang</span></p>
+              </div>
+            </div>
+            <span class="text-slate-300 group-hover:text-amber-600 group-hover:translate-x-0.5 transition-all text-sm">→</span>
           </div>
         </div>
 
-        <!-- RINGKASAN ANGGARAN SAS (3 POS SEJAJAR) -->
+        <!-- 3. RINGKASAN KEUANGAN & REALISASI DANA (3 HERO KPI) -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-800">Ringkasan Keuangan &amp; Realisasi Dana SAS</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Perbandingan total kebutuhan anggaran dengan dana administrasi siswa yang sudah lunas</p>
+            </div>
+            <button
+              id="btn-refresh-guru"
+              type="button"
+              onclick="Auth.refreshDashboardData(true)"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-cyan-200 bg-cyan-50 text-cyan-700 text-xs font-bold hover:bg-cyan-100 transition disabled:opacity-60 disabled:cursor-wait cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 7v5h-5"></path><path d="M4 17v-5h5"></path>
+                <path d="M5.6 9a7 7 0 0 1 11.6-2L20 12"></path><path d="M4 12l2.8 5a7 7 0 0 0 11.6-2"></path>
+              </svg>
+              <span>Refresh Data</span>
+            </button>
+          </div>
+          <p id="dashboard-refresh-status" class="hidden text-[11px] text-cyan-700 font-medium mb-2"></p>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+            <!-- KPI 1: Total Kebutuhan Anggaran -->
+            <div class="relative overflow-hidden p-5 rounded-2xl bg-gradient-to-br from-white via-white to-cyan-50/70 border border-cyan-200/80 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
+              <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-cyan-700 to-teal-500"></div>
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="text-xs font-bold uppercase tracking-wider text-cyan-800">Total Kebutuhan Anggaran</p>
+                  <p
+                    id="dashboard-total-anggaran"
+                    data-honor-total="${totalAnggaran}"
+                    class="text-2xl font-black text-slate-900 mt-2.5 tracking-tight min-h-[2rem] flex items-center">
+                    <span class="inline-flex items-center gap-2 text-cyan-800/80">
+                      <svg class="w-5 h-5 animate-spin text-cyan-600" viewBox="0 0 24 24" fill="none">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                        <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3.5a4.5 4.5 0 00-4.5 4.5H4z"></path>
+                      </svg>
+                      <span class="inline-block h-5 w-28 rounded-md bg-cyan-200/60 animate-pulse"></span>
+                    </span>
+                  </p>
+                  <p class="text-[11px] text-slate-500 mt-1">Akumulasi honor &amp; pembiayaan lain</p>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-cyan-100 text-cyan-700 flex items-center justify-center shrink-0">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- KPI 2: Dana Terkumpul (Lunas) -->
+            <div onclick="Router.navigate('administrasi')" class="group relative overflow-hidden p-5 rounded-2xl bg-gradient-to-br from-white via-white to-emerald-50/70 border border-emerald-200/80 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer">
+              <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Dana Terkumpul (Lunas)</p>
+                  <p id="dashboard-dana-terkumpul" class="text-2xl font-black text-emerald-700 mt-2.5 tracking-tight min-h-[2rem] flex items-center">
+                    <span class="text-lg font-bold text-emerald-600/60">Memuat...</span>
+                  </p>
+                  <p id="dashboard-dana-terkumpul-sub" class="text-[11px] text-slate-500 mt-1">Dari pembayaran siswa berstatus Lunas</p>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- KPI 3: Saldo / Kekurangan (Dinamis) -->
+            <div id="dashboard-card-saldo" class="relative overflow-hidden p-5 rounded-2xl bg-gradient-to-br from-white via-white to-amber-50/70 border border-amber-200/80 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
+              <div id="dashboard-saldo-bar" class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-500 to-orange-500"></div>
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p id="dashboard-saldo-label" class="text-xs font-bold uppercase tracking-wider text-amber-800">Selisih / Kekurangan</p>
+                  <p id="dashboard-saldo-nominal" class="text-2xl font-black text-amber-700 mt-2.5 tracking-tight min-h-[2rem] flex items-center">
+                    <span class="text-lg font-bold text-amber-600/60">Menghitung...</span>
+                  </p>
+                  <p id="dashboard-saldo-sub" class="text-[11px] text-slate-500 mt-1">Selisih dana lunas terhadap anggaran</p>
+                </div>
+                <div id="dashboard-saldo-icon-box" class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- 4. DUA PROGRES BAR BERDAMPINGAN (SISWA & GURU) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+          <!-- Progres Pembayaran Siswa -->
+          <div onclick="Router.navigate('administrasi')" class="card-surface p-5 hover:border-emerald-300 hover:shadow-md transition-all duration-200 cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-sm font-extrabold text-slate-800">Progres Pembayaran Siswa</h3>
+                  <span id="dashboard-siswa-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    0 / 0 Siswa
+                  </span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">Pemasukan dari menu Administrasi SAS</p>
+              </div>
+              <span id="dashboard-siswa-persen" class="text-2xl font-extrabold text-emerald-700">0%</span>
+            </div>
+
+            <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden mt-4">
+              <div id="dashboard-siswa-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500" style="width:0%"></div>
+            </div>
+
+            <div class="flex flex-wrap justify-between gap-2 mt-3 text-xs">
+              <span id="dashboard-siswa-lunas-text" class="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
+                0 Lunas • 0 Free
+              </span>
+              <span id="dashboard-siswa-belum-text" class="font-semibold text-rose-600">0 belum bayar</span>
+            </div>
+          </div>
+
+          <!-- Progres Pendataan Guru -->
+          <div class="card-surface p-5 hover:border-cyan-300 hover:shadow-md transition-all duration-200">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-sm font-extrabold text-slate-800">Progres Pendataan Guru</h3>
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-200">
+                    ${pengisianAktif.length} / ${guruAktif.length} Guru
+                  </span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">Pemantauan pengisian formulir kegiatan SAS</p>
+              </div>
+              <span class="text-2xl font-extrabold text-cyan-800">${persentasePengisian}%</span>
+            </div>
+
+            <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden mt-4">
+              <div class="h-full rounded-full bg-gradient-to-r from-cyan-600 to-teal-500 transition-all duration-500"
+                style="width:${persentasePengisian}%"></div>
+            </div>
+
+            <div class="flex flex-wrap justify-between gap-2 mt-3 text-xs">
+              <span class="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                </svg>
+                ${pengisianAktif.length} guru sudah mengisi
+              </span>
+              <span class="font-semibold text-amber-700">${belumMengisi} guru belum mengisi</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 5. RINCIAN ANGGARAN SAS (3 POS SEJAJAR + IKON) -->
         <div>
           <div class="mb-3">
-            <h3 class="text-sm font-extrabold text-slate-800">
-              Ringkasan Anggaran SAS
-            </h3>
-            <p class="text-xs text-slate-500 mt-0.5">
-              Rincian komponen anggaran berdasarkan kegiatan yang sedang dipilih
-            </p>
+            <h3 class="text-sm font-extrabold text-slate-800">Rincian Anggaran Pengeluaran SAS</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Komponen pengeluaran berdasarkan kegiatan yang sedang dipilih</p>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
 
             <!-- Pos 1: Honor Panitia -->
-            <div class="card-surface p-5 border-l-4 border-l-cyan-600">
-              <p class="text-xs font-semibold text-slate-500">
-                Total Honor Panitia
-              </p>
-              <p class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2.5">
-                ${RupiahUtil.format(totalHonorPanitia)}
-              </p>
-              <p class="text-[11px] text-slate-400 mt-1">
-                Berdasarkan struktur dan tarif panitia
-              </p>
+            <div onclick="Router.navigate('panitia')" class="group card-surface p-5 border-l-4 border-l-cyan-600 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer flex items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold text-slate-500">Total Honor Panitia</p>
+                <p class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">${RupiahUtil.format(totalHonorPanitia)}</p>
+                <p class="text-[11px] text-slate-400 mt-1">Berdasarkan struktur dan tarif panitia</p>
+              </div>
+              <span class="w-10 h-10 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+              </span>
             </div>
 
             <!-- Pos 2: Honor Pekerjaan Guru -->
-            <div class="card-surface p-5 border-l-4 border-l-teal-500">
-              <p class="text-xs font-semibold text-slate-500">
-                Total Honor Pekerjaan Guru
-              </p>
-              <p class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2.5">
-                ${RupiahUtil.format(totalHonorGuru)}
-              </p>
-              <p class="text-[11px] text-slate-400 mt-1">
-                Koreksi, naskah, pengawas, dan tambahan
-              </p>
+            <div class="group card-surface p-5 border-l-4 border-l-teal-500 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold text-slate-500">Total Honor Pekerjaan Guru</p>
+                <p class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">${RupiahUtil.format(totalHonorGuru)}</p>
+                <p class="text-[11px] text-slate-400 mt-1">Koreksi, naskah, pengawas, dan tambahan</p>
+              </div>
+              <span class="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+              </span>
             </div>
 
             <!-- Pos 3: Pembiayaan Lainnya -->
-            <div class="card-surface p-5 border-l-4 border-l-violet-500">
-              <p class="text-xs font-semibold text-slate-500">
-                Total Pembiayaan Lainnya
-              </p>
-              <p
-                id="dashboard-total-pembiayaan"
-                class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2.5 min-h-[2rem] flex items-center">
-                <span class="inline-flex items-center gap-2.5 text-violet-700/80">
-                  <svg class="w-5 h-5 animate-spin text-violet-600" viewBox="0 0 24 24" fill="none">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-                    <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3.5a4.5 4.5 0 00-4.5 4.5H4z"></path>
-                  </svg>
-                  <span class="inline-block h-5 w-24 rounded-md bg-violet-100 animate-pulse"></span>
-                </span>
-              </p>
-              <p class="text-[11px] text-slate-400 mt-1">
-                Biaya tambahan kegiatan SAS
-              </p>
+            <div class="group card-surface p-5 border-l-4 border-l-violet-500 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold text-slate-500">Total Pembiayaan Lainnya</p>
+                <p
+                  id="dashboard-total-pembiayaan"
+                  class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2 min-h-[2rem] flex items-center">
+                  <span class="inline-flex items-center gap-2.5 text-violet-700/80">
+                    <svg class="w-5 h-5 animate-spin text-violet-600" viewBox="0 0 24 24" fill="none">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                      <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3.5a4.5 4.5 0 00-4.5 4.5H4z"></path>
+                    </svg>
+                    <span class="inline-block h-5 w-24 rounded-md bg-violet-100 animate-pulse"></span>
+                  </span>
+                </p>
+                <p class="text-[11px] text-slate-400 mt-1">Biaya tambahan kegiatan SAS</p>
+              </div>
+              <span class="w-10 h-10 rounded-xl bg-violet-50 text-violet-700 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
+                </svg>
+              </span>
             </div>
 
           </div>
