@@ -9342,6 +9342,22 @@ function applyFilter() {
       .apiCatatPembayaranMassalAdminSAS(_token(), payload);
   }
 
+  function tutupModalBayarMassal() {
+    const modal = document.getElementById('adm-modal-bayar-massal');
+    const box = document.getElementById('adm-modal-bayar-massal-box');
+    if (!modal || !box) return;
+
+    modal.classList.remove('opacity-100');
+    modal.classList.add('opacity-0');
+    box.classList.remove('scale-100');
+    box.classList.add('scale-95');
+
+    setTimeout(() => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }, 200);
+  }
+
 
   function simpanTarif() {
     const idKeg = _idKegiatan();
