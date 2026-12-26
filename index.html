@@ -2432,13 +2432,23 @@ const GuruController = {
 
     return filtered.map((g, idx) => {
       const isAktif = g.status === 'Aktif';
-      return `<tr>
-        <td>${idx + 1}</td>
-        <td class="font-mono text-xs font-bold text-cyan-800">${g.id_guru}</td>
-        <td class="font-semibold text-slate-900">${LogoUtil.escapeAttr(g.nama_guru)}</td>
-        <td class="text-slate-600">${LogoUtil.escapeAttr(g.nip_nuptk || '-')}</td>
-        <td class="text-slate-600">${LogoUtil.escapeAttr(g.jabatan_dinamik || '-')}</td>
-        <td><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${isAktif ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'}">${g.status}</span></td>
+      const rawJabatan = String(g.jabatan_dinamik || '-').trim();
+      const matchWali = rawJabatan.match(/^(?:Wali Kelas|Guru Kelas)\s+(.+)$/i);
+
+      const jabatanHtml = matchWali
+        ? `<div class="inline-flex items-center gap-1.5 whitespace-nowrap">
+             <span class="text-slate-700 font-medium">Wali Kelas</span>
+             <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-cyan-50 text-cyan-800 border border-cyan-200">${LogoUtil.escapeAttr(matchWali[1].trim())}</span>
+           </div>`
+        : `<span class="text-slate-600 whitespace-nowrap">${LogoUtil.escapeAttr(rawJabatan)}</span>`;
+
+      return `<tr class="align-middle">
+        <td class="whitespace-nowrap text-slate-500">${idx + 1}</td>
+        <td class="whitespace-nowrap font-mono text-xs font-bold text-cyan-800">${g.id_guru}</td>
+        <td class="whitespace-nowrap font-semibold text-slate-900">${LogoUtil.escapeAttr(g.nama_guru)}</td>
+        <td class="whitespace-nowrap font-mono text-xs text-slate-600">${LogoUtil.escapeAttr(g.nip_nuptk || '-')}</td>
+        <td class="whitespace-nowrap">${jabatanHtml}</td>
+        <td class="whitespace-nowrap"><span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${isAktif ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'}">${g.status}</span></td>
         ${canWrite ? `<td class="text-right whitespace-nowrap space-x-2">
           <button type="button" onclick="GuruController.openEditModal('${g.id_guru}')" class="text-xs font-semibold text-cyan-700 hover:underline cursor-pointer">Edit</button>
           <button type="button" onclick="GuruController.toggleStatus('${g.id_guru}', this)" class="text-xs font-semibold ${isAktif ? 'text-amber-700' : 'text-emerald-700'} hover:underline cursor-pointer">${isAktif ? 'Nonaktifkan' : 'Aktifkan'}</button>
