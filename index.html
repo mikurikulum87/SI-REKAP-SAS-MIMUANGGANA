@@ -8558,7 +8558,7 @@ window.AdminSASController = (function () {
     }
     loadData(false);
 
-    if (window.VerifikasiSetoranController) {
+    if (typeof VerifikasiSetoranController !== 'undefined') {
       VerifikasiSetoranController.startPolling();
     }
   }
@@ -10267,12 +10267,15 @@ const VerifikasiSetoranController = {
   },
 
   /**
-   * Memulai auto-polling ringan setiap 60 detik untuk memantau setoran baru.
+   * Memulai auto-polling ringan setiap 30 detik untuk memantau setoran baru.
    */
   startPolling() {
     if (this.pollTimer) clearInterval(this.pollTimer);
     this.cekPendingCount(true);
-    this.pollTimer = setInterval(() => this.cekPendingCount(false), 60000);
+    this.pollTimer = setInterval(() => {
+      if (document.hidden) return; // hemat kuota jika tab browser sedang tidak dibuka
+      this.cekPendingCount(false);
+    }, 30000); // 30 detik
   },
 
   stopPolling() {
@@ -10283,7 +10286,8 @@ const VerifikasiSetoranController = {
   },
 
   /**
-   * Mengecek jumlah setoran berstatus Menunggu Verifikasi & memunculkan pop-up notifikasi.
+   * Mengecek jumlah setoran berstatus Menunggu Verifikasi, memunculkan pop-up,
+   * & menyegarkan data di belakang layar jika ada setoran baru.
    */
   cekPendingCount(isFirstLoad) {
     if (typeof google === 'undefined' || !google.script || !google.script.run) return;
@@ -10296,9 +10300,15 @@ const VerifikasiSetoranController = {
         const count = Number(res.count || 0);
         this._updateBadge(count);
 
+        const adaBaru = this.lastPendingCount >= 0 && count > this.lastPendingCount;
         // Munculkan pop-up saat pertama load jika > 0, atau saat ada setoran baru masuk
-        if (count > 0 && (isFirstLoad || (this.lastPendingCount >= 0 && count > this.lastPendingCount))) {
+        if (count > 0 && (isFirstLoad || adaBaru)) {
           this.showNotifPopup(count);
+        }
+
+        // Jika ada setoran baru masuk, segarkan Tab 5 secara silent (tanpa kedip)
+        if (adaBaru) {
+          this.loadData(true);
         }
         this.lastPendingCount = count;
       })
@@ -10360,14 +10370,14 @@ const VerifikasiSetoranController = {
     this.loadData();
   },
 
-  loadData() {
+  loadData(silent = false) {
     const panel = document.getElementById('panel-verifikasi-setoran');
-    if (panel) {
+    if (panel && !silent) {
       panel.innerHTML = `<div class="p-8 text-center text-sm text-slate-500">Memuat antrean setoran wali kelas...</div>`;
     }
 
     if (typeof google === 'undefined' || !google.script || !google.script.run) {
-      if (panel) panel.innerHTML = `<div class="p-8 text-center text-sm text-rose-600">Koneksi Google Apps Script tidak tersedia.</div>`;
+      if (panel && !silent) panel.innerHTML = `<div class="p-8 text-center text-sm text-rose-600">Koneksi Google Apps Script tidak tersedia.</div>`;
       return;
     }
 
@@ -10375,17 +10385,19 @@ const VerifikasiSetoranController = {
     google.script.run
       .withSuccessHandler(res => {
         if (!res || !res.success) {
-          if (panel) panel.innerHTML = `<div class="p-8 text-center text-sm text-rose-600">${this._esc((res && res.message) || 'Gagal memuat data.')}</div>`;
+          if (panel && !silent) panel.innerHTML = `<div class="p-8 text-center text-sm text-rose-600">${this._esc((res && res.message) || 'Gagal memuat data.')}</div>`;
           return;
         }
         this.items = res.data || [];
         const pendingCount = this.items.filter(x => x.statusVerifikasi === 'Menunggu Verifikasi').length;
         this._updateBadge(pendingCount);
         this.lastPendingCount = pendingCount;
-        this.render();
+        if (panel && !panel.classList.contains('hidden')) {
+          this.render();
+        }
       })
       .withFailureHandler(err => {
-        if (panel) panel.innerHTML = `<div class="p-8 text-center text-sm text-rose-600">Error: ${this._esc(err && err.message ? err.message : err)}</div>`;
+        if (panel && !silent) panel.innerHTML = `<div class="p-8 text-center text-sm text-rose-600">Error: ${this._esc(err && err.message ? err.message : err)}</div>`;
       })
       .apiAdminListSetoran(token);
   },
@@ -10560,9 +10572,9 @@ const VerifikasiSetoranController = {
         UI.closeModal();
         UI.toast(res.message, 'success');
         this.loadData();
-        // Refresh juga data utama Admin SAS jika ada fungsinya
-        if (window.AdminSASController && typeof AdminSASController.refresh === 'function') {
-          AdminSASController.refresh();
+        // Refresh juga data utama Admin SAS (ringkasan & tabel Pembayaran)
+        if (window.AdminSASController && typeof AdminSASController.loadData === 'function') {
+          AdminSASController.loadData(false);
         }
       })
       .withFailureHandler(err => {
