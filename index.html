@@ -2448,6 +2448,141 @@ const GuruController = {
   },
 
 /**
+   * Daftar pilihan Jabatan Pokok standar.
+   */
+  JABATAN_OPTIONS: [
+    'Kepala Madrasah',
+    'Ketua Yayasan',
+    'Guru Kelas',
+    'Guru Bidang',
+    'Guru Mulok',
+    'Staff Tata Usaha'
+  ],
+
+  /**
+   * Mengambil daftar rombel aktif secara dinamis dari data siswa yang sudah dimuat.
+   */
+  _getDaftarRombelAktif() {
+    let items = [];
+    // Ambil dari AdminSASController jika tersedia (ekspos via state atau DOM/global)
+    if (window.AdminSASController && typeof AdminSASController.getDaftarKelasAktif === 'function') {
+      return AdminSASController.getDaftarKelasAktif();
+    }
+    if (window.AppState && Array.isArray(AppState.siswaList)) {
+      items = AppState.siswaList;
+    } else if (window.AppState && Array.isArray(AppState.adminSasItems)) {
+      items = AppState.adminSasItems;
+    }
+
+    const kelasSet = new Set();
+    items.forEach(item => {
+      const k = String(item.kelas || item.namaKelas || item.nama_kelas || '').trim();
+      if (!k || k.toLowerCase() === 'lulus' || k.toLowerCase() === 'alumni') return;
+      kelasSet.add(k);
+    });
+
+    return [...kelasSet].sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+  },
+
+  /**
+   * Memecah nilai jabatan_dinamik menjadi { pokok, rombel } untuk modal Edit.
+   */
+  _parseJabatan(rawValue) {
+    const val = String(rawValue || '').trim();
+    if (!val) return { pokok: 'Guru Kelas', rombel: '' };
+
+    // Cek format "Wali Kelas ..." atau "Guru Kelas ..."
+    const matchWali = val.match(/^(?:Wali Kelas|Guru Kelas)\s+(.+)$/i);
+    if (matchWali) {
+      return { pokok: 'Guru Kelas', rombel: matchWali[1].trim() };
+    }
+    if (/^(?:Wali Kelas|Guru Kelas)$/i.test(val)) {
+      return { pokok: 'Guru Kelas', rombel: '' };
+    }
+
+    const matchStandar = this.JABATAN_OPTIONS.find(j => j.toLowerCase() === val.toLowerCase());
+    if (matchStandar) return { pokok: matchStandar, rombel: '' };
+
+    // Jika jabatan lama kustom
+    return { pokok: val, rombel: '' };
+  },
+
+  /**
+   * Menampilkan / menyembunyikan dropdown Rombel saat Jabatan Pokok berubah.
+   */
+  onChangeJabatan(prefix) {
+    const selJabatan = document.getElementById(`${prefix}-jabatan`);
+    const wrapRombel = document.getElementById(`${prefix}-rombel-wrap`);
+    if (!selJabatan || !wrapRombel) return;
+
+    if (selJabatan.value === 'Guru Kelas') {
+      wrapRombel.classList.remove('hidden');
+    } else {
+      wrapRombel.classList.add('hidden');
+    }
+  },
+
+  /**
+   * Membuat HTML opsi dropdown Jabatan & Rombel yang bisa dipakai bersama untuk Tambah/Edit.
+   */
+  _buildJabatanFields(prefix, currentValue) {
+    const parsed = this._parseJabatan(currentValue);
+    const isCustomPokok = parsed.pokok && !this.JABATAN_OPTIONS.includes(parsed.pokok);
+    const daftarRombel = this._getDaftarRombelAktif();
+
+    const jabatanOptionsHtml = [
+      ...this.JABATAN_OPTIONS.map(j =>
+        `<option value="${LogoUtil.escapeAttr(j)}" ${parsed.pokok === j ? 'selected' : ''}>${LogoUtil.escapeAttr(j)}</option>`
+      ),
+      isCustomPokok
+        ? `<option value="${LogoUtil.escapeAttr(parsed.pokok)}" selected>${LogoUtil.escapeAttr(parsed.pokok)} (Sebelumnya)</option>`
+        : ''
+    ].join('');
+
+    const rombelSudahAda = parsed.rombel && daftarRombel.includes(parsed.rombel);
+    const rombelOptionsHtml = [
+      `<option value="">-- Pilih Rombel / Kelas --</option>`,
+      parsed.rombel && !rombelSudahAda
+        ? `<option value="${LogoUtil.escapeAttr(parsed.rombel)}" selected>${LogoUtil.escapeAttr(parsed.rombel)} (Tidak Aktif / Sebelumnya)</option>`
+        : '',
+      ...daftarRombel.map(k =>
+        `<option value="${LogoUtil.escapeAttr(k)}" ${parsed.rombel === k ? 'selected' : ''}>${LogoUtil.escapeAttr(k)}</option>`
+      )
+    ].join('');
+
+    const showRombel = parsed.pokok === 'Guru Kelas';
+
+    return `
+      <div>
+        <label class="form-label">Jabatan Pokok</label>
+        <select id="${prefix}-jabatan" class="form-input" onchange="GuruController.onChangeJabatan('${prefix}')" required>
+          ${jabatanOptionsHtml}
+        </select>
+      </div>
+      <div id="${prefix}-rombel-wrap" class="${showRombel ? '' : 'hidden'}">
+        <label class="form-label">Wali Kelas / Rombel</label>
+        <select id="${prefix}-rombel" class="form-input">
+          ${rombelOptionsHtml}
+        </select>
+        ${daftarRombel.length === 0
+          ? '<p class="text-[11px] text-amber-600 mt-1">Daftar rombel belum termuat. Buka menu Pembayaran Admin SAS terlebih dahulu agar daftar kelas muncul otomatis.</p>'
+          : '<p class="text-[11px] text-slate-500 mt-1">Opsional. Mengikuti daftar rombel aktif di Pembayaran Admin SAS.</p>'}
+      </div>`;
+  },
+
+  /**
+   * Menggabungkan nilai dropdown Jabatan Pokok + Rombel menjadi string jabatan_dinamik.
+   */
+  _readJabatanValue(prefix) {
+    const pokok = (document.getElementById(`${prefix}-jabatan`)?.value || '').trim();
+    const rombel = (document.getElementById(`${prefix}-rombel`)?.value || '').trim();
+    if (pokok === 'Guru Kelas') {
+      return rombel ? `Wali Kelas ${rombel}` : 'Guru Kelas';
+    }
+    return pokok || 'Guru Madrasah';
+  },
+
+  /**
    * Membuka modal form tambah data guru baru.
    */
   openAddModal() {
@@ -2457,33 +2592,70 @@ const GuruController = {
         <div><label class="form-label">ID Guru (Otomatis)</label><input type="text" class="form-input font-mono bg-slate-50 font-bold text-cyan-800" value="${nextId}" disabled /></div>
         <div><label class="form-label">Nama Lengkap &amp; Gelar</label><input type="text" id="guru-nama" class="form-input" required /></div>
         <div><label class="form-label">NIP / NUPTK (Opsional)</label><input type="text" id="guru-nip" class="form-input" /></div>
-        <div><label class="form-label">Jabatan Pokok</label><input type="text" id="guru-jabatan" class="form-input" value="Guru Madrasah" /></div>
+        ${this._buildJabatanFields('guru', 'Guru Kelas')}
         <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="UI.closeModal()" class="btn-secondary">Batal</button><button type="submit" id="btn-guru-simpan" class="btn-primary">Simpan</button></div>
       </form>`);
   },
 
   /**
-   * Menyimpan data guru baru ke server (Google Apps Script) atau state lokal.
+   * Menyimpan data guru baru dengan pop-up konfirmasi terlebih dahulu.
    */
-  saveNew(e) {
-    e.preventDefault();
+  saveNew(e, force = false, savedPayload = null) {
+    if (e && e.preventDefault) e.preventDefault();
 
-    const payload = {
+    const payload = savedPayload || {
       nama_guru: document.getElementById('guru-nama').value.trim(),
       nip_nuptk: document.getElementById('guru-nip').value.trim() || '-',
-      jabatan_dinamik: document.getElementById('guru-jabatan').value.trim() || 'Guru Madrasah',
+      jabatan_dinamik: this._readJabatanValue('guru'),
       status: 'Aktif'
     };
 
-    if (typeof google !== 'undefined' && google.script && google.script.run) {
-      const btn = e.submitter || document.getElementById('btn-guru-simpan');
-      if (btn && btn.disabled) return;
+    if (!payload.nama_guru) {
+      UI.toast('Nama guru wajib diisi.', 'error');
+      return;
+    }
 
+    // Tahap 1: Tampilkan pop-up konfirmasi dulu
+    if (!force) {
+      window._pendingGuruNewPayload = payload;
+      const esc = v => LogoUtil.escapeAttr(String(v ?? ''));
+      UI.openModal('Konfirmasi Tambah Data Guru', `
+        <div class="space-y-4">
+          <p class="text-sm text-slate-600">Apakah Anda yakin ingin menambahkan data guru berikut?</p>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2 text-xs">
+            <div class="flex justify-between gap-3">
+              <span class="text-slate-500">Nama Lengkap</span>
+              <span class="font-bold text-slate-900 text-right">${esc(payload.nama_guru)}</span>
+            </div>
+            <div class="flex justify-between gap-3">
+              <span class="text-slate-500">NIP / NUPTK</span>
+              <span class="font-semibold text-slate-800 text-right">${esc(payload.nip_nuptk)}</span>
+            </div>
+            <div class="flex justify-between gap-3">
+              <span class="text-slate-500">Jabatan Pokok</span>
+              <span class="font-bold text-cyan-800 text-right">${esc(payload.jabatan_dinamik)}</span>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="UI.closeModal()" class="btn-secondary">Batal</button>
+            <button type="button" id="btn-guru-confirm-new"
+              onclick="GuruController.saveNew(null, true, window._pendingGuruNewPayload)"
+              class="btn-primary">Ya, Simpan Data</button>
+          </div>
+        </div>`);
+      return;
+    }
+
+    // Tahap 2: Eksekusi simpan setelah dikonfirmasi
+    const btn = document.getElementById('btn-guru-confirm-new');
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      if (btn && btn.disabled) return;
       UI.setButtonLoading(btn, true, 'Menyimpan...');
 
       google.script.run
         .withSuccessHandler(res => {
           UI.setButtonLoading(btn, false);
+          window._pendingGuruNewPayload = null;
 
           if (!res || !res.success) {
             UI.toast((res && res.message) || 'Gagal menambah guru.', 'error');
@@ -2501,6 +2673,7 @@ const GuruController = {
         })
         .apiCreateGuru(AppState.session ? AppState.session.token : '', payload);
     } else {
+      window._pendingGuruNewPayload = null;
       const nextId = AppState.generateNextSeqId(AppState.guruList, 'id_guru', 'GRU', 4);
       AppState.guruList.push(Object.assign({ id_guru: nextId }, payload));
       UI.closeModal();
@@ -2519,7 +2692,7 @@ const GuruController = {
       <form onsubmit="GuruController.saveEdit(event, '${g.id_guru}')" class="space-y-4">
         <div><label class="form-label">Nama Lengkap</label><input type="text" id="edit-guru-nama" class="form-input" value="${LogoUtil.escapeAttr(g.nama_guru)}" required /></div>
         <div><label class="form-label">NIP / NUPTK</label><input type="text" id="edit-guru-nip" class="form-input" value="${LogoUtil.escapeAttr(g.nip_nuptk || '')}" /></div>
-        <div><label class="form-label">Jabatan Pokok</label><input type="text" id="edit-guru-jabatan" class="form-input" value="${LogoUtil.escapeAttr(g.jabatan_dinamik || '')}" /></div>
+        ${this._buildJabatanFields('edit-guru', g.jabatan_dinamik || '')}
         <div><label class="form-label">Status</label>
           <select id="edit-guru-status" class="form-input">
             <option value="Aktif" ${g.status === 'Aktif' ? 'selected' : ''}>Aktif</option>
@@ -2531,27 +2704,68 @@ const GuruController = {
   },
 
   /**
-   * Menyimpan perubahan data guru ke server atau state lokal.
+   * Menyimpan perubahan data guru dengan pop-up konfirmasi terlebih dahulu.
    */
-  saveEdit(e, idGuru) {
-    e.preventDefault();
+  saveEdit(e, idGuru, force = false, savedPayload = null) {
+    if (e && e.preventDefault) e.preventDefault();
 
-    const payload = {
+    const payload = savedPayload || {
       nama_guru: document.getElementById('edit-guru-nama').value.trim(),
       nip_nuptk: document.getElementById('edit-guru-nip').value.trim() || '-',
-      jabatan_dinamik: document.getElementById('edit-guru-jabatan').value.trim() || 'Guru Madrasah',
+      jabatan_dinamik: this._readJabatanValue('edit-guru'),
       status: document.getElementById('edit-guru-status').value
     };
 
-    if (typeof google !== 'undefined' && google.script && google.script.run) {
-      const btn = e.submitter || document.getElementById('btn-guru-edit-simpan');
-      if (btn && btn.disabled) return;
+    if (!payload.nama_guru) {
+      UI.toast('Nama guru wajib diisi.', 'error');
+      return;
+    }
 
+    // Tahap 1: Tampilkan pop-up konfirmasi dulu
+    if (!force) {
+      window._pendingGuruEditPayload = payload;
+      const esc = v => LogoUtil.escapeAttr(String(v ?? ''));
+      UI.openModal(`Konfirmasi Perubahan (${idGuru})`, `
+        <div class="space-y-4">
+          <p class="text-sm text-slate-600">Apakah Anda yakin ingin menyimpan perubahan data guru berikut?</p>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2 text-xs">
+            <div class="flex justify-between gap-3">
+              <span class="text-slate-500">Nama Lengkap</span>
+              <span class="font-bold text-slate-900 text-right">${esc(payload.nama_guru)}</span>
+            </div>
+            <div class="flex justify-between gap-3">
+              <span class="text-slate-500">NIP / NUPTK</span>
+              <span class="font-semibold text-slate-800 text-right">${esc(payload.nip_nuptk)}</span>
+            </div>
+            <div class="flex justify-between gap-3">
+              <span class="text-slate-500">Jabatan Pokok</span>
+              <span class="font-bold text-cyan-800 text-right">${esc(payload.jabatan_dinamik)}</span>
+            </div>
+            <div class="flex justify-between gap-3">
+              <span class="text-slate-500">Status</span>
+              <span class="font-bold ${payload.status === 'Aktif' ? 'text-emerald-700' : 'text-red-600'} text-right">${esc(payload.status)}</span>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="UI.closeModal()" class="btn-secondary">Batal</button>
+            <button type="button" id="btn-guru-confirm-edit"
+              onclick="GuruController.saveEdit(null, '${idGuru}', true, window._pendingGuruEditPayload)"
+              class="btn-primary">Ya, Simpan Perubahan</button>
+          </div>
+        </div>`);
+      return;
+    }
+
+    // Tahap 2: Eksekusi simpan perubahan setelah dikonfirmasi
+    const btn = document.getElementById('btn-guru-confirm-edit');
+    if (typeof google !== 'undefined' && google.script && google.script.run) {
+      if (btn && btn.disabled) return;
       UI.setButtonLoading(btn, true, 'Memperbarui...');
 
       google.script.run
         .withSuccessHandler(res => {
           UI.setButtonLoading(btn, false);
+          window._pendingGuruEditPayload = null;
 
           if (!res || !res.success) {
             UI.toast((res && res.message) || 'Gagal memperbarui guru.', 'error');
@@ -2571,6 +2785,7 @@ const GuruController = {
         })
         .apiUpdateGuru(AppState.session ? AppState.session.token : '', idGuru, payload);
     } else {
+      window._pendingGuruEditPayload = null;
       const idx = AppState.guruList.findIndex(item => item.id_guru === idGuru);
       if (idx >= 0) Object.assign(AppState.guruList[idx], payload);
 
@@ -9630,6 +9845,17 @@ function applyFilter() {
       .apiImportSiswaAdminSAS(_token(), rows);
   }
 
+  function getDaftarKelasAktif() {
+    const items = (state.data && Array.isArray(state.data.items)) ? state.data.items : [];
+    const kelasSet = new Set();
+    items.forEach(item => {
+      const k = String(item.kelas || item.namaKelas || item.nama_kelas || '').trim();
+      if (!k || k.toLowerCase() === 'lulus' || k.toLowerCase() === 'alumni') return;
+      kelasSet.add(k);
+    });
+    return [...kelasSet].sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+  }
+
   function _showSuccessModal(title, htmlMsg, theme) {
     const modal = document.getElementById('adm-modal-sukses');
     const box = document.getElementById('adm-modal-sukses-box');
@@ -9978,7 +10204,7 @@ function applyFilter() {
 
   return {
     init, switchTab, loadData, applyFilter, formatNominalInput,
-    bukaModalBayar, tutupModalBayar, simpanBayarLunas, batalkan, bukaModalEdit, tutupModalEdit, simpanEditSiswa, bukaModalHapus, tutupModalHapus, konfirmasiHapusSiswa, simpanTarif, downloadTemplateExcel, handleExcelUpload, tutupPreviewImport, konfirmasiImportExcel, prosesKenaikanKelas, cetakKwitansi, cetakRekapKelas, cetakBelumKelas, kirimWaBelumKelas, toggleSelectRow, toggleSelectAll, clearSelection, bukaModalFree, tutupModalFree, konfirmasiFreeSiswa, batalkanFree, bukaModalBayarMassal, tutupModalBayarMassal, simpanBayarMassal, tutupModalSukses, renderTabelKenaikan, updateLabelTanggalMassal
+    bukaModalBayar, tutupModalBayar, simpanBayarLunas, batalkan, bukaModalEdit, tutupModalEdit, simpanEditSiswa, bukaModalHapus, tutupModalHapus, konfirmasiHapusSiswa, simpanTarif, downloadTemplateExcel, handleExcelUpload, tutupPreviewImport, konfirmasiImportExcel, prosesKenaikanKelas, cetakKwitansi, cetakRekapKelas, cetakBelumKelas, kirimWaBelumKelas, toggleSelectRow, toggleSelectAll, clearSelection, bukaModalFree, tutupModalFree, konfirmasiFreeSiswa, batalkanFree, bukaModalBayarMassal, tutupModalBayarMassal, simpanBayarMassal, tutupModalSukses, renderTabelKenaikan, updateLabelTanggalMassal, getDaftarKelasAktif
   };
 })();
 
