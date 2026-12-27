@@ -8490,9 +8490,19 @@ const SkEditor = {
     const tp = isKeg
       ? String(keg.tahun_ajaran || this._guessTahunPelajaran(today)).trim()
       : this._guessTahunPelajaran(today);
-    const labelKegLengkap = sem && !namaKeg.toLowerCase().includes(sem.toLowerCase())
-      ? `${namaKeg} Semester ${sem}`
-      : namaKeg;
+    // Cegah teks ganda "Semester Semester" jika nama kegiatan sudah memuat kata "Semester"
+    const semClean = sem.replace(/^semester\s+/i, '').trim();
+    const semRegex = semClean
+      ? new RegExp(`\\b${semClean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i')
+      : null;
+    let labelKegLengkap = namaKeg;
+    if (semClean && !semRegex.test(namaKeg)) {
+      const sudahAdaSemester = /\bsemester\b/i.test(namaKeg);
+      labelKegLengkap = sudahAdaSemester
+        ? `${namaKeg} ${semClean}`
+        : `${namaKeg} Semester ${semClean}`;
+    }
+
 
     const kolom = this._presetKolom(isKeg ? 'KEGIATAN' : 'LAINNYA');
     const baris = isKeg
@@ -10011,18 +10021,44 @@ const SkPrint = {
     return '';
   },
 
+  _extractDriveId(url) {
+    const s = String(url || '').trim();
+    const m =
+      s.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i) ||
+      s.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i) ||
+      s.match(/(?:drive|docs)\.google\.com\/(?:open|uc|thumbnail)\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/i);
+    return (m && m[1]) || '';
+  },
+
   _handleLogoError(imgEl) {
-    if (!imgEl) return;
-    const curSrc = imgEl.getAttribute('src') || '';
-    if (!imgEl.dataset.gdriveFallbackTried) {
-      const m = curSrc.match(/drive\.google\.com\/thumbnail\?id=([a-zA-Z0-9_-]+)/i);
-      if (m && m[1]) {
-        imgEl.dataset.gdriveFallbackTried = '1';
-        imgEl.src = `https://drive.google.com/uc?export=view&id=${m[1]}`;
-        return;
+    if (!imgEl) return false;
+    const curSrc = (imgEl.getAttribute('src') || '').trim();
+    let tried = [];
+    try {
+      tried = imgEl.dataset.skTriedUrls ? JSON.parse(imgEl.dataset.skTriedUrls) : [];
+    } catch (_) {
+      tried = [];
+    }
+    if (curSrc && tried.indexOf(curSrc) === -1) tried.push(curSrc);
+
+    const driveId = this._extractDriveId(curSrc);
+    if (driveId) {
+      const candidates = [
+        `https://lh3.googleusercontent.com/d/${driveId}`,
+        `https://drive.google.com/thumbnail?id=${driveId}&sz=w400`,
+        `https://drive.google.com/uc?export=view&id=${driveId}`
+      ];
+      const nextUrl = candidates.find(url => tried.indexOf(url) === -1);
+      if (nextUrl) {
+        tried.push(nextUrl);
+        imgEl.dataset.skTriedUrls = JSON.stringify(tried);
+        imgEl.style.display = '';
+        imgEl.src = nextUrl;
+        return true;
       }
     }
-    // Sembunyikan kolom logo & spacer kanan agar teks kop tetap tepat di tengah
+
+    // Semua URL gagal: sembunyikan kolom logo & spacer kanan agar teks kop tetap tepat di tengah
     const kopTbl = imgEl.closest('.sk-kop-tbl');
     if (kopTbl) {
       kopTbl.querySelectorAll('.sk-kop-logo-cell, .sk-kop-spacer-cell').forEach(td => {
@@ -10031,7 +10067,9 @@ const SkPrint = {
     } else {
       imgEl.style.display = 'none';
     }
+    return false;
   },
+
 
   /* ===================== [B] KERAPATAN FONT & CSS DOKUMEN ===================== */
 
@@ -10247,7 +10285,7 @@ const SkPrint = {
 
   /* ===================== [C] PEMBANGUN HTML HALAMAN 1 & HALAMAN 2 ===================== */
 
-  _buildPage1Html(doc, logoUrl) {
+  _buildPage1Html(doc, logoUrl, isPrintWindow) {
     const p = doc.payload || {};
     const kop = p.kop || {};
     const hdr = p.header || {};
@@ -10268,13 +10306,16 @@ const SkPrint = {
     const namaMadrasahKop = String(kop.nama_madrasah || 'MADRASAH IBTIDAIYAH MIFTAHUL ULUM ANGGANA').trim();
     const isLongNama = namaMadrasahKop.length > 38;
 
+    const onErrorAttr = isPrintWindow
+      ? ''
+      : ` onerror="if(typeof SkPrint!=='undefined'&&typeof SkPrint._handleLogoError==='function'){SkPrint._handleLogoError(this);}"`;
     const kopLogoCell = logoUrl
       ? `<td class="sk-kop-logo-cell">
-           <img src="${this._esc(logoUrl)}" alt="Logo Madrasah" referrerpolicy="no-referrer"
-             onerror="if(window.SkPrint && typeof SkPrint._handleLogoError==='function'){SkPrint._handleLogoError(this);}else{this.style.display='none';}"
+           <img src="${this._esc(logoUrl)}" alt="Logo Madrasah"${onErrorAttr}
              class="sk-kop-logo-img" />
          </td>`
       : '';
+
     const kopSpacerCell = logoUrl ? '<td class="sk-kop-spacer-cell"></td>' : '';
 
     // Susun baris konsiderans (buang butir kosong agar tidak ada label menggantung)
@@ -10937,7 +10978,7 @@ const SkPrint = {
   _buildStandalonePrintHtml(doc, cfg, fontKey, logoUrl) {
     const title = this._esc(this._sanitizeFileName(doc));
     const docCss = this._buildDocCss(cfg, fontKey, '');
-    const p1Html = this._buildPage1Html(doc, logoUrl);
+    const p1Html = this._buildPage1Html(doc, logoUrl, true);
     const p2Html = this._buildPage2Html(doc);
 
     let baseHref = '';
@@ -10952,7 +10993,6 @@ const SkPrint = {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="referrer" content="no-referrer">
   ${baseTag}
   <title>${title}</title>
   <style>
@@ -11059,24 +11099,53 @@ const SkPrint = {
       }
 
       function onImgFail(img, done) {
-        var cur = img.getAttribute('src') || '';
-        if (!img.dataset.gdriveFallbackTried) {
-          var m = cur.match(/drive\\.google\\.com\\/thumbnail\\?id=([a-zA-Z0-9_-]+)/i);
-          if (m && m[1]) {
-            img.dataset.gdriveFallbackTried = '1';
-            img.src = 'https://drive.google.com/uc?export=view&id=' + m[1];
+        var cur = (img.getAttribute('src') || '').trim();
+        var tried = [];
+        try {
+          tried = img.dataset.skTriedUrls ? JSON.parse(img.dataset.skTriedUrls) : [];
+        } catch (_) {
+          tried = [];
+        }
+        if (cur && tried.indexOf(cur) === -1) tried.push(cur);
+
+        var m =
+          cur.match(/lh3\\.googleusercontent\\.com\\/d\\/([a-zA-Z0-9_-]+)/i) ||
+          cur.match(/drive\\.google\\.com\\/file\\/d\\/([a-zA-Z0-9_-]+)/i) ||
+          cur.match(/(?:drive|docs)\\.google\\.com\\/(?:open|uc|thumbnail)\\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/i);
+
+        if (m && m[1]) {
+          var id = m[1];
+          var cands = [
+            'https://lh3.googleusercontent.com/d/' + id,
+            'https://drive.google.com/thumbnail?id=' + id + '&sz=w400',
+            'https://drive.google.com/uc?export=view&id=' + id
+          ];
+          var nextUrl = '';
+          for (var i = 0; i < cands.length; i++) {
+            if (tried.indexOf(cands[i]) === -1) {
+              nextUrl = cands[i];
+              break;
+            }
+          }
+          if (nextUrl) {
+            tried.push(nextUrl);
+            img.dataset.skTriedUrls = JSON.stringify(tried);
+            img.style.display = '';
+            img.src = nextUrl;
             return;
           }
         }
+
         var tbl = img.closest('.sk-kop-tbl');
         if (tbl) {
           var hides = tbl.querySelectorAll('.sk-kop-logo-cell, .sk-kop-spacer-cell');
-          for (var i = 0; i < hides.length; i++) hides[i].style.display = 'none';
+          for (var j = 0; j < hides.length; j++) hides[j].style.display = 'none';
         } else {
           img.style.display = 'none';
         }
         done();
       }
+
 
       function waitAndPrint() {
         if (mulai) return;
