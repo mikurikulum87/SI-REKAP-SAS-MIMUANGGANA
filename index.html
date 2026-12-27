@@ -816,6 +816,10 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18v14H3zM2 3h20v4H2zm7 8h6"/></svg>
         <span>Arsip Kegiatan</span>
       </button>
+      <button type="button" data-route="terbitkan-sk" data-roles="ADMIN" onclick="Router.navigate('terbitkan-sk')" class="nav-item">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6M7 4h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V6a2 2 0 012-2zm7 0v5h5"/></svg>
+        <span>Terbitkan SK</span>
+      </button>
       <button type="button" data-route="pengaturan" data-roles="ADMIN" onclick="Router.navigate('pengaturan')" class="nav-item">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
@@ -2846,19 +2850,24 @@ const Auth = {
       localStorage.removeItem('MI_SAS_LAST_ROUTE_V1');
     } catch (e) {}
 
+    const pesanKeluar = 'Anda telah keluar dari aplikasi.';
+    const selesaiLogout = () => {
+      this.forceClientLogout(pesanKeluar);
+      if (typeof SkUI !== 'undefined' && typeof SkUI.success === 'function') {
+        SkUI.success('Berhasil Keluar', 'Sesi Anda telah diakhiri dengan aman.');
+      }
+    };
+
     if (typeof google !== 'undefined' && google.script && google.script.run && token) {
       google.script.run
-        .withSuccessHandler(() => {
-          this.forceClientLogout('Anda telah keluar dari aplikasi.');
-        })
-        .withFailureHandler(() => {
-          this.forceClientLogout('Anda telah keluar dari aplikasi.');
-        })
+        .withSuccessHandler(() => selesaiLogout())
+        .withFailureHandler(() => selesaiLogout())
         .apiLogout(token);
     } else {
-      this.forceClientLogout('Anda telah keluar dari aplikasi.');
+      selesaiLogout();
     }
   },
+
   forceClientLogout(msg) {
     if (this._dashboardRefreshTimer) {
       clearInterval(this._dashboardRefreshTimer);
@@ -6953,6 +6962,1102 @@ const SettingsController = {
   }
 };
 
+/* =====================================================================
+ * [JS-SK-01] SISTEM POP-UP MANDIRI (SkUI) — Konfirmasi, Sukses & Error
+ * ===================================================================== */
+const SkUI = {
+  _openCount: 0,
+  _prevOverflow: '',
+
+  _esc(val) {
+    return String(val === null || val === undefined ? '' : val).replace(/[&<>"']/g, ch => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[ch]));
+  },
+
+  _ensureStyle() {
+    if (document.getElementById('sk-module-style')) return;
+    const style = document.createElement('style');
+    style.id = 'sk-module-style';
+    style.textContent = `
+      .sk-overlay, .sk-overlay * { box-sizing: border-box; }
+      .sk-overlay {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        background: rgba(15, 23, 42, 0.56);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        opacity: 0;
+        transition: opacity 0.18s ease;
+        font-family: inherit;
+      }
+      .sk-overlay.is-open { opacity: 1; }
+      .sk-overlay.is-closing { opacity: 0; transition: opacity 0.14s ease; }
+
+      #sk-config-overlay { z-index: 9990; }
+      #sk-popup-overlay  { z-index: 10050; }
+
+      .sk-card {
+        position: relative;
+        width: 100%;
+        background: #ffffff;
+        border-radius: 24px;
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        box-shadow: 0 28px 65px -15px rgba(15, 23, 42, 0.36), 0 0 0 1px rgba(15, 23, 42, 0.05);
+        overflow: hidden;
+        transform: scale(0.93) translateY(14px);
+        opacity: 0;
+        transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+      }
+      .sk-overlay.is-open .sk-card { transform: scale(1) translateY(0); opacity: 1; }
+      .sk-overlay.is-closing .sk-card { transform: scale(0.96) translateY(8px); opacity: 0; transition: transform 0.14s ease, opacity 0.12s ease; }
+
+      .sk-popup-card { max-width: 410px; }
+      .sk-modal-card { max-width: 680px; max-height: 92vh; display: flex; flex-direction: column; }
+
+      .sk-aura {
+        position: absolute;
+        top: -58px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 280px;
+        height: 145px;
+        border-radius: 9999px;
+        pointer-events: none;
+      }
+      .sk-popup-body {
+        position: relative;
+        z-index: 1;
+        padding: 28px 24px 18px;
+        text-align: center;
+      }
+      .sk-icon-wrap {
+        position: relative;
+        width: 68px;
+        height: 68px;
+        margin: 0 auto 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .sk-icon-ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 22px;
+        animation: skPulseRing 2.3s ease-out infinite;
+      }
+      .sk-icon-box {
+        position: relative;
+        width: 64px;
+        height: 64px;
+        border-radius: 20px;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      @keyframes skPulseRing {
+        0%   { transform: scale(0.95); opacity: 0.72; }
+        72%  { transform: scale(1.28); opacity: 0; }
+        100% { transform: scale(1.28); opacity: 0; }
+      }
+      .sk-var-success .sk-aura { background: radial-gradient(circle, rgba(16, 185, 129, 0.2) 0%, rgba(16, 185, 129, 0) 72%); }
+      .sk-var-success .sk-icon-ring { background: rgba(16, 185, 129, 0.24); }
+      .sk-var-success .sk-icon-box { background: linear-gradient(135deg, #34d399 0%, #059669 100%); box-shadow: 0 14px 26px -8px rgba(5, 150, 105, 0.5); }
+
+      .sk-var-danger .sk-aura { background: radial-gradient(circle, rgba(244, 63, 94, 0.2) 0%, rgba(244, 63, 94, 0) 72%); }
+      .sk-var-danger .sk-icon-ring { background: rgba(244, 63, 94, 0.24); }
+      .sk-var-danger .sk-icon-box { background: linear-gradient(135deg, #fb7185 0%, #e11d48 100%); box-shadow: 0 14px 26px -8px rgba(225, 29, 72, 0.5); }
+
+      .sk-var-warning .sk-aura { background: radial-gradient(circle, rgba(245, 158, 11, 0.22) 0%, rgba(245, 158, 11, 0) 72%); }
+      .sk-var-warning .sk-icon-ring { background: rgba(245, 158, 11, 0.24); }
+      .sk-var-warning .sk-icon-box { background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%); box-shadow: 0 14px 26px -8px rgba(217, 119, 6, 0.48); }
+
+      .sk-var-primary .sk-aura { background: radial-gradient(circle, rgba(8, 145, 178, 0.2) 0%, rgba(8, 145, 178, 0) 72%); }
+      .sk-var-primary .sk-icon-ring { background: rgba(8, 145, 178, 0.22); }
+      .sk-var-primary .sk-icon-box { background: linear-gradient(135deg, #22d3ee 0%, #0e7490 100%); box-shadow: 0 14px 26px -8px rgba(14, 116, 144, 0.5); }
+
+      .sk-popup-title {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+      }
+      .sk-popup-desc {
+        margin: 8px 0 0;
+        font-size: 13px;
+        color: #64748b;
+        line-height: 1.55;
+      }
+      .sk-detail-box {
+        margin-top: 14px;
+        padding: 10px 12px;
+        border-radius: 13px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        text-align: left;
+        font-size: 12px;
+        color: #334155;
+        line-height: 1.45;
+      }
+      .sk-detail-label {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #64748b;
+        margin-bottom: 2px;
+      }
+      .sk-detail-val {
+        font-weight: 700;
+        color: #0f172a;
+        word-break: break-word;
+      }
+      .sk-popup-footer {
+        padding: 0 24px 24px;
+        display: grid;
+        gap: 10px;
+      }
+      .sk-popup-footer.is-single { grid-template-columns: 1fr; }
+      .sk-popup-footer.is-dual   { grid-template-columns: 1fr 1fr; }
+
+      .sk-btn {
+        height: 42px;
+        padding: 0 16px;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        border: 1px solid transparent;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      }
+      .sk-btn:active { transform: scale(0.97); }
+      .sk-btn:focus-visible { outline: 2px solid #0e7490; outline-offset: 2px; }
+      .sk-btn-cancel { background: #f8fafc; color: #334155; border-color: #e2e8f0; }
+      .sk-btn-cancel:hover { background: #f1f5f9; border-color: #cbd5e1; color: #0f172a; }
+      .sk-btn-primary { background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%); color: #fff; box-shadow: 0 8px 18px -6px rgba(14, 116, 144, 0.52); }
+      .sk-btn-primary:hover { background: linear-gradient(135deg, #0e7490 0%, #155e75 100%); }
+      .sk-btn-success { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #fff; box-shadow: 0 8px 18px -6px rgba(5, 150, 105, 0.5); }
+      .sk-btn-success:hover { background: linear-gradient(135deg, #059669 0%, #047857 100%); }
+      .sk-btn-warning { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #fff; box-shadow: 0 8px 18px -6px rgba(217, 119, 6, 0.48); }
+      .sk-btn-warning:hover { background: linear-gradient(135deg, #d97706 0%, #b45309 100%); }
+      .sk-btn-danger  { background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%); color: #fff; box-shadow: 0 8px 18px -6px rgba(225, 29, 72, 0.52); }
+      .sk-btn-danger:hover  { background: linear-gradient(135deg, #e11d48 0%, #be123c 100%); }
+
+      .sk-close-x {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        z-index: 2;
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: #94a3b8;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+      .sk-close-x:hover { background: #f1f5f9; color: #334155; border-color: #e2e8f0; }
+
+      @media (max-width: 380px) {
+        .sk-popup-footer.is-dual { grid-template-columns: 1fr; }
+        .sk-popup-footer.is-dual .sk-btn-confirm { order: -1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .sk-icon-ring { animation: none; opacity: 0.4; }
+        .sk-overlay, .sk-card, .sk-btn { transition: none !important; }
+      }
+    `;
+    document.head.appendChild(style);
+  },
+
+  _lockScroll() {
+    if (this._openCount === 0) {
+      this._prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
+    this._openCount++;
+  },
+
+  _unlockScroll() {
+    this._openCount = Math.max(0, this._openCount - 1);
+    if (this._openCount === 0) {
+      document.body.style.overflow = this._prevOverflow || '';
+    }
+  },
+
+  _iconSvg(variant) {
+    if (variant === 'success') {
+      return '<svg width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+    }
+    if (variant === 'danger') {
+      return '<svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
+    }
+    if (variant === 'warning') {
+      return '<svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>';
+    }
+    return '<svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+  },
+
+  _openDialog(opts) {
+    this._ensureStyle();
+    const existing = document.getElementById('sk-popup-overlay');
+    if (existing && existing.parentNode) {
+      existing.parentNode.removeChild(existing);
+      this._unlockScroll();
+    }
+
+    const variant = ['success', 'danger', 'warning', 'primary'].includes(opts.variant) ? opts.variant : 'primary';
+    const isConfirm = Boolean(opts.isConfirm);
+    const title = this._esc(opts.title || 'Konfirmasi');
+    const message = this._esc(opts.message || '');
+    const confirmText = this._esc(opts.confirmText || (isConfirm ? 'Ya, Lanjutkan' : 'Oke, Mengerti'));
+    const cancelText = this._esc(opts.cancelText || 'Batal');
+
+    let detailHtml = '';
+    if (opts.detail && (opts.detail.label || opts.detail.value)) {
+      detailHtml = `
+        <div class="sk-detail-box">
+          ${opts.detail.label ? `<div class="sk-detail-label">${this._esc(opts.detail.label)}</div>` : ''}
+          <div class="sk-detail-val">${this._esc(opts.detail.value || '-')}</div>
+          ${opts.detail.sub ? `<div style="font-size:11px;color:#64748b;margin-top:2px;">${this._esc(opts.detail.sub)}</div>` : ''}
+        </div>`;
+    }
+
+    const prevFocused = document.activeElement;
+    this._lockScroll();
+
+    return new Promise(resolve => {
+      const overlay = document.createElement('div');
+      overlay.id = 'sk-popup-overlay';
+      overlay.className = `sk-overlay sk-var-${variant}`;
+      overlay.setAttribute('role', isConfirm ? 'alertdialog' : 'dialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.innerHTML = `
+        <div class="sk-card sk-popup-card">
+          <div class="sk-aura" aria-hidden="true"></div>
+          <button type="button" class="sk-close-x" data-sk-dismiss aria-label="Tutup">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+          <div class="sk-popup-body">
+            <div class="sk-icon-wrap" aria-hidden="true">
+              <div class="sk-icon-ring"></div>
+              <div class="sk-icon-box">${this._iconSvg(variant)}</div>
+            </div>
+            <h3 class="sk-popup-title">${title}</h3>
+            <p class="sk-popup-desc">${message}</p>
+            ${detailHtml}
+          </div>
+          <div class="sk-popup-footer ${isConfirm ? 'is-dual' : 'is-single'}">
+            ${isConfirm ? `<button type="button" class="sk-btn sk-btn-cancel" data-sk-cancel>${cancelText}</button>` : ''}
+            <button type="button" class="sk-btn sk-btn-${variant} sk-btn-confirm" data-sk-ok>${confirmText}</button>
+          </div>
+        </div>
+      `;
+
+      document.body.appendChild(overlay);
+      let closed = false;
+      const focusables = Array.from(overlay.querySelectorAll('button'));
+
+      const close = result => {
+        if (closed) return;
+        closed = true;
+        document.removeEventListener('keydown', onKey, true);
+        overlay.classList.remove('is-open');
+        overlay.classList.add('is-closing');
+        setTimeout(() => {
+          if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+          this._unlockScroll();
+          if (prevFocused && typeof prevFocused.focus === 'function') {
+            try { prevFocused.focus(); } catch (e) {}
+          }
+          resolve(result);
+        }, 150);
+      };
+
+      const onKey = e => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          close(false);
+        } else if (e.key === 'Tab' && focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      };
+
+      document.addEventListener('keydown', onKey, true);
+      overlay.addEventListener('click', e => {
+        if (e.target === overlay) close(false);
+      });
+      overlay.querySelectorAll('[data-sk-dismiss], [data-sk-cancel]').forEach(el => {
+        el.addEventListener('click', () => close(false));
+      });
+      const okBtn = overlay.querySelector('[data-sk-ok]');
+      if (okBtn) okBtn.addEventListener('click', () => close(true));
+
+      requestAnimationFrame(() => {
+        overlay.classList.add('is-open');
+        const initialFocus = isConfirm
+          ? (overlay.querySelector('[data-sk-cancel]') || okBtn)
+          : okBtn;
+        if (initialFocus) {
+          try { initialFocus.focus(); } catch (e) {}
+        }
+      });
+    });
+  },
+
+  confirm(opts) {
+    return this._openDialog(Object.assign({ variant: 'primary', isConfirm: true }, opts || {}));
+  },
+
+  success(title, message, detail) {
+    return this._openDialog({ title: title || 'Berhasil!', message, detail, variant: 'success', isConfirm: false, confirmText: 'Selesai' });
+  },
+
+  error(title, message) {
+    return this._openDialog({ title: title || 'Terjadi Kendala', message, variant: 'danger', isConfirm: false, confirmText: 'Tutup' });
+  },
+
+  warning(title, message) {
+    return this._openDialog({ title: title || 'Perhatian', message, variant: 'warning', isConfirm: false, confirmText: 'Mengerti' });
+  },
+
+  info(title, message) {
+    return this._openDialog({ title: title || 'Informasi', message, variant: 'primary', isConfirm: false, confirmText: 'Mengerti' });
+  }
+};
+
+/* =====================================================================
+ * [JS-SK-02] CONTROLLER TERBITKAN SK (Tahap 2: Daftar, Kop Default & Aksi)
+ * ===================================================================== */
+const SkController = {
+  state: {
+    loaded: false,
+    loading: false,
+    config: {
+      yayasan: 'YAYASAN MIFTAHUL ULUM ANGGANA',
+      label_statistik: 'NSM',
+      nomor_statistik: '111.2.64.02.0022',
+      npsn: '60723235',
+      akreditasi: 'B',
+      alamat_lengkap: 'Jln. Samarinda No. 194, Desa Sungai Mariam, Kec. Anggana, Kab. Kutai Kartanegara 75381',
+      no_hp: '081359929020',
+      email: 'mi_muanggana@yahoo.com',
+      kota_penetapan: 'Anggana',
+      prefix_nomor_sk: 'MI.G.03/MT',
+      tampilkan_nip: 'false',
+      nip_kepala: ''
+    },
+    items: [],
+    stats: { total: 0, draft: 0, diterbitkan: 0, kegiatan: 0, lainnya: 0 },
+    filter: 'SEMUA',
+    search: '',
+    errorMsg: ''
+  },
+
+  _esc(val) {
+    return SkUI._esc(val);
+  },
+
+  _escJsAttr(val) {
+    const safeJs = String(val === null || val === undefined ? '' : val)
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/[\r\n]+/g, ' ');
+    return this._esc(safeJs);
+  },
+
+  _getToken() {
+    return String((typeof AppState !== 'undefined' && AppState.session && AppState.session.token) || '').trim();
+  },
+
+  _isAdmin() {
+    const peran = String((typeof AppState !== 'undefined' && AppState.session && AppState.session.peran) || '').trim().toUpperCase();
+    return peran === 'ADMIN';
+  },
+
+  _setLoading(show, text) {
+    if (typeof UI !== 'undefined') {
+      if (show && typeof UI.showLoading === 'function') UI.showLoading(text || 'Memproses data SK...');
+      if (!show && typeof UI.hideLoading === 'function') UI.hideLoading();
+    }
+  },
+
+  _callServer(methodName, args) {
+    return new Promise((resolve, reject) => {
+      if (typeof google === 'undefined' || !google.script || !google.script.run) {
+        reject(new Error('Koneksi Google Apps Script belum tersedia di halaman ini.'));
+        return;
+      }
+      const list = Array.isArray(args) ? args : [];
+      const runner = google.script.run
+        .withSuccessHandler(res => resolve(res))
+        .withFailureHandler(err => reject(new Error((err && err.message) || 'Gagal menghubungi server Apps Script.')));
+
+      switch (methodName) {
+        case 'apiSkBootstrap':   runner.apiSkBootstrap(list[0]); break;
+        case 'apiSkGetDetail':   runner.apiSkGetDetail(list[0], list[1]); break;
+        case 'apiSkSave':        runner.apiSkSave(list[0], list[1]); break;
+        case 'apiSkSetStatus':   runner.apiSkSetStatus(list[0], list[1], list[2]); break;
+        case 'apiSkDuplicate':   runner.apiSkDuplicate(list[0], list[1]); break;
+        case 'apiSkDelete':      runner.apiSkDelete(list[0], list[1]); break;
+        case 'apiSkSaveConfig':  runner.apiSkSaveConfig(list[0], list[1]); break;
+        default: reject(new Error('Endpoint SK tidak dikenal: ' + methodName));
+      }
+    });
+  },
+
+  _fmtDateIndo(ymd) {
+    const raw = String(ymd || '').trim();
+    if (!raw) return '-';
+    const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const m = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) {
+      const mo = Number(m[2]), d = Number(m[3]);
+      if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return `${d} ${bulan[mo - 1]} ${m[1]}`;
+    }
+    return raw;
+  },
+
+  _fmtUpdated(ts) {
+    const raw = String(ts || '').trim();
+    if (!raw) return '-';
+    const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const m = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[T\s](\d{2}:\d{2})/);
+    if (m) {
+      const mo = Number(m[2]), d = Number(m[3]);
+      if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return `${d} ${bulan[mo - 1]} ${m[1]} • ${m[4]}`;
+    }
+    return raw;
+  },
+
+  _exampleNomor(prefix) {
+    const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+    const now = new Date();
+    const p = String(prefix || 'MI.G.03/MT').trim() || 'MI.G.03/MT';
+    return `${p}/SK-SAS/___/${roman[now.getMonth()]}/${now.getFullYear()}`;
+  },
+
+  _recomputeStats() {
+    const stats = { total: 0, draft: 0, diterbitkan: 0, kegiatan: 0, lainnya: 0 };
+    this.state.items.forEach(item => {
+      stats.total++;
+      if (item.status === 'Diterbitkan') stats.diterbitkan++;
+      else stats.draft++;
+      if (item.jenis_sk === 'KEGIATAN') stats.kegiatan++;
+      else stats.lainnya++;
+    });
+    this.state.stats = stats;
+  },
+
+  _getFilteredItems() {
+    const f = this.state.filter || 'SEMUA';
+    const q = String(this.state.search || '').trim().toLowerCase();
+    return this.state.items.filter(item => {
+      if (f === 'Draft' && item.status !== 'Draft') return false;
+      if (f === 'Diterbitkan' && item.status !== 'Diterbitkan') return false;
+      if (f === 'KEGIATAN' && item.jenis_sk !== 'KEGIATAN') return false;
+      if (f === 'LAINNYA' && item.jenis_sk !== 'LAINNYA') return false;
+      if (q) {
+        const hay = `${item.id_sk} ${item.nomor_sk} ${item.tentang} ${item.tahun_pelajaran}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  },
+
+  renderShell() {
+    return `<div id="sk-page-root" class="space-y-4">${this._renderListHtml()}</div>`;
+  },
+
+  init() {
+    if (!this._isAdmin()) {
+      if (typeof Router !== 'undefined' && typeof Router.navigate === 'function') {
+        Router.navigate('dashboard');
+      }
+      return;
+    }
+    this._rerender();
+    if (!this.state.loaded && !this.state.loading) {
+      this.loadBootstrap(false);
+    }
+  },
+
+  async loadBootstrap(showSuccessPopup) {
+    if (!this._isAdmin()) return;
+    const token = this._getToken();
+    if (!token) {
+      SkUI.error('Sesi Tidak Ditemukan', 'Silakan login kembali sebagai Administrator untuk mengakses menu Terbitkan SK.');
+      return;
+    }
+
+    this.state.loading = true;
+    this.state.errorMsg = '';
+    this._rerender();
+
+    try {
+      if (showSuccessPopup) this._setLoading(true, 'Memuat ulang data SK...');
+      const res = await this._callServer('apiSkBootstrap', [token]);
+      if (!res || !res.success) {
+        throw new Error((res && res.message) || 'Gagal memuat daftar SK dari server.');
+      }
+      const data = res.data || {};
+      this.state.config = Object.assign({}, this.state.config, data.config || {});
+      this.state.items = Array.isArray(data.items) ? data.items : [];
+      this._recomputeStats();
+      this.state.loaded = true;
+      this.state.loading = false;
+      this._rerender();
+
+      if (showSuccessPopup) {
+        this._setLoading(false);
+        await SkUI.success('Data Diperbarui', `Daftar SK (${this.state.stats.total} dokumen) dan kop default berhasil dimuat ulang dari Google Sheets.`);
+      }
+    } catch (err) {
+      this.state.loading = false;
+      this.state.errorMsg = err.message || 'Gagal memuat data SK.';
+      this._rerender();
+      if (showSuccessPopup) this._setLoading(false);
+      await SkUI.error('Gagal Memuat Data SK', this.state.errorMsg);
+    }
+  },
+
+  _rerender() {
+    const root = document.getElementById('sk-page-root');
+    if (root) root.innerHTML = this._renderListHtml();
+  },
+
+  _renderTableBodyHtml() {
+    if (this.state.loading && !this.state.loaded) {
+      return `<tr><td colspan="6" class="py-10 text-center text-xs text-slate-400">Memuat daftar SK dari Google Sheets...</td></tr>`;
+    }
+    if (this.state.errorMsg && !this.state.loaded) {
+      return `<tr><td colspan="6" class="py-10 text-center text-xs text-rose-600">${this._esc(this.state.errorMsg)}</td></tr>`;
+    }
+
+    const filtered = this._getFilteredItems();
+    if (filtered.length === 0) {
+      const hasQuery = Boolean(String(this.state.search || '').trim()) || this.state.filter !== 'SEMUA';
+      return `
+        <tr>
+          <td colspan="6" class="py-12 px-4 text-center">
+            <div class="max-w-sm mx-auto space-y-2">
+              <p class="text-sm font-bold text-slate-700">${hasQuery ? 'Tidak ada SK yang cocok' : 'Belum ada dokumen SK'}</p>
+              <p class="text-xs text-slate-500">${hasQuery
+                ? 'Coba ubah kata kunci pencarian atau pilih tab filter Semua.'
+                : 'Klik tombol "+ SK Kegiatan SAS" untuk menarik panitia otomatis, atau "+ SK Lainnya" untuk membuat SK mandiri.'}</p>
+            </div>
+          </td>
+        </tr>`;
+    }
+
+    return filtered.map((item, idx) => {
+      const isPub = item.status === 'Diterbitkan';
+      const isKeg = item.jenis_sk === 'KEGIATAN';
+      const idJs = this._escJsAttr(item.id_sk);
+      const nomorText = item.nomor_sk
+        ? `<span class="font-mono text-[11px] font-bold text-cyan-900">${this._esc(item.nomor_sk)}</span>`
+        : `<span class="text-[11px] italic text-amber-700">Nomor belum diisi</span>`;
+
+      return `
+        <tr class="align-middle hover:bg-slate-50/80 transition">
+          <td class="py-3 pl-4 pr-2 text-center text-xs font-semibold text-slate-400 tabular-nums whitespace-nowrap">${idx + 1}</td>
+          <td class="py-3 px-2.5 min-w-[260px]">
+            <p class="font-bold text-slate-900 text-xs sm:text-[13px] leading-snug">${this._esc(item.tentang)}</p>
+            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+              ${nomorText}
+              <span class="text-slate-300">•</span>
+              <span class="font-mono text-[10px] text-slate-400">${this._esc(item.id_sk)}</span>
+            </div>
+          </td>
+          <td class="py-3 px-2.5 text-center whitespace-nowrap">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${isKeg ? 'bg-cyan-50 text-cyan-800 border-cyan-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200'}">
+              ${isKeg ? 'SK Kegiatan' : 'SK Lainnya'}
+            </span>
+          </td>
+          <td class="py-3 px-2.5 whitespace-nowrap">
+            <div class="text-xs font-semibold text-slate-800">${this._esc(this._fmtDateIndo(item.tanggal_sk))}</div>
+            <div class="text-[11px] text-slate-500">TP ${this._esc(item.tahun_pelajaran || '-')} • <span title="Diperbarui terakhir">${this._esc(this._fmtUpdated(item.updated_at))}</span></div>
+          </td>
+          <td class="py-3 px-2.5 text-center whitespace-nowrap">
+            <button type="button" onclick="SkController.confirmToggleStatus('${idJs}')" title="Klik untuk ubah status"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${isPub ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'}">
+              <span class="w-1.5 h-1.5 rounded-full ${isPub ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
+              <span>${this._esc(item.status)}</span>
+            </button>
+          </td>
+          <td class="py-3 pl-2.5 pr-4 text-right whitespace-nowrap">
+            <div class="inline-flex items-center justify-end gap-1.5">
+              <button type="button" onclick="SkController.openEdit('${idJs}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer">Edit</button>
+              <button type="button" onclick="SkController.printById('${idJs}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-50 text-cyan-800 border border-cyan-200 hover:bg-cyan-100 cursor-pointer">Cetak</button>
+              <button type="button" onclick="SkController.confirmDuplicate('${idJs}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer">Duplikat</button>
+              <button type="button" onclick="SkController.confirmDelete('${idJs}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 cursor-pointer">Hapus</button>
+            </div>
+          </td>
+        </tr>`;
+    }).join('');
+  },
+
+  _renderListHtml() {
+    const s = this.state.stats;
+    const f = this.state.filter;
+    const tabs = [
+      { key: 'SEMUA', label: 'Semua', count: s.total },
+      { key: 'Draft', label: 'Draft', count: s.draft },
+      { key: 'Diterbitkan', label: 'Diterbitkan', count: s.diterbitkan },
+      { key: 'KEGIATAN', label: 'SK Kegiatan', count: s.kegiatan },
+      { key: 'LAINNYA', label: 'SK Lainnya', count: s.lainnya }
+    ].map(t => {
+      const active = f === t.key;
+      return `
+        <button type="button" onclick="SkController.setFilter('${t.key}')"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap ${active ? 'bg-cyan-700 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-cyan-50 hover:text-cyan-800'}">
+          <span>${t.label}</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none tabular-nums ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}">${t.count}</span>
+        </button>`;
+    }).join('');
+
+    return `
+      <!-- 4 Kartu Ringkasan -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="card-surface px-4 py-3 flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6M7 4h7l5 5v11a2 2 0 01-2 2H7a2 2 0 01-2-2V6a2 2 0 012-2z"/></svg>
+          </div>
+          <div>
+            <p class="text-[11px] font-medium text-slate-500">Total SK</p>
+            <p class="text-lg font-extrabold text-slate-900 leading-tight tabular-nums">${s.total}</p>
+          </div>
+        </div>
+        <div class="card-surface px-4 py-3 flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+          </div>
+          <div>
+            <p class="text-[11px] font-medium text-slate-500">Draft</p>
+            <p class="text-lg font-extrabold text-amber-700 leading-tight tabular-nums">${s.draft}</p>
+          </div>
+        </div>
+        <div class="card-surface px-4 py-3 flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+          <div>
+            <p class="text-[11px] font-medium text-slate-500">Diterbitkan</p>
+            <p class="text-lg font-extrabold text-emerald-700 leading-tight tabular-nums">${s.diterbitkan}</p>
+          </div>
+        </div>
+        <div class="card-surface px-4 py-3 flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </div>
+          <div>
+            <p class="text-[11px] font-medium text-slate-500">SK Kegiatan SAS</p>
+            <p class="text-lg font-extrabold text-indigo-700 leading-tight tabular-nums">${s.kegiatan}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel Daftar SK -->
+      <div class="card-surface overflow-hidden">
+        <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Arsip &amp; Draft Surat Keputusan (SK)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Terbitkan SK Kegiatan SAS otomatis dari Struktur Panitia atau buat SK Lainnya secara mandiri. Khusus Administrator.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="SkController.openConfigModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition cursor-pointer whitespace-nowrap">
+              <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Atur Kop Default</span>
+            </button>
+            <button type="button" onclick="SkController.openCreateLainnya()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-50 text-cyan-900 border border-cyan-200 hover:bg-cyan-100 transition cursor-pointer whitespace-nowrap">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              <span>SK Lainnya</span>
+            </button>
+            <button type="button" onclick="SkController.openCreateKegiatan()" class="btn-primary inline-flex items-center gap-1.5 whitespace-nowrap">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              <span>SK Kegiatan SAS</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="px-5 py-3.5 bg-cyan-50/40 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">${tabs}</div>
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1 md:w-64">
+              <input type="text" value="${this._esc(this.state.search)}" oninput="SkController.setSearch(this.value)"
+                placeholder="Cari nomor, tentang, tahun..."
+                class="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-600" />
+              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+            </div>
+            <button type="button" onclick="SkController.loadBootstrap(true)" title="Muat Ulang Data SK"
+              class="h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-cyan-800 transition cursor-pointer shrink-0">
+              Muat Ulang
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="w-10 pl-4 pr-2 text-center whitespace-nowrap">No</th>
+                <th class="px-2.5 whitespace-nowrap">Nomor &amp; Tentang SK</th>
+                <th class="px-2.5 text-center whitespace-nowrap">Jenis</th>
+                <th class="px-2.5 whitespace-nowrap">Tanggal &amp; Tahun</th>
+                <th class="px-2.5 text-center whitespace-nowrap">Status</th>
+                <th class="pl-2.5 pr-4 text-right whitespace-nowrap">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="sk-table-tbody">${this._renderTableBodyHtml()}</tbody>
+          </table>
+        </div>
+      </div>`;
+  },
+
+  setFilter(key) {
+    this.state.filter = key || 'SEMUA';
+    this._rerender();
+  },
+
+  setSearch(val) {
+    this.state.search = String(val || '');
+    const tbody = document.getElementById('sk-table-tbody');
+    if (tbody) tbody.innerHTML = this._renderTableBodyHtml();
+  },
+
+  async confirmToggleStatus(idSk) {
+    const item = this.state.items.find(x => x.id_sk === idSk);
+    if (!item) return;
+
+    const nextStatus = item.status === 'Diterbitkan' ? 'Draft' : 'Diterbitkan';
+    if (nextStatus === 'Diterbitkan' && !String(item.nomor_sk || '').trim()) {
+      await SkUI.warning('Nomor SK Belum Diisi', 'Silakan lengkapi Nomor SK terlebih dahulu melalui tombol Edit sebelum mengubah status menjadi Diterbitkan.');
+      return;
+    }
+
+    const ok = await SkUI.confirm({
+      title: nextStatus === 'Diterbitkan' ? 'Terbitkan SK Ini?' : 'Kembalikan ke Draft?',
+      message: nextStatus === 'Diterbitkan'
+        ? 'Status SK akan diubah menjadi Diterbitkan. Dokumen tetap dapat diedit, diduplikat, dan dicetak kapan saja.'
+        : 'Status SK akan dikembalikan menjadi Draft untuk penyuntingan lanjutan.',
+      detail: { label: item.nomor_sk || 'Tanpa Nomor', value: item.tentang },
+      confirmText: nextStatus === 'Diterbitkan' ? 'Ya, Terbitkan' : 'Ya, Jadikan Draft',
+      variant: nextStatus === 'Diterbitkan' ? 'success' : 'warning'
+    });
+    if (!ok) return;
+
+    try {
+      this._setLoading(true, `Mengubah status menjadi ${nextStatus}...`);
+      const res = await this._callServer('apiSkSetStatus', [this._getToken(), idSk, nextStatus]);
+      this._setLoading(false);
+      if (!res || !res.success) {
+        throw new Error((res && res.message) || 'Gagal mengubah status SK.');
+      }
+
+      const idx = this.state.items.findIndex(x => x.id_sk === idSk);
+      if (idx >= 0 && res.data) this.state.items[idx] = res.data;
+      this._recomputeStats();
+      this._rerender();
+
+      await SkUI.success(
+        nextStatus === 'Diterbitkan' ? 'SK Berhasil Diterbitkan!' : 'Status Diubah ke Draft',
+        res.message || `Status SK berhasil diperbarui menjadi ${nextStatus}.`,
+        { label: 'Nomor SK', value: (res.data && res.data.nomor_sk) || item.nomor_sk || '-' }
+      );
+    } catch (err) {
+      this._setLoading(false);
+      await SkUI.error('Gagal Mengubah Status', err.message);
+    }
+  },
+
+  async confirmDuplicate(idSk) {
+    const item = this.state.items.find(x => x.id_sk === idSk);
+    if (!item) return;
+
+    const ok = await SkUI.confirm({
+      title: 'Duplikat Dokumen SK?',
+      message: 'Salinan baru akan dibuat dengan status Draft sehingga Anda bebas mengubah nomor, tahun, maupun isinya tanpa mengubah SK asli.',
+      detail: { label: 'Sumber SK', value: item.tentang, sub: item.nomor_sk || 'Nomor belum diisi' },
+      confirmText: 'Ya, Duplikat',
+      variant: 'primary'
+    });
+    if (!ok) return;
+
+    try {
+      this._setLoading(true, 'Membuat salinan SK...');
+      const res = await this._callServer('apiSkDuplicate', [this._getToken(), idSk]);
+      this._setLoading(false);
+      if (!res || !res.success) {
+        throw new Error((res && res.message) || 'Gagal menduplikat SK.');
+      }
+      if (res.data) this.state.items.unshift(res.data);
+      this._recomputeStats();
+      this._rerender();
+
+      await SkUI.success(
+        'SK Berhasil Diduplikat!',
+        'Salinan Draft baru telah tersimpan di tab DRAFT_SK dan siap diedit.',
+        { label: 'ID Salinan Baru', value: (res.data && res.data.id_sk) || '-', sub: (res.data && res.data.tentang) || '' }
+      );
+    } catch (err) {
+      this._setLoading(false);
+      await SkUI.error('Gagal Menduplikat SK', err.message);
+    }
+  },
+
+  async confirmDelete(idSk) {
+    const item = this.state.items.find(x => x.id_sk === idSk);
+    if (!item) return;
+
+    const ok = await SkUI.confirm({
+      title: 'Hapus Dokumen SK?',
+      message: 'Dokumen SK ini akan dihapus permanen dari tab DRAFT_SK dan tidak dapat dikembalikan.',
+      detail: { label: `${item.id_sk} • ${item.status}`, value: item.tentang, sub: item.nomor_sk || 'Nomor belum diisi' },
+      confirmText: 'Ya, Hapus',
+      variant: 'danger'
+    });
+    if (!ok) return;
+
+    try {
+      this._setLoading(true, 'Menghapus dokumen SK...');
+      const res = await this._callServer('apiSkDelete', [this._getToken(), idSk]);
+      this._setLoading(false);
+      if (!res || !res.success) {
+        throw new Error((res && res.message) || 'Gagal menghapus dokumen SK.');
+      }
+      this.state.items = this.state.items.filter(x => x.id_sk !== idSk);
+      this._recomputeStats();
+      this._rerender();
+
+      await SkUI.success('SK Berhasil Dihapus', `Dokumen "${item.tentang}" telah dihapus dari daftar SK.`);
+    } catch (err) {
+      this._setLoading(false);
+      await SkUI.error('Gagal Menghapus SK', err.message);
+    }
+  },
+
+  openConfigModal() {
+    SkUI._ensureStyle();
+    if (document.getElementById('sk-config-overlay')) return;
+
+    const c = this.state.config || {};
+    const showNip = String(c.tampilkan_nip || 'false').toLowerCase() === 'true';
+    const overlay = document.createElement('div');
+    overlay.id = 'sk-config-overlay';
+    overlay.className = 'sk-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.innerHTML = `
+      <div class="sk-card sk-modal-card">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0 bg-cyan-50/40">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">Atur Kop Default Khusus SK</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">Disimpan di tab <strong>SK_CONFIG</strong> tanpa mengubah Pengaturan Aplikasi utama.</p>
+          </div>
+          <button type="button" data-cfg-close class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 cursor-pointer" aria-label="Tutup">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <form id="sk-config-form" class="overflow-y-auto px-6 py-5 space-y-4 text-xs">
+          <div class="p-3 rounded-xl bg-cyan-50/70 border border-cyan-100 text-[11px] text-cyan-900">
+            <strong>Otomatis Terhubung:</strong> Nama Madrasah, Kepala Madrasah, dan Logo Digital selalu ditarik otomatis dari <strong>Pengaturan Aplikasi</strong>.
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="sm:col-span-2">
+              <label class="block font-bold text-slate-700 mb-1">Nama Yayasan (Baris Paling Atas Kop)</label>
+              <input name="yayasan" type="text" value="${this._esc(c.yayasan)}" class="w-full h-10 px-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-600" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Label Statistik</label>
+              <select name="label_statistik" class="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-600">
+                <option value="NSM" ${String(c.label_statistik).toUpperCase() !== 'NIM' ? 'selected' : ''}>NSM</option>
+                <option value="NIM" ${String(c.label_statistik).toUpperCase() === 'NIM' ? 'selected' : ''}>NIM</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Nomor NSM / NIM</label>
+              <input name="nomor_statistik" type="text" value="${this._esc(c.nomor_statistik)}" class="w-full h-10 px-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-600" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">NPSN</label>
+              <input name="npsn" type="text" value="${this._esc(c.npsn)}" class="w-full h-10 px-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-600" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Akreditasi</label>
+              <input name="akreditasi" type="text" value="${this._esc(c.akreditasi)}" class="w-full h-10 px-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-600" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block font-bold text-slate-700 mb-1">Alamat Lengkap Madrasah</label>
+              <textarea name="alamat_lengkap" rows="2" class="w-full p-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-600">${this._esc(c.alamat_lengkap)}</textarea>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">No. HP / Telepon</label>
+              <input name="no_hp" type="text" value="${this._esc(c.no_hp)}" class="w-full h-10 px-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-600" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Email Madrasah</label>
+              <input name="email" type="text" value="${this._esc(c.email)}" class="w-full h-10 px-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-600" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Kota Penetapan SK</label>
+              <input name="kota_penetapan" type="text" value="${this._esc(c.kota_penetapan)}" class="w-full h-10 px-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-600" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Prefix Kode Nomor SK</label>
+              <input name="prefix_nomor_sk" type="text" value="${this._esc(c.prefix_nomor_sk)}" oninput="const el=document.getElementById('sk-cfg-preview-no'); if(el) el.textContent=SkController._exampleNomor(this.value);"
+                class="w-full h-10 px-3 rounded-xl border border-slate-200 font-mono focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-600" />
+              <p class="text-[10px] text-slate-500 mt-1">Contoh: <span id="sk-cfg-preview-no" class="font-mono font-bold text-cyan-800">${this._esc(this._exampleNomor(c.prefix_nomor_sk))}</span></p>
+            </div>
+
+            <div class="sm:col-span-2 pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center gap-3">
+              <label class="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer shrink-0">
+                <input name="tampilkan_nip" type="checkbox" ${showNip ? 'checked' : ''} onchange="const inp=document.getElementById('sk-cfg-nip-kepala'); if(inp) inp.disabled=!this.checked;"
+                  class="w-4 h-4 rounded border-slate-300 text-cyan-700 focus:ring-cyan-500" />
+                <span>Tampilkan NIP Kepala Madrasah di SK</span>
+              </label>
+              <input id="sk-cfg-nip-kepala" name="nip_kepala" type="text" value="${this._esc(c.nip_kepala)}" ${showNip ? '' : 'disabled'}
+                placeholder="Isi NIP jika opsi diaktifkan"
+                class="flex-1 h-9 px-3 rounded-xl border border-slate-200 disabled:bg-slate-100 disabled:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-600" />
+            </div>
+          </div>
+        </form>
+
+        <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex items-center justify-end gap-2.5 shrink-0">
+          <button type="button" data-cfg-close class="sk-btn sk-btn-cancel" style="height:38px;">Batal</button>
+          <button type="button" id="sk-cfg-save-btn" class="sk-btn sk-btn-primary" style="height:38px;">Simpan Kop Default</button>
+        </div>
+      </div>
+    `;
+
+    SkUI._lockScroll();
+    document.body.appendChild(overlay);
+
+    const closeModal = () => {
+      document.removeEventListener('keydown', onKey, true);
+      overlay.classList.remove('is-open');
+      overlay.classList.add('is-closing');
+      setTimeout(() => {
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        SkUI._unlockScroll();
+      }, 150);
+    };
+
+    const onKey = e => {
+      if (document.getElementById('sk-popup-overlay')) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeModal();
+      }
+    };
+
+    document.addEventListener('keydown', onKey, true);
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) closeModal();
+    });
+    overlay.querySelectorAll('[data-cfg-close]').forEach(btn => btn.addEventListener('click', closeModal));
+
+    const saveBtn = overlay.querySelector('#sk-cfg-save-btn');
+    if (saveBtn) {
+      saveBtn.addEventListener('click', async () => {
+        const form = overlay.querySelector('#sk-config-form');
+        if (!form) return;
+        const fd = new FormData(form);
+        const payload = {
+          yayasan: String(fd.get('yayasan') || '').trim(),
+          label_statistik: String(fd.get('label_statistik') || 'NSM').trim(),
+          nomor_statistik: String(fd.get('nomor_statistik') || '').trim(),
+          npsn: String(fd.get('npsn') || '').trim(),
+          akreditasi: String(fd.get('akreditasi') || '').trim(),
+          alamat_lengkap: String(fd.get('alamat_lengkap') || '').trim(),
+          no_hp: String(fd.get('no_hp') || '').trim(),
+          email: String(fd.get('email') || '').trim(),
+          kota_penetapan: String(fd.get('kota_penetapan') || '').trim(),
+          prefix_nomor_sk: String(fd.get('prefix_nomor_sk') || '').trim(),
+          tampilkan_nip: form.querySelector('[name="tampilkan_nip"]')?.checked ? 'true' : 'false',
+          nip_kepala: String(form.querySelector('[name="nip_kepala"]')?.value || '').trim()
+        };
+
+        const ok = await SkUI.confirm({
+          title: 'Simpan Kop Default SK?',
+          message: 'Perubahan ini akan tersimpan ke tab SK_CONFIG dan menjadi nilai awal otomatis untuk setiap SK baru berikutnya.',
+          detail: { label: 'Yayasan & Prefix Nomor', value: payload.yayasan || '-', sub: this._exampleNomor(payload.prefix_nomor_sk) },
+          confirmText: 'Ya, Simpan',
+          variant: 'primary'
+        });
+        if (!ok) return;
+
+        try {
+          this._setLoading(true, 'Menyimpan kop default SK...');
+          const res = await this._callServer('apiSkSaveConfig', [this._getToken(), payload]);
+          this._setLoading(false);
+          if (!res || !res.success) {
+            throw new Error((res && res.message) || 'Gagal menyimpan kop default SK.');
+          }
+          this.state.config = Object.assign({}, this.state.config, res.data || payload);
+          closeModal();
+          await SkUI.success('Kop Default Berhasil Disimpan!', 'Seluruh pengaturan kop dan format nomor SK telah diperbarui di Google Sheets.');
+        } catch (err) {
+          this._setLoading(false);
+          await SkUI.error('Gagal Menyimpan Kop Default', err.message);
+        }
+      });
+    }
+
+    requestAnimationFrame(() => overlay.classList.add('is-open'));
+  },
+
+  /* Stub ramah untuk Tahap 3 (Editor Dinamis) & Tahap 4 (Pratinjau & Cetak PDF A4) */
+  openCreateKegiatan() {
+    SkUI.info('Lanjut ke Tahap 3', 'Form Editor SK Kegiatan SAS (menarik otomatis Struktur Panitia & generator nomor Romawi) akan kita pasang di Tahap 3.');
+  },
+  openCreateLainnya() {
+    SkUI.info('Lanjut ke Tahap 3', 'Form Editor SK Lainnya (tabel dinamis & dropdown Data Guru) akan kita pasang di Tahap 3.');
+  },
+  openEdit() {
+    SkUI.info('Lanjut ke Tahap 3', 'Halaman Edit Draft & SK Diterbitkan akan langsung aktif setelah Tahap 3 dipasang.');
+  },
+  printById() {
+    SkUI.info('Lanjut ke Tahap 4', 'Pratinjau & Cetak PDF A4 Portrait 2 halaman yang presisi akan kita pasang di Tahap 4.');
+  }
+};
+
+
 /**
  * Mengatur orientasi kertas cetak khusus per halaman secara dinamis.
  * Saat mode 'portrait': override @page ke A4 portrait (margin 12mm tetap sama)
@@ -6997,11 +8102,22 @@ const Router = {
     'rekap-pekerjaan': { title: 'Rekap Honor Pekerjaan Guru', subtitle: 'Laporan koreksi, naskah, & pengawas ruang' },
     'rekap-keseluruhan': { title: 'Rekap Keseluruhan', subtitle: 'Ringkasan honor panitia + pekerjaan guru' },
     'arsip': { title: 'Arsip Kegiatan', subtitle: 'Riwayat kegiatan SAS terdahulu' },
+    'terbitkan-sk': { title: 'Terbitkan SK', subtitle: 'Penerbitan SK Kegiatan SAS & SK Madrasah lainnya' },
     'pengaturan': { title: 'Pengaturan Aplikasi', subtitle: 'Identitas madrasah dan logo' }
   },
  navigate(route) {
     if (!this.routeMeta[route]) {
       route = 'dashboard';
+    }
+
+    // Lapisan keamanan ke-2: kunci rute Terbitkan SK khusus Administrator
+    if (route === 'terbitkan-sk') {
+      const peranAktif = String(
+        (typeof AppState !== 'undefined' && AppState.session && AppState.session.peran) || ''
+      ).trim().toUpperCase();
+      if (peranAktif !== 'ADMIN') {
+        route = 'dashboard';
+      }
     }
 
     AppState.currentRoute = route;
@@ -7103,6 +8219,12 @@ const Router = {
       case 'arsip':
         container.innerHTML = Pages.arsipKegiatan();
         break;
+      case 'terbitkan-sk':
+        container.innerHTML = Pages.terbitkanSk();
+        if (typeof SkController !== 'undefined' && typeof SkController.init === 'function') {
+          SkController.init();
+        }
+        break;
       case 'pengaturan':
         container.innerHTML = Pages.pengaturanAplikasi();
         if (typeof SettingsController !== 'undefined' && typeof SettingsController.loadBendaharaAccount === 'function') {
@@ -7121,6 +8243,12 @@ const Router = {
 [JS-08] PAGES RENDERER
 ===================================================================== */
 const Pages = {
+  terbitkanSk() {
+    return typeof SkController !== 'undefined' && typeof SkController.renderShell === 'function'
+      ? SkController.renderShell()
+      : '<div class="card-surface p-6 text-xs text-slate-500">Modul Terbitkan SK belum dimuat.</div>';
+  },
+
   renderKopLaporan(judul, subJudul) {
     const logoHtml = LogoUtil.renderHtml(AppState.madrasah.logoUrl, { imgClass:'w-14 h-14 object-contain', svgClass:'w-10 h-10', svgColor:'text-cyan-800' });
     return `
