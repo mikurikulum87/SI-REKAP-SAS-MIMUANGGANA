@@ -10376,22 +10376,17 @@ const VerifikasiSetoranController = {
     document.body.appendChild(el);
   },
 
-  /**
+ /**
    * Membuka panel Tab 5 Verifikasi Setoran & memuat data terbaru dari server.
    */
   bukaTab() {
-    // 1. Pastikan halaman utama Administrasi SAS terbuka (jika sedang di halaman lain)
+    // 1. Pastikan halaman utama Administrasi SAS terbuka
     const viewAdmin = document.getElementById('view-administrasi-sas');
     if (viewAdmin) viewAdmin.classList.remove('hidden');
 
-    // 2. Sembunyikan semua panel tab admin lain, lalu tampilkan pembungkus #adm-tab-verifikasi
-    document.querySelectorAll('[id^="adm-tab-"]').forEach(el => {
-      el.classList.add('hidden');
-    });
+    // 2. Tampilkan pembungkus #adm-tab-verifikasi (tanpa menyembunyikan tombol tab lain)
     const tabWrapper = document.getElementById('adm-tab-verifikasi');
-    if (tabWrapper) {
-      tabWrapper.classList.remove('hidden');
-    }
+    if (tabWrapper) tabWrapper.classList.remove('hidden');
 
     // 3. Tampilkan panel isi & gulir halus ke atas Tab 5
     const panel = document.getElementById('panel-verifikasi-setoran');
@@ -10400,17 +10395,7 @@ const VerifikasiSetoranController = {
       (tabWrapper || panel).scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    // 4. Sinkronkan warna tombol Tab 5 di navigasi (opsional)
-    const semuaTombol = Array.from(document.querySelectorAll('button, [role="tab"], a'));
-    const tab5Btn = semuaTombol.find(el => {
-      const txt = (el.textContent || '').toLowerCase();
-      return txt.includes('verifikasi') && !el.closest('#popup-notif-setoran');
-    });
-    if (tab5Btn) {
-      tab5Btn.click();
-    }
-
-    // 5. Render langsung & segarkan data di belakang layar
+    // 4. Render langsung & segarkan data di belakang layar
     if (this.items.length > 0) {
       this.render();
       this.loadData(true);
