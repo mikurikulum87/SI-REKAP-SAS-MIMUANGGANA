@@ -10267,14 +10267,15 @@ const VerifikasiSetoranController = {
   },
 
   /**
-   * Memulai auto-polling ringan setiap 30 detik untuk memantau setoran baru.
+   * Memulai auto-polling ringan setiap 5 detik untuk memantau setoran baru.
    */
   startPolling() {
-    if (this.pollTimer) clearInterval(this.pollTimer);
+    this.stopPolling();
     this.cekPendingCount(true);
     this.pollTimer = setInterval(() => {
+      if (!window.AppState || !AppState.session || !AppState.session.token) return;
       this.cekPendingCount(false);
-    }, 20000); // 20 detik
+    }, 5000); // 5 detik
   },
 
   stopPolling() {
@@ -10286,25 +10287,31 @@ const VerifikasiSetoranController = {
 
   cekPendingCount(isFirstLoad) {
     if (typeof google === 'undefined' || !google.script || !google.script.run) return;
+    if (this._isLoadingData) return; // boleh juga di sini agar tidak memanggil server saat loadData sedang jalan
     const token = (window.AppState && AppState.session) ? AppState.session.token : '';
     if (!token) return;
 
     google.script.run
       .withSuccessHandler(res => {
+        if (this._isLoadingData) return; // dan di sini untuk mengabaikan balasan lama
         if (!res || !res.success) return;
         const count = Number(res.count || 0);
         this._updateBadge(count);
 
         const adaBaru = this.lastPendingCount >= 0 && count > this.lastPendingCount;
-        // Munculkan pop-up saat pertama load atau saat jumlah pending bertambah
+        // Munculkan pop-up saat pertama load (jika ada antrean) atau saat ada setoran baru
         if (count > 0 && (isFirstLoad || this.lastPendingCount < 0 || adaBaru)) {
           this.showNotifPopup(count);
         }
 
-        // Segarkan tabel jika ada setoran baru ATAU jika Tab 5 sedang terbuka di layar
+        // Segarkan data di belakang layar jika:
+        // 1. Ada setoran baru, ATAU
+        // 2. Jumlah pending berubah, ATAU
+        // 3. Ada data pending tapi memori tabel masih kosong, ATAU
+        // 4. Tab 5 sedang terbuka
         const panel = document.getElementById('panel-verifikasi-setoran');
         const tab5Terbuka = panel && !panel.classList.contains('hidden');
-        if (adaBaru || tab5Terbuka) {
+        if (adaBaru || count !== this.lastPendingCount || (count > 0 && this.items.length === 0) || tab5Terbuka) {
           this.loadData(true);
         }
 
@@ -10388,9 +10395,12 @@ const VerifikasiSetoranController = {
       return;
     }
 
+    this._isLoadingData = true;
     const token = (window.AppState && AppState.session) ? AppState.session.token : '';
+
     google.script.run
       .withSuccessHandler(res => {
+        this._isLoadingData = false;
         if (!res || !res.success) {
           if (panel && !silent) panel.innerHTML = `<div class="p-8 text-center text-sm text-rose-600">${this._esc((res && res.message) || 'Gagal memuat data.')}</div>`;
           return;
@@ -10404,6 +10414,7 @@ const VerifikasiSetoranController = {
         }
       })
       .withFailureHandler(err => {
+        this._isLoadingData = false;
         if (panel && !silent) panel.innerHTML = `<div class="p-8 text-center text-sm text-rose-600">Error: ${this._esc(err && err.message ? err.message : err)}</div>`;
       })
       .apiAdminListSetoran(token);
@@ -10651,19 +10662,6 @@ const VerifikasiSetoranController = {
   }
 };
 
-// Jalankan pemantauan otomatis setiap 5 detik
-(function mulaiPantauSetoranOtomatis() {
-  if (window._timerPantauSetoranSAS) return;
-
-  setTimeout(() => {
-    VerifikasiSetoranController.cekPendingCount(true);
-  }, 2000);
-
-  window._timerPantauSetoranSAS = setInterval(() => {
-    if (!window.AppState || !AppState.session || !AppState.session.token) return;
-    VerifikasiSetoranController.cekPendingCount(false);
-  }, 5000); // 5 detik
-})();
 
 /**
  * ============================================================================
