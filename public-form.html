@@ -2785,6 +2785,225 @@ let _memoriDaftarKelas = null;
           </div>`;
       },
 
+              /**
+       * Helper bersama untuk membuka jendela cetak A4 yang ramah desktop & HP:
+       * - Menyertakan meta viewport agar tampilan di HP tidak mengecil / perlu di-zoom.
+       * - Menyediakan toolbar sticky besar (ramah sentuh) jika auto-print diblokir / dibatalkan.
+       * - Menunggu gambar kop resmi selesai dimuat lalu memicu window.print() otomatis 1x.
+       * - Menggunakan this._showErr() sebagai pengganti alert() bila pop-up diblokir.
+       *
+       * @param {string} title - Judul tab/file PDF
+       * @param {string} bodyHtml - Isi HTML dokumen (di dalam kontainer .paper)
+       * @param {string} [extraCss=''] - CSS tambahan khusus dokumen terkait
+       */
+      _bukaJendelaCetak(title, bodyHtml, extraCss = '') {
+        let win = null;
+        try {
+          win = window.open('', '_blank');
+        } catch (err) {
+          console.error('Gagal membuka jendela cetak:', err);
+        }
+
+        if (!win) {
+          const pesan = 'Pop-up diblokir browser. Izinkan pop-up untuk mencetak rekap A4 (atau buka tautan ini di Chrome/Safari).';
+          if (typeof this._showErr === 'function') {
+            return this._showErr(pesan);
+          }
+          console.error(pesan);
+          return;
+        }
+
+        const safeTitle = typeof this._esc === 'function' ? this._esc(title) : String(title || 'Dokumen Cetak');
+
+        const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${safeTitle}</title>
+  <style>
+    @page { size: A4 portrait; margin: 12mm; }
+    /* Perbaikan dari '-' menjadi '*' agar warna background ikut tercetak di PDF */
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { font-family: Arial, sans-serif; color: #0f172a; font-size: 11px; margin: 0; line-height: 1.4; }
+    h3 { margin: 0; text-align: center; font-size: 13px; text-transform: uppercase; }
+    .sub { text-align: center; color: #475569; margin: 3px 0 12px; font-size: 10px; }
+    .table-wrap { width: 100%; }
+    table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+    th, td { border: 1px solid #94a3b8; padding: 5px 7px; }
+    th { background: #e0f2fe; font-size: 10px; text-transform: uppercase; }
+    .ttd { display: flex; justify-content: space-between; gap: 16px; margin-top: 28px; text-align: center; font-size: 10.5px; page-break-inside: avoid; }
+    .ttd-box { width: 42%; }
+    .ttd-space { height: 54px; }
+
+    /* Toolbar aksi cetak: nyaman dilihat & mudah ditekan di layar HP */
+    .no-print {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #f8fafc;
+      border-bottom: 1px solid #cbd5e1;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+    .print-hint { font-size: 12px; color: #475569; margin: 0; }
+    .no-print-actions { display: flex; gap: 8px; }
+    .btn-print, .btn-close {
+      min-height: 42px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      border: 0;
+      white-space: nowrap;
+    }
+    .btn-print { background: #0e7490; color: #fff; }
+    .btn-print:active { background: #155e75; }
+    .btn-close { background: #e2e8f0; color: #0f172a; }
+    .btn-close:active { background: #cbd5e1; }
+
+    /* Tampilan pratinjau di layar (desktop & HP) tanpa mengubah hasil cetak A4 */
+    @media screen {
+      body { background: #f1f5f9; padding-bottom: 24px; }
+      .paper {
+        max-width: 210mm;
+        margin: 14px auto;
+        background: #fff;
+        padding: 18px 20px;
+        border-radius: 10px;
+        box-shadow: 0 1px 6px rgba(15, 23, 42, 0.08);
+      }
+      .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    }
+    @media screen and (max-width: 640px) {
+      .no-print { flex-direction: column; align-items: stretch; }
+      .print-hint { text-align: center; font-size: 11.5px; }
+      .no-print-actions { width: 100%; }
+      .btn-print, .btn-close { flex: 1; text-align: center; }
+      .paper { margin: 10px; padding: 14px 12px; border-radius: 8px; }
+    }
+
+    /* CSS khusus untuk masing-masing laporan */
+    ${extraCss}
+
+    /* Aturan khusus saat mencetak / menyimpan ke PDF A4 */
+    @media print {
+      body { background: #fff !important; padding: 0 !important; }
+      .paper { max-width: none !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+      .table-wrap { overflow: visible !important; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <p id="print-status-hint" class="print-hint">Menyiapkan jendela cetak otomatis...</p>
+    <div class="no-print-actions">
+      <button type="button" id="btn-cetak-manual" class="btn-print">Cetak / Simpan PDF (A4)</button>
+      <button type="button" id="btn-tutup-preview" class="btn-close">Tutup</button>
+    </div>
+  </div>
+
+  <div class="paper">
+    ${bodyHtml}
+  </div>
+
+  <script>
+    (function () {
+      var sudahCetak = false;
+      var mulaiTunggu = false;
+      var statusEl = document.getElementById('print-status-hint');
+      var btnPrint = document.getElementById('btn-cetak-manual');
+      var btnClose = document.getElementById('btn-tutup-preview');
+
+      function jalankanPrint() {
+        if (sudahCetak) return;
+        sudahCetak = true;
+        if (statusEl) {
+          statusEl.textContent = 'Jika jendela cetak tidak muncul otomatis, ketuk tombol biru.';
+        }
+        try {
+          window.focus();
+          window.print();
+        } catch (err) {
+          if (statusEl) {
+            statusEl.textContent = 'Ketuk "Cetak / Simpan PDF (A4)" untuk mencetak.';
+          }
+        }
+      }
+
+      // Tunggu gambar kop resmi selesai dimuat (dengan batas 1,8 detik agar tidak macet)
+      function tungguGambarLaluPrint() {
+        if (mulaiTunggu) return;
+        mulaiTunggu = true;
+
+        var imgs = Array.prototype.slice.call(document.images || []);
+        var pending = imgs.filter(function (img) { return !img.complete; });
+        if (pending.length === 0) {
+          setTimeout(jalankanPrint, 300);
+          return;
+        }
+
+        var selesai = 0;
+        var timerBatas = setTimeout(jalankanPrint, 1800);
+        function saatSelesai() {
+          selesai++;
+          if (selesai >= pending.length) {
+            clearTimeout(timerBatas);
+            setTimeout(jalankanPrint, 300);
+          }
+        }
+
+        pending.forEach(function (img) {
+          img.addEventListener('load', saatSelesai, { once: true });
+          img.addEventListener('error', saatSelesai, { once: true });
+        });
+      }
+
+      if (btnPrint) {
+        btnPrint.addEventListener('click', function () {
+          try {
+            window.focus();
+            window.print();
+          } catch (err) {}
+        });
+      }
+
+      if (btnClose) {
+        btnClose.addEventListener('click', function () {
+          window.close();
+        });
+      }
+
+      if (document.readyState === 'complete') {
+        tungguGambarLaluPrint();
+      } else {
+        window.addEventListener('load', tungguGambarLaluPrint, { once: true });
+        setTimeout(tungguGambarLaluPrint, 2000);
+      }
+    })();
+  <\/script>
+</body>
+</html>`;
+
+        try {
+          win.document.open();
+          win.document.write(html);
+          win.document.close();
+        } catch (err) {
+          console.error('Gagal menulis halaman cetak:', err);
+          if (typeof this._showErr === 'function') {
+            this._showErr('Gagal menyiapkan halaman cetak. Silakan coba lagi.');
+          }
+        }
+      },
+
       cetakRekapKelasTerbaru() {
         const kelas = document.getElementById('stkSelectKelas')?.value || '';
         const waliKelas = (document.getElementById('stkNamaWali')?.value || '').trim();
@@ -2799,7 +3018,7 @@ let _memoriDaftarKelas = null;
 
         const rows = this.siswaItems.map((s, i) => {
           const nom = Number(s.nominalTagihan || 0);
-          let stText = s.statusBayar || 'Belum Bayar';
+          const stText = s.statusBayar || 'Belum Bayar';
           let badgeStyle = 'color:#64748b;';
 
           if (stText === 'Lunas' || stText === 'Free') {
@@ -2820,7 +3039,7 @@ let _memoriDaftarKelas = null;
             <tr>
               <td style="text-align:center;">${i + 1}</td>
               <td>${this._esc(s.namaSiswa)}</td>
-              <td style="text-align:right;">${this._rp(nom)}</td>
+              <td style="text-align:right;white-space:nowrap;">${this._rp(nom)}</td>
               <td style="text-align:center;${badgeStyle}">${this._esc(stText)}</td>
             </tr>`;
         }).join('');
@@ -2829,30 +3048,17 @@ let _memoriDaftarKelas = null;
           day: '2-digit', month: 'long', year: 'numeric'
         });
 
-        const win = window.open('', '_blank');
-        if (!win) { alert('Izinkan pop-up browser untuk mencetak rekap kelas A4.'); return; }
-        win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rekap Kelas ${this._esc(kelas)}</title>
-          <style>
-            @page { size: A4 portrait; margin: 12mm; }
-            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-            body { font-family: Arial, sans-serif; color: #0f172a; font-size: 11px; margin: 0; }
-            h3 { margin: 0; text-align: center; font-size: 13px; text-transform: uppercase; }
-            .sub { text-align: center; color: #475569; margin: 3px 0 12px; font-size: 10px; }
-            .summary { display: flex; gap: 8px; margin-bottom: 10px; }
-            .sum-box { flex: 1; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; text-align: center; }
-            .sum-box .lbl { font-size: 9px; color: #475569; text-transform: uppercase; }
-            .sum-box .val { font-size: 12px; font-weight: bold; margin-top: 2px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 6px; }
-            th, td { border: 1px solid #94a3b8; padding: 5px 7px; }
-            th { background: #e0f2fe; font-size: 10px; text-transform: uppercase; }
-            .ttd { display: flex; justify-content: space-between; margin-top: 28px; text-align: center; font-size: 10.5px; page-break-inside: avoid; }
-            .ttd-box { width: 42%; }
-            .ttd-space { height: 54px; }
-            .no-print { margin-bottom: 10px; text-align: right; }
-            .btn-print { background: #0e7490; color: #fff; border: 0; padding: 8px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; }
-            @media print { .no-print { display: none; } }
-          </style></head><body>
-          <div class="no-print"><button class="btn-print" onclick="window.print()">Cetak / Simpan PDF (A4)</button></div>
+        const extraCss = `
+          .summary { display: flex; gap: 8px; margin-bottom: 10px; }
+          .sum-box { flex: 1; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; text-align: center; }
+          .sum-box .lbl { font-size: 9px; color: #475569; text-transform: uppercase; }
+          .sum-box .val { font-size: 12px; font-weight: bold; margin-top: 2px; }
+          @media screen and (max-width: 640px) {
+            .summary { flex-direction: column; }
+          }
+        `;
+
+        const bodyHtml = `
           ${this._buildKopResmiHtml()}
           <h3>REKAP PEMBAYARAN ADMINISTRASI SAS — KELAS ${this._esc(kelas)}</h3>
           <div class="sub">Wali Kelas: ${this._esc(waliKelas || '-')} • Dicetak per ${this._esc(tglCetak)} • Total Siswa: ${totalSiswa}</div>
@@ -2872,17 +3078,19 @@ let _memoriDaftarKelas = null;
             </div>
           </div>
 
-          <table>
-            <thead>
-              <tr>
-                <th style="width:32px;text-align:center;">No</th>
-                <th>Nama Siswa</th>
-                <th style="width:95px;text-align:right;">Nominal</th>
-                <th style="width:130px;text-align:center;">Status</th>
-              </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:32px;text-align:center;">No</th>
+                  <th>Nama Siswa</th>
+                  <th style="width:95px;text-align:right;">Nominal</th>
+                  <th style="width:130px;text-align:center;">Status</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
 
           <div class="ttd">
             <div class="ttd-box">
@@ -2896,8 +3104,9 @@ let _memoriDaftarKelas = null;
               <strong style="text-decoration:underline;">${this._esc(waliKelas || '_______________________')}</strong>
             </div>
           </div>
-          </body></html>`);
-        win.document.close();
+        `;
+
+        this._bukaJendelaCetak(`Rekap Kelas ${kelas}`, bodyHtml, extraCss);
       },
 
       cetakRekapA4() {
@@ -2907,35 +3116,25 @@ let _memoriDaftarKelas = null;
         const tglCetak = new Date().toLocaleDateString('id-ID', {
           day: '2-digit', month: 'long', year: 'numeric'
         });
-        const rows = (r.siswa || []).map((s, i) => `
+        const siswaList = Array.isArray(r.siswa) ? r.siswa : [];
+        const rows = siswaList.map((s, i) => `
           <tr>
             <td style="text-align:center;">${i + 1}</td>
             <td>${this._esc(s.idSiswa)}</td>
             <td>${this._esc(s.namaSiswa)}</td>
-            <td style="text-align:right;font-weight:bold;">${this._rp(s.nominal)}</td>
+            <td style="text-align:right;font-weight:bold;white-space:nowrap;">${this._rp(s.nominal)}</td>
           </tr>`).join('');
 
-        const win = window.open('', '_blank');
-        if (!win) { alert('Izinkan pop-up browser untuk mencetak rekap A4.'); return; }
-        win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rekap Setoran ${this._esc(r.kelas)}</title>
-          <style>
-            @page { size: A4 portrait; margin: 12mm; }
-            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-            body { font-family: Arial, sans-serif; color: #0f172a; font-size: 11px; margin: 0; }
-            h3 { margin: 0; text-align: center; font-size: 13px; text-transform: uppercase; }
-            .sub { text-align: center; color: #475569; margin: 3px 0 12px; font-size: 10px; }
-            .meta { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 11px; }
-            table { width: 100%; border-collapse: collapse; margin-top: 6px; }
-            th, td { border: 1px solid #94a3b8; padding: 6px 8px; }
-            th { background: #e0f2fe; text-align: left; font-size: 10px; text-transform: uppercase; }
-            .ttd { display: flex; justify-content: space-between; margin-top: 32px; text-align: center; font-size: 10.5px; page-break-inside: avoid; }
-            .ttd-box { width: 42%; }
-            .ttd-space { height: 54px; }
-            .no-print { margin-bottom: 10px; text-align: right; }
-            .btn-print { background: #0e7490; color: #fff; border: 0; padding: 8px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; }
-            @media print { .no-print { display: none; } }
-          </style></head><body>
-          <div class="no-print"><button class="btn-print" onclick="window.print()">Cetak / Simpan PDF (A4)</button></div>
+        const extraCss = `
+          th, td { padding: 6px 8px; }
+          .meta { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 11px; }
+          .ttd { margin-top: 32px; }
+          @media screen and (max-width: 640px) {
+            .meta { flex-direction: column; gap: 4px; }
+          }
+        `;
+
+        const bodyHtml = `
           ${this._buildKopResmiHtml()}
           <h3>REKAP SETORAN ADMINISTRASI SAS — KELAS ${this._esc(r.kelas)}</h3>
           <div class="sub">ID Setoran: ${this._esc(r.idSetoran)} • Status: Menunggu Verifikasi Bendahara/Admin</div>
@@ -2943,11 +3142,25 @@ let _memoriDaftarKelas = null;
             <div>Wali Kelas: <strong>${this._esc(r.namaWaliKelas || '-')}</strong></div>
             <div>Tanggal Setor: <strong>${this._esc(r.tanggalSetor)} (${this._esc(r.metode)})</strong></div>
           </div>
-          <table>
-            <thead><tr><th style="width:36px;text-align:center;">No</th><th style="width:120px;">ID Siswa</th><th>Nama Siswa</th><th style="width:110px;text-align:right;">Nominal</th></tr></thead>
-            <tbody>${rows}</tbody>
-            <tfoot><tr><th colspan="3" style="text-align:right;">TOTAL SETORAN (${r.siswa.length} SISWA)</th><th style="text-align:right;">${this._rp(r.totalNominal)}</th></tr></tfoot>
-          </table>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:36px;text-align:center;">No</th>
+                  <th style="width:120px;">ID Siswa</th>
+                  <th style="text-align:left;">Nama Siswa</th>
+                  <th style="width:110px;text-align:right;">Nominal</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+              <tfoot>
+                <tr>
+                  <th colspan="3" style="text-align:right;">TOTAL SETORAN (${siswaList.length} SISWA)</th>
+                  <th style="text-align:right;white-space:nowrap;">${this._rp(r.totalNominal)}</th>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
           ${r.catatanGuru ? `<p style="margin-top:8px;font-size:11px;"><strong>Catatan:</strong> ${this._esc(r.catatanGuru)}</p>` : ''}
           <div class="ttd">
             <div class="ttd-box">
@@ -2961,8 +3174,9 @@ let _memoriDaftarKelas = null;
               <strong style="text-decoration:underline;">${this._esc(r.namaWaliKelas || '_______________________')}</strong>
             </div>
           </div>
-          </body></html>`);
-        win.document.close();
+        `;
+
+        this._bukaJendelaCetak(`Rekap Setoran ${r.kelas}`, bodyHtml, extraCss);
       }
     };
 
