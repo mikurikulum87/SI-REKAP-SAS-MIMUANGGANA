@@ -1185,6 +1185,38 @@
         isSubmitting: false
       };
 
+      
+      // Cache lokal daftar kelas (masa segar 10 menit, tetap tampil walau kedaluwarsa sambil refresh di belakang layar)
+    const KelasCache = {
+  KEY: 'sas_cache_daftar_kelas_v1',
+  TTL: 10 * 60 * 1000, // 10 menit
+
+  get() {
+    try {
+      const raw = localStorage.getItem(this.KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.data)) return null;
+      const isStale = (Date.now() - (parsed.ts || 0)) > this.TTL;
+      return { data: parsed.data, isStale };
+    } catch (e) {
+      return null;
+    }
+  },
+
+  set(data) {
+    try {
+      if (!Array.isArray(data)) return;
+      localStorage.setItem(this.KEY, JSON.stringify({
+        ts: Date.now(),
+        data: data
+      }));
+    } catch (e) {}
+  }
+};
+
+let _memoriDaftarKelas = null;
+
       function applySchoolModalBranding() {
         const schoolLogo = document.getElementById('honor-modal-school-logo');
         const schoolNameEl = document.querySelector('.honor-modal-school-name');
@@ -2395,28 +2427,60 @@
           const d = String(now.getDate()).padStart(2, '0');
           tglEl.value = `${y}-${m}-${d}`;
         }
-        if (this.kelasLoaded) return;
 
         const sel = document.getElementById('stkSelectKelas');
         if (!sel) return;
-        sel.innerHTML = '<option value="">-- Memuat daftar kelas... --</option>';
 
+        // Fungsi internal untuk merender opsi dropdown tanpa mengulang kode
+        const renderOptions = (list) => {
+          const nilaiSebelumnya = sel.value; // simpan pilihan user jika ada
+          sel.innerHTML = '<option value="">-- Pilih Kelas / Rombel --</option>' +
+            list.map(k => `<option value="${this._esc(k.kelas)}" data-wali="${this._esc(k.waliKelas || '')}">${this._esc(k.kelas)} (${k.jumlahSiswa} siswa)</option>`).join('');
+          if (nilaiSebelumnya) sel.value = nilaiSebelumnya;
+        };
+
+        // 1. Jika sudah ada di memori sesi ini, langsung berhenti (0 detik, tanpa panggil server)
+        if (this.kelasLoaded && Array.isArray(_memoriDaftarKelas) && _memoriDaftarKelas.length > 0) {
+          return;
+        }
+
+        // 2. Cek localStorage agar saat halaman baru dibuka pun daftar kelas langsung tampil instan
+        const cached = (typeof KelasCache !== 'undefined') ? KelasCache.get() : null;
+        if (cached && cached.data.length > 0) {
+          _memoriDaftarKelas = cached.data;
+          this.kelasLoaded = true;
+          renderOptions(cached.data);
+
+          // Jika cache masih segar (< 10 menit), tidak perlu panggil server lagi
+          if (!cached.isStale) return;
+        } else {
+          // Tampilkan teks loading HANYA jika benar-benar belum pernah ada cache
+          sel.innerHTML = '<option value="">-- Memuat daftar kelas... --</option>';
+        }
+
+        // 3. Ambil data terbaru di belakang layar (silent refresh)
         google.script.run
           .withSuccessHandler(res => {
             if (!res || !res.success) {
-              sel.innerHTML = '<option value="">Gagal memuat kelas</option>';
-              this._showErr((res && res.message) || 'Gagal memuat daftar kelas.');
+              if (!_memoriDaftarKelas) {
+                sel.innerHTML = '<option value="">Gagal memuat kelas</option>';
+                this._showErr((res && res.message) || 'Gagal memuat daftar kelas.');
+              }
               return;
             }
+            const list = res.data || [];
             this.kelasLoaded = true;
             this.idKegiatan = res.idKegiatan || 'KEG-0001';
-            const list = res.data || [];
-            sel.innerHTML = '<option value="">-- Pilih Kelas / Rombel --</option>' +
-              list.map(k => `<option value="${this._esc(k.kelas)}" data-wali="${this._esc(k.waliKelas || '')}">${this._esc(k.kelas)} (${k.jumlahSiswa} siswa)</option>`).join('');
+            _memoriDaftarKelas = list;
+            if (typeof KelasCache !== 'undefined') KelasCache.set(list);
+            renderOptions(list);
           })
           .withFailureHandler(err => {
-            sel.innerHTML = '<option value="">Error koneksi server</option>';
-            this._showErr('Kesalahan koneksi: ' + (err && err.message ? err.message : err));
+            // Jika sudah ada data cache di layar, biarkan tetap tampil (jangan ditimpa error)
+            if (!_memoriDaftarKelas) {
+              sel.innerHTML = '<option value="">Error koneksi server</option>';
+              this._showErr('Kesalahan koneksi: ' + (err && err.message ? err.message : err));
+            }
           })
           .apiPublicGetDaftarKelas();
       },
@@ -2430,31 +2494,62 @@
         if (waliInput && opt) waliInput.value = opt.getAttribute('data-wali') || '';
 
         this.selectedIds.clear();
-        this.siswaItems = [];
         this.updateTotal();
 
         const box = document.getElementById('stkListContainer');
         if (!kelas) {
+          this.siswaItems = [];
           if (box) box.innerHTML = '<div class="empty-box" style="margin:0; border:none;">Pilih kelas terlebih dahulu pada Langkah 1.</div>';
           return;
         }
 
-        if (box) box.innerHTML = '<div class="empty-box" style="margin:0; border:none;">Memuat daftar siswa kelas ' + this._esc(kelas) + '...</div>';
+        // Siapkan wadah memori cache siswa per kelas di dalam controller (jika belum ada)
+        if (!this._cacheSiswaPerKelas) this._cacheSiswaPerKelas = {};
+        const cacheKey = kelas.toLowerCase().trim();
+        const cached = this._cacheSiswaPerKelas[cacheKey];
 
+        if (cached && Array.isArray(cached.items) && cached.items.length > 0) {
+          // 1. Tampil instan 0 detik dari memori (tanpa teks loading)
+          this.namaBendahara = cached.namaBendahara || 'Bendahara Madrasah';
+          this.siswaItems = cached.items;
+          if (waliInput && !waliInput.value && cached.waliKelas) waliInput.value = cached.waliKelas;
+          this.renderSiswaList();
+        } else {
+          // Tampilkan loading hanya jika kelas ini benar-benar belum pernah dibuka di sesi ini
+          this.siswaItems = [];
+          if (box) box.innerHTML = '<div class="empty-box" style="margin:0; border:none;">Memuat daftar siswa kelas ' + this._esc(kelas) + '...</div>';
+        }
+
+        // 2. Tetap ambil pembaruan status bayar di belakang layar (silent refresh)
         google.script.run
           .withSuccessHandler(res => {
             if (!res || !res.success) {
-              this._showErr((res && res.message) || 'Gagal memuat siswa.');
-              if (box) box.innerHTML = '<div class="empty-box" style="margin:0; border:none;">Gagal memuat daftar siswa.</div>';
+              if (!cached) {
+                this._showErr((res && res.message) || 'Gagal memuat siswa.');
+                if (box) box.innerHTML = '<div class="empty-box" style="margin:0; border:none;">Gagal memuat daftar siswa.</div>';
+              }
               return;
             }
+            // Simpan ke memori cache untuk kelas ini
+            this._cacheSiswaPerKelas[cacheKey] = {
+              namaBendahara: res.namaBendahara || 'Bendahara Madrasah',
+              waliKelas: res.waliKelas || '',
+              items: res.items || []
+            };
+
+            // Pastikan user masih berada di kelas yang sama saat balasan server tiba
+            const kelasSekarang = sel ? sel.value.toLowerCase().trim() : '';
+            if (kelasSekarang !== cacheKey) return;
+
             this.namaBendahara = res.namaBendahara || 'Bendahara Madrasah';
             this.siswaItems = res.items || [];
             if (waliInput && !waliInput.value && res.waliKelas) waliInput.value = res.waliKelas;
             this.renderSiswaList();
           })
           .withFailureHandler(err => {
-            this._showErr('Kesalahan server: ' + (err && err.message ? err.message : err));
+            if (!cached) {
+              this._showErr('Kesalahan server: ' + (err && err.message ? err.message : err));
+            }
           })
           .apiPublicGetSiswaByKelas(kelas, this.idKegiatan);
       },

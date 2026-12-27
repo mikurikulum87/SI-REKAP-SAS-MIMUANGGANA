@@ -10273,9 +10273,8 @@ const VerifikasiSetoranController = {
     if (this.pollTimer) clearInterval(this.pollTimer);
     this.cekPendingCount(true);
     this.pollTimer = setInterval(() => {
-      if (document.hidden) return; // hemat kuota jika tab browser sedang tidak dibuka
       this.cekPendingCount(false);
-    }, 30000); // 30 detik
+    }, 20000); // 20 detik
   },
 
   stopPolling() {
@@ -10301,8 +10300,8 @@ const VerifikasiSetoranController = {
         this._updateBadge(count);
 
         const adaBaru = this.lastPendingCount >= 0 && count > this.lastPendingCount;
-        // Munculkan pop-up saat pertama load jika > 0, atau saat ada setoran baru masuk
-        if (count > 0 && (isFirstLoad || adaBaru)) {
+        // Munculkan pop-up saat pertama load (termasuk jika baseline masih -1) atau saat ada setoran baru
+        if (count > 0 && (isFirstLoad || this.lastPendingCount < 0 || adaBaru)) {
           this.showNotifPopup(count);
         }
 
@@ -10367,7 +10366,13 @@ const VerifikasiSetoranController = {
   bukaTab() {
     const panel = document.getElementById('panel-verifikasi-setoran');
     if (panel) panel.classList.remove('hidden');
-    this.loadData();
+
+    if (this.items.length > 0) {
+      this.render();
+      this.loadData(true); // refresh diam-diam tanpa kedip
+    } else {
+      this.loadData(false); // loading hanya jika memori masih kosong
+    }
   },
 
   loadData(silent = false) {
@@ -10553,32 +10558,42 @@ const VerifikasiSetoranController = {
   },
 
   approve(idSetoran) {
-    const btn = document.getElementById('btn-setujui-setoran');
-    if (btn && btn.disabled) return;
-    UI.setButtonLoading(btn, true, 'Menyetujui...');
+    const item = this.items.find(x => x.idSetoran === idSetoran);
+    if (!item) return;
 
-    const token = (window.AppState && AppState.session) ? AppState.session.token : '';
+    const statusLama = item.statusVerifikasi;
     const namaAdmin = (window.AppState && AppState.session && AppState.session.user)
       ? (AppState.session.user.nama || AppState.session.user.name || 'Administrator')
       : 'Administrator';
 
+    // 1. Optimistic UI: ubah langsung di layar & tutup modal seketika
+    item.statusVerifikasi = 'Disetujui';
+    item.diverifikasiOleh = namaAdmin;
+    UI.closeModal();
+    this.render();
+    const pendingCount = this.items.filter(x => x.statusVerifikasi === 'Menunggu Verifikasi').length;
+    this._updateBadge(pendingCount);
+    this.lastPendingCount = pendingCount;
+
+    // 2. Proses ke server di belakang layar
+    const token = (window.AppState && AppState.session) ? AppState.session.token : '';
     google.script.run
       .withSuccessHandler(res => {
-        UI.setButtonLoading(btn, false);
         if (!res || !res.success) {
+          item.statusVerifikasi = statusLama;
+          this.render();
           UI.toast((res && res.message) || 'Gagal menyetujui setoran.', 'error');
           return;
         }
-        UI.closeModal();
         UI.toast(res.message, 'success');
-        this.loadData();
-        // Refresh juga data utama Admin SAS (ringkasan & tabel Pembayaran)
+        this.loadData(true);
         if (window.AdminSASController && typeof AdminSASController.loadData === 'function') {
           AdminSASController.loadData(false);
         }
       })
       .withFailureHandler(err => {
-        UI.setButtonLoading(btn, false);
+        item.statusVerifikasi = statusLama;
+        this.render();
         UI.toast('Kesalahan server: ' + (err && err.message ? err.message : err), 'error');
       })
       .apiAdminApproveSetoran(token, idSetoran, namaAdmin);
@@ -10591,33 +10606,63 @@ const VerifikasiSetoranController = {
       return;
     }
 
-    const btn = document.getElementById('btn-tolak-setoran');
-    if (btn && btn.disabled) return;
-    UI.setButtonLoading(btn, true, 'Memproses...');
+    const item = this.items.find(x => x.idSetoran === idSetoran);
+    if (!item) return;
 
-    const token = (window.AppState && AppState.session) ? AppState.session.token : '';
+    const statusLama = item.statusVerifikasi;
+    const alasanLama = item.alasanTolak;
     const namaAdmin = (window.AppState && AppState.session && AppState.session.user)
       ? (AppState.session.user.nama || AppState.session.user.name || 'Administrator')
       : 'Administrator';
 
+    // 1. Optimistic UI: ubah langsung di layar & tutup modal seketika
+    item.statusVerifikasi = 'Ditolak';
+    item.alasanTolak = alasan;
+    item.diverifikasiOleh = namaAdmin;
+    UI.closeModal();
+    this.render();
+    const pendingCount = this.items.filter(x => x.statusVerifikasi === 'Menunggu Verifikasi').length;
+    this._updateBadge(pendingCount);
+    this.lastPendingCount = pendingCount;
+
+    // 2. Proses ke server di belakang layar
+    const token = (window.AppState && AppState.session) ? AppState.session.token : '';
     google.script.run
       .withSuccessHandler(res => {
-        UI.setButtonLoading(btn, false);
         if (!res || !res.success) {
+          item.statusVerifikasi = statusLama;
+          item.alasanTolak = alasanLama;
+          this.render();
           UI.toast((res && res.message) || 'Gagal menolak setoran.', 'error');
           return;
         }
-        UI.closeModal();
         UI.toast(res.message, 'success');
-        this.loadData();
+        this.loadData(true);
       })
       .withFailureHandler(err => {
-        UI.setButtonLoading(btn, false);
+        item.statusVerifikasi = statusLama;
+        item.alasanTolak = alasanLama;
+        this.render();
         UI.toast('Kesalahan server: ' + (err && err.message ? err.message : err), 'error');
       })
       .apiAdminRejectSetoran(token, idSetoran, alasan, namaAdmin);
   }
 };
+
+// Jalankan pemantauan otomatis begitu halaman Admin siap (pola seperti PMBM)
+(function mulaiPantauSetoranOtomatis() {
+  if (window._timerPantauSetoranSAS) return;
+
+  // Tunggu 3 detik agar AppState.session.token sudah siap, lalu ambil baseline awal
+  setTimeout(() => {
+    VerifikasiSetoranController.cekPendingCount(true);
+  }, 3000);
+
+  // Cek berkala setiap 20 detik (tetap jalan walau tab sedang di background)
+  window._timerPantauSetoranSAS = setInterval(() => {
+    VerifikasiSetoranController.cekPendingCount(false);
+  }, 20000);
+})();
 
 /**
  * ============================================================================
