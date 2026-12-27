@@ -7138,60 +7138,310 @@ const Pages = {
       </div>`;
   },
 
-kegiatanSas() {
+  kegiatanSas() {
     const canWrite = Auth.hasPermission('KEGIATAN_WRITE');
     const canReopen = Auth.hasPermission('ARSIP_WRITE');
     const filterSt = AppState.kegiatanStatusFilter || 'SEMUA';
-    const filteredList = AppState.kegiatanList.filter(k => {
+    const allList = Array.isArray(AppState.kegiatanList) ? AppState.kegiatanList : [];
+
+    // Helper lokal: format tanggal ringkas Indonesia bebas bug zona waktu (UTC)
+    const bulanPendek = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const bulanPanjang = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    const parseYmd = (val) => {
+      if (val === null || val === undefined || val === '') return null;
+      if (Object.prototype.toString.call(val) === '[object Date]') {
+        if (isNaN(val.getTime())) return null;
+        return { y: val.getFullYear(), m: val.getMonth() + 1, d: val.getDate() };
+      }
+      const s = String(val).trim();
+      if (!s) return null;
+      const mYmd = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:$|[T\s])/);
+      if (mYmd) {
+        const m = Number(mYmd[2]), d = Number(mYmd[3]);
+        if (m >= 1 && m <= 12 && d >= 1 && d <= 31) return { y: Number(mYmd[1]), m, d };
+      }
+      const mDmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:$|[T\s])/);
+      if (mDmy) {
+        const d = Number(mDmy[1]), m = Number(mDmy[2]);
+        if (m >= 1 && m <= 12 && d >= 1 && d <= 31) return { y: Number(mDmy[3]), m, d };
+      }
+      if (/\b\d{4}\b/.test(s)) {
+        const parsed = new Date(s);
+        if (!isNaN(parsed.getTime())) {
+          return { y: parsed.getFullYear(), m: parsed.getMonth() + 1, d: parsed.getDate() };
+        }
+      }
+      return null;
+    };
+    const fmtShort = (p) => `${p.d} ${bulanPendek[p.m - 1]} ${p.y}`;
+    const fmtLong = (p) => `${p.d} ${bulanPanjang[p.m - 1]} ${p.y}`;
+    const fmtRangeRingkas = (mulaiRaw, selesaiRaw) => {
+      const p1 = parseYmd(mulaiRaw);
+      const p2 = parseYmd(selesaiRaw);
+      if (p1 && p2) {
+        if (p1.y === p2.y && p1.m === p2.m && p1.d === p2.d) return fmtShort(p1);
+        if (p1.y === p2.y && p1.m === p2.m) return `${p1.d}–${p2.d} ${bulanPendek[p1.m - 1]} ${p1.y}`;
+        if (p1.y === p2.y) return `${p1.d} ${bulanPendek[p1.m - 1]} – ${p2.d} ${bulanPendek[p2.m - 1]} ${p1.y}`;
+        return `${fmtShort(p1)} – ${fmtShort(p2)}`;
+      }
+      if (p1) return fmtShort(p1);
+      if (p2) return fmtShort(p2);
+      const r1 = String(mulaiRaw || '').trim();
+      const r2 = String(selesaiRaw || '').trim();
+      if (r1 && r2) return `${r1} – ${r2}`;
+      return r1 || r2 || '-';
+    };
+    const fmtRangeLong = (mulaiRaw, selesaiRaw) => {
+      const p1 = parseYmd(mulaiRaw);
+      const p2 = parseYmd(selesaiRaw);
+      if (p1 && p2) return `${fmtLong(p1)} s.d. ${fmtLong(p2)}`;
+      return fmtRangeRingkas(mulaiRaw, selesaiRaw);
+    };
+    const formatKelas = (raw) => {
+      const s = String(raw || '').trim();
+      if (!s) return 'Kelas 1–6';
+      if (/^semua\b/i.test(s)) return s;
+      const rangeDash = s.match(/^(\d+)\s*[-–]\s*(\d+)$/);
+      if (rangeDash) return `Kelas ${rangeDash[1]}–${rangeDash[2]}`;
+      const parts = s.split(',').map(x => x.trim()).filter(Boolean);
+      if (parts.length > 0 && parts.every(x => /^\d+$/.test(x))) {
+        const nums = Array.from(new Set(parts.map(Number))).sort((a, b) => a - b);
+        const isConsecutive = nums.length >= 3 && nums.every((n, i) => i === 0 || n === nums[i - 1] + 1);
+        if (isConsecutive) return `Kelas ${nums[0]}–${nums[nums.length - 1]}`;
+        return `Kelas ${nums.join(', ')}`;
+      }
+      return /^kelas\b/i.test(s) ? s : `Kelas ${s}`;
+    };
+
+    const now = new Date();
+    const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    const toUtc = (p) => Date.UTC(p.y, p.m - 1, p.d);
+    const MS_DAY = 86400000;
+
+    const getJadwalBadge = (k, st) => {
+      if (st === 'Diarsipkan') {
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200 text-[10px] font-medium whitespace-nowrap">Arsip</span>`;
+      }
+      if (st === 'Selesai') {
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-medium whitespace-nowrap">Selesai</span>`;
+      }
+      const pMulai = parseYmd(k.tanggal_mulai);
+      const pBatas = parseYmd(k.batas_pengisian || k.tanggal_selesai);
+      if (!pBatas) return '';
+
+      const diffBatas = Math.round((toUtc(pBatas) - todayUtc) / MS_DAY);
+      const diffMulai = pMulai ? Math.round((toUtc(pMulai) - todayUtc) / MS_DAY) : null;
+
+      if (diffBatas < 0) {
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-semibold whitespace-nowrap" title="Lewat ${Math.abs(diffBatas)} hari dari batas pengisian">Lewat batas</span>`;
+      }
+      if (diffBatas === 0) {
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-semibold whitespace-nowrap">Batas hari ini</span>`;
+      }
+      if (diffMulai !== null && diffMulai > 0) {
+        if (diffMulai <= 30) {
+          return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-semibold whitespace-nowrap">Mulai ${diffMulai} hari</span>`;
+        }
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-medium whitespace-nowrap" title="Mulai ${diffMulai} hari lagi">Akan datang</span>`;
+      }
+      if (diffBatas <= 7) {
+        return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold whitespace-nowrap">Sisa ${diffBatas} hari</span>`;
+      }
+      return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold whitespace-nowrap">Sisa ${diffBatas} hari</span>`;
+    };
+
+    // Hitung ringkasan status & jumlah form terbuka
+    const counts = { SEMUA: allList.length, Draft: 0, Aktif: 0, Selesai: 0, Diarsipkan: 0 };
+    let formBukaCount = 0;
+    allList.forEach(k => {
+      const st = AppState.normalizeStatusKegiatan(k.status_kegiatan);
+      if (Object.prototype.hasOwnProperty.call(counts, st)) counts[st]++;
+      if (['buka', 'terbuka', 'open'].includes(String(k.status_form || '').trim().toLowerCase())) {
+        formBukaCount++;
+      }
+    });
+
+    const filteredList = allList.filter(k => {
       const st = AppState.normalizeStatusKegiatan(k.status_kegiatan);
       return filterSt === 'SEMUA' || st === filterSt;
     });
-    const statusTabs = ['SEMUA','Draft','Aktif','Selesai','Diarsipkan'].map(st => {
+
+    const statusTabs = ['SEMUA', 'Draft', 'Aktif', 'Selesai', 'Diarsipkan'].map(st => {
       const isActive = filterSt === st;
-      return `<button type="button" onclick="KegiatanController.setStatusFilter('${LogoUtil.escapeAttr(st)}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${isActive?'bg-cyan-700 text-white shadow-2xs':'bg-white text-slate-600 border border-slate-200 hover:bg-cyan-50'}">${st==='SEMUA'?'Semua Status':st}</button>`;
+      const label = st === 'SEMUA' ? 'Semua Status' : st;
+      const cnt = counts[st] || 0;
+      const badgeCls = isActive
+        ? 'bg-white/20 text-white'
+        : 'bg-slate-100 text-slate-500';
+      return `
+        <button type="button" onclick="KegiatanController.setStatusFilter('${LogoUtil.escapeAttr(st)}')"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap ${isActive ? 'bg-cyan-700 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-cyan-50 hover:text-cyan-800 hover:border-cyan-200'}">
+          <span>${LogoUtil.escapeAttr(label)}</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none tabular-nums ${badgeCls}">${cnt}</span>
+        </button>`;
     }).join('');
+
     const rows = filteredList.map((k, idx) => {
       const st = AppState.normalizeStatusKegiatan(k.status_kegiatan);
       const isArchived = st === 'Diarsipkan';
       const isSelected = k.id_kegiatan === AppState.selectedKegiatanId;
-      const isFormOpen = ['buka','terbuka','open'].includes(String(k.status_form||'').trim().toLowerCase());
+      const isFormOpen = ['buka', 'terbuka', 'open'].includes(String(k.status_form || '').trim().toLowerCase());
+      const batasRaw = k.batas_pengisian || k.tanggal_selesai;
+      const pBatas = parseYmd(batasRaw);
+      const batasLabel = pBatas ? fmtShort(pBatas) : (String(batasRaw || '-').trim() || '-');
+      const batasLong = pBatas ? fmtLong(pBatas) : batasLabel;
+      const rentangLabel = fmtRangeRingkas(k.tanggal_mulai, k.tanggal_selesai);
+      const rentangLong = fmtRangeLong(k.tanggal_mulai, k.tanggal_selesai);
+      const kelasLabel = formatKelas(k.filter_tingkat_kelas);
+      const hasMapelFilter = Array.isArray(k.filter_mapel_ids)
+        ? k.filter_mapel_ids.length > 0
+        : Boolean(String(k.filter_mapel_ids || '').trim());
+      const jadwalBadge = getJadwalBadge(k, st);
+      const idAttr = LogoUtil.escapeAttr(k.id_kegiatan);
+
       return `
-        <tr class="${isSelected?'bg-cyan-50/50':''}">
-          <td>${idx+1}</td>
-          <td>
-            <div class="flex items-center gap-2">
-              <p class="font-bold text-slate-900">${LogoUtil.escapeAttr(k.nama_kegiatan)}</p>
-              ${isSelected?'<span class="px-2 py-0.5 rounded-md bg-cyan-700 text-white text-[10px] font-bold">Dipilih</span>':''}
+        <tr class="align-middle transition ${isSelected ? 'bg-cyan-50/40' : 'hover:bg-slate-50/70'}">
+          <td class="py-3 pl-4 pr-2 text-center text-xs font-semibold text-slate-400 tabular-nums whitespace-nowrap"
+              style="${isSelected ? 'box-shadow:inset 3px 0 0 #0e7490;' : ''}">${idx + 1}</td>
+          <td class="py-3 px-2.5 min-w-[235px]">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p class="font-bold text-slate-900 leading-snug">${LogoUtil.escapeAttr(k.nama_kegiatan)}</p>
+              ${isSelected ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-700 text-white text-[10px] font-bold tracking-wide shrink-0 whitespace-nowrap"><span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>Dipilih</span>` : ''}
             </div>
-            <p class="text-xs text-slate-500">TA ${LogoUtil.escapeAttr(k.tahun_ajaran)} • ${LogoUtil.escapeAttr(k.semester)} • ID: <span class="font-mono">${LogoUtil.escapeAttr(k.id_kegiatan)}</span></p>
-            <p class="text-[11px] text-slate-400 mt-0.5">Kelas: ${LogoUtil.escapeAttr(k.filter_tingkat_kelas||'1-6')} • ${k.filter_mapel_ids?'Mapel Terpilih':'Semua Mapel Aktif'}</p>
+            <div class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+              <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200/80 font-mono text-[10px] font-semibold whitespace-nowrap shrink-0">${idAttr}</span>
+              <span class="whitespace-nowrap">TA ${LogoUtil.escapeAttr(k.tahun_ajaran)}</span>
+              <span class="text-slate-300">•</span>
+              <span class="whitespace-nowrap">${LogoUtil.escapeAttr(k.semester)}</span>
+            </div>
+            <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-50 text-slate-600 border border-slate-200/80 text-[10px] font-medium whitespace-nowrap">${LogoUtil.escapeAttr(kelasLabel)}</span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-medium whitespace-nowrap ${hasMapelFilter ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-cyan-50/70 text-cyan-800 border border-cyan-100'}">${hasMapelFilter ? 'Mapel Terpilih' : 'Semua Mapel Aktif'}</span>
+            </div>
           </td>
-          <td class="text-xs text-slate-700 whitespace-nowrap">${LogoUtil.escapeAttr(k.tanggal_mulai)} s.d. ${LogoUtil.escapeAttr(k.tanggal_selesai)}<br><span class="text-slate-400">Batas: ${LogoUtil.escapeAttr(k.batas_pengisian||k.tanggal_selesai)}</span></td>
-          <td class="text-xs">Koreksi: <strong>${RupiahUtil.format(k.tarif_koreksi_snapshot)}</strong><br>Naskah: <strong>${RupiahUtil.format(k.tarif_naskah_snapshot)}</strong><br>Pengawas: <strong>${RupiahUtil.format(k.tarif_pengawas_snapshot||0)}</strong></td>
-          <td>${KegiatanController.getStatusBadgeHtml(st)}</td>
-          <td><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${isFormOpen?'bg-cyan-50 text-cyan-800 border border-cyan-200':'bg-rose-50 text-rose-700 border border-rose-200'}">${LogoUtil.escapeAttr(k.status_form||'Tutup')}</span></td>
-          <td class="text-right whitespace-nowrap space-x-2">
-            ${!isSelected?`<button type="button" onclick="KegiatanController.selectKegiatan('${LogoUtil.escapeAttr(k.id_kegiatan)}')" class="text-xs font-semibold text-cyan-700 hover:underline cursor-pointer">Pilih</button>`:''}
-            ${isArchived
-              ?(canReopen?`<button type="button" onclick="KegiatanController.openReopenModal('${LogoUtil.escapeAttr(k.id_kegiatan)}')" class="text-xs font-semibold text-amber-700 hover:underline cursor-pointer">Buka Arsip</button>`:'<span class="text-xs text-slate-400">Terkunci</span>')
-              :(canWrite?`<button type="button" onclick="KegiatanController.openEditModal('${LogoUtil.escapeAttr(k.id_kegiatan)}')" class="text-xs font-semibold text-slate-700 hover:underline cursor-pointer">Edit</button>
-               <button type="button" onclick="if (window.AccessGuard && AccessGuard.isBendahara()) return AccessGuard.deny(); KegiatanController.toggleFormStatus('${LogoUtil.escapeAttr(k.id_kegiatan)}', this)" class="text-xs font-semibold text-amber-700 hover:underline cursor-pointer">${isFormOpen?'Tutup Form':'Buka Form'}</button>`:'')
-            }
+          <td class="py-3 px-2.5 whitespace-nowrap">
+            <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800" title="${LogoUtil.escapeAttr(rentangLong)}">
+              <svg class="w-3.5 h-3.5 text-cyan-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              <span>${LogoUtil.escapeAttr(rentangLabel)}</span>
+            </div>
+            <div class="mt-1 flex items-center gap-1.5">
+              <span class="text-[11px] text-slate-500" title="Batas pengisian: ${LogoUtil.escapeAttr(batasLong)}">Batas: <strong class="font-medium text-slate-700">${LogoUtil.escapeAttr(batasLabel)}</strong></span>
+              ${jadwalBadge}
+            </div>
+          </td>
+          <td class="py-3 px-2.5 whitespace-nowrap">
+            <div class="space-y-0.5 text-[11px] min-w-[140px]">
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-slate-500">Koreksi</span>
+                <span class="font-semibold text-slate-800 tabular-nums">${RupiahUtil.format(k.tarif_koreksi_snapshot || 0)}</span>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-slate-500">Naskah</span>
+                <span class="font-semibold text-slate-800 tabular-nums">${RupiahUtil.format(k.tarif_naskah_snapshot || 0)}</span>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-slate-500">Pengawas</span>
+                <span class="font-semibold text-slate-800 tabular-nums">${RupiahUtil.format(k.tarif_pengawas_snapshot || 0)}</span>
+              </div>
+            </div>
+          </td>
+          <td class="py-3 px-2.5 text-center whitespace-nowrap">${KegiatanController.getStatusBadgeHtml(st)}</td>
+          <td class="py-3 px-2.5 text-center whitespace-nowrap">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${isFormOpen ? 'bg-cyan-50 text-cyan-800 border border-cyan-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+              <span class="w-1.5 h-1.5 rounded-full ${isFormOpen ? 'bg-cyan-500' : 'bg-rose-500'}"></span>
+              ${LogoUtil.escapeAttr(k.status_form || 'Tutup')}
+            </span>
+          </td>
+          <td class="py-3 pl-2.5 pr-4 text-right whitespace-nowrap">
+            <div class="inline-flex items-center justify-end gap-1.5">
+              ${!isSelected ? `<button type="button" onclick="KegiatanController.selectKegiatan('${idAttr}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-50 text-cyan-800 border border-cyan-200 hover:bg-cyan-100 transition cursor-pointer whitespace-nowrap">Pilih</button>` : ''}
+              ${isArchived
+                ? (canReopen
+                    ? `<button type="button" onclick="KegiatanController.openReopenModal('${idAttr}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer whitespace-nowrap">Buka Arsip</button>`
+                    : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-400 border border-slate-200 whitespace-nowrap"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>Terkunci</span>`)
+                : (canWrite
+                    ? `<button type="button" onclick="KegiatanController.openEditModal('${idAttr}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition cursor-pointer whitespace-nowrap">Edit</button>
+                       <button type="button" onclick="if (window.AccessGuard && AccessGuard.isBendahara()) return AccessGuard.deny(); KegiatanController.toggleFormStatus('${idAttr}', this)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer whitespace-nowrap ${isFormOpen ? 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'}">${isFormOpen ? 'Tutup Form' : 'Buka Form'}</button>`
+                    : '')
+              }
+            </div>
           </td>
         </tr>`;
     }).join('');
+
+    const emptyMsg = filterSt === 'SEMUA'
+      ? 'Belum ada kegiatan SAS yang tercatat.'
+      : `Tidak ada kegiatan dengan status "${LogoUtil.escapeAttr(filterSt)}".`;
+
     return `
-      <div class="card-surface overflow-hidden">
-        <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div><h3 class="text-base font-bold text-slate-900">Daftar Kegiatan SAS</h3><p class="text-xs text-slate-500 mt-0.5">Kelola periode SAS, filter mapel formulir, dan arsip.</p></div>
-          ${canWrite?`<button type="button" onclick="KegiatanController.openCreateModal()" class="btn-primary shrink-0">+ Buat Kegiatan</button>`:''}
+      <div class="space-y-4">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="card-surface px-4 py-3 flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-700 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            </div>
+            <div class="min-w-0">
+              <p class="text-[11px] font-medium text-slate-500 truncate">Total Kegiatan</p>
+              <p class="text-lg font-extrabold text-slate-900 leading-tight tabular-nums">${counts.SEMUA}</p>
+            </div>
+          </div>
+          <div class="card-surface px-4 py-3 flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </div>
+            <div class="min-w-0">
+              <p class="text-[11px] font-medium text-slate-500 truncate">Kegiatan Aktif</p>
+              <p class="text-lg font-extrabold text-emerald-700 leading-tight tabular-nums">${counts.Aktif}</p>
+            </div>
+          </div>
+          <div class="card-surface px-4 py-3 flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            </div>
+            <div class="min-w-0">
+              <p class="text-[11px] font-medium text-slate-500 truncate">Draft</p>
+              <p class="text-lg font-extrabold text-slate-700 leading-tight tabular-nums">${counts.Draft}</p>
+            </div>
+          </div>
+          <div class="card-surface px-4 py-3 flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            </div>
+            <div class="min-w-0">
+              <p class="text-[11px] font-medium text-slate-500 truncate">Form Dibuka</p>
+              <p class="text-lg font-extrabold text-amber-700 leading-tight tabular-nums">${formBukaCount}</p>
+            </div>
+          </div>
         </div>
-        <div class="px-5 py-3.5 bg-cyan-50/40 border-b border-slate-100 flex flex-wrap gap-2">${statusTabs}</div>
-        <div class="overflow-x-auto">
-          <table class="data-table">
-            <thead><tr><th class="w-12">No</th><th>Nama Kegiatan</th><th>Periode</th><th>Snapshot Tarif</th><th>Status</th><th>Form Guru</th><th class="text-right">Aksi</th></tr></thead>
-            <tbody>${rows||`<tr><td colspan="7" class="text-center py-8 text-slate-400">Tidak ada kegiatan.</td></tr>`}</tbody>
-          </table>
+
+        <div class="card-surface overflow-hidden">
+          <div class="p-5 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Daftar Kegiatan SAS</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Kelola periode pelaksanaan, batas pengisian, filter kelas &amp; mapel, serta status formulir.</p>
+            </div>
+            ${canWrite ? `<button type="button" onclick="KegiatanController.openCreateModal()" class="btn-primary shrink-0 inline-flex items-center justify-center gap-1.5"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg><span>Buat Kegiatan</span></button>` : ''}
+          </div>
+          <div class="px-5 py-3.5 bg-cyan-50/40 border-b border-slate-100 flex flex-wrap items-center gap-2">${statusTabs}</div>
+          <div class="overflow-x-auto">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="w-10 pl-4 pr-2 text-center whitespace-nowrap">No</th>
+                  <th class="px-2.5 whitespace-nowrap">Nama Kegiatan</th>
+                  <th class="px-2.5 whitespace-nowrap">Periode</th>
+                  <th class="px-2.5 whitespace-nowrap">Snapshot Tarif</th>
+                  <th class="px-2.5 text-center whitespace-nowrap">Status</th>
+                  <th class="px-2.5 text-center whitespace-nowrap">Form Guru</th>
+                  <th class="pl-2.5 pr-4 text-right whitespace-nowrap">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>${rows || `<tr><td colspan="7" class="text-center py-10 text-xs text-slate-400 italic">${emptyMsg}</td></tr>`}</tbody>
+            </table>
+          </div>
         </div>
       </div>`;
   },
