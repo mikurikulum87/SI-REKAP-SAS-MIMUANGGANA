@@ -169,11 +169,11 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
 .data-table tbody tr:hover { background-color:#f8fdff; }
 @keyframes slideInRight { from { opacity:0; transform:translateX(24px); } to { opacity:1; transform:translateX(0); } }
 .toast-enter { animation: slideInRight .22s ease-out forwards; }
+@page {
+  size: A4 landscape;
+  margin: 12mm;
+}
 @media print {
-  @page {
-    size: A4 landscape;
-    margin: 12mm;
-  }
   html, body {
     background: #fff !important;
     color: #000 !important;
@@ -270,10 +270,24 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
     break-after: avoid !important;
     page-break-after: avoid !important;
   }
-  .print-sheet .grid {
+  /* Mode Portrait (khusus Rekap Honor Panitia): teks sedikit lebih besar & lega */
+  body.print-portrait .data-table th,
+  body.print-portrait .data-table td {
+    padding: 6px 8px !important;
+    font-size: 9pt !important;
+  }
+  /* Tetap jaga 2 kolom untuk grid biasa (termasuk TTD 2 baris klasik) */
+  .print-sheet .grid:not(.print\:grid-cols-3) {
     display: grid !important;
     grid-template-columns: 1fr 1fr !important;
     gap: 24px !important;
+  }
+  /* Izinkan TTD segitiga 3 kolom tampil penuh tanpa dipaksa jadi 2 kolom */
+  .print-sheet .grid.print\:grid-cols-3 {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    column-gap: 16px !important;
+    row-gap: 0 !important;
   }
   .print-sheet .grid > div {
     break-inside: avoid !important;
@@ -6939,6 +6953,32 @@ const SettingsController = {
   }
 };
 
+/**
+ * Mengatur orientasi kertas cetak khusus per halaman secara dinamis.
+ * Saat mode 'portrait': override @page ke A4 portrait (margin 12mm tetap sama)
+ * dan tambahkan kelas body.print-portrait untuk kerapian tabel 5 kolom.
+ * Saat mode lain: kosongkan override agar 100% kembali ke A4 landscape asli.
+ */
+function setPrintOrientation(mode) {
+  let styleEl = document.getElementById('dynamic-print-orientation');
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = 'dynamic-print-orientation';
+  }
+  // Selalu taruh di akhir <head> agar menang atas aturan @page landscape asli
+  document.head.appendChild(styleEl);
+
+  const isPortrait = mode === 'portrait';
+  styleEl.textContent = isPortrait
+    ? '@page { size: A4 portrait; margin: 12mm; }'
+    : '';
+
+  if (document.body) {
+    document.body.classList.toggle('print-portrait', isPortrait);
+  }
+}
+
+
 /* =====================================================================
 [JS-07] ROUTER
 ===================================================================== */
@@ -7011,11 +7051,16 @@ const Router = {
       return;
     }
 
+    if (typeof setPrintOrientation === 'function') {
+      setPrintOrientation(route === 'rekap-panitia' ? 'portrait' : 'default');
+    }
+
     switch (route) {
       case 'dashboard':
         container.innerHTML = Pages.dashboard();
         PembiayaanController.loadDashboardTotal(AppState.getActiveKegiatan()?.id_kegiatan);
         break;
+
       case 'guru':
         container.innerHTML = Pages.dataGuru();
         break;
