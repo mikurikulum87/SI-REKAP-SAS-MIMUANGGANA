@@ -8069,9 +8069,12 @@ const SkController = {
       SkEditor.openEdit(idSk);
     }
   },
-  printById() {
-    SkUI.info('Lanjut ke Tahap 4', 'Fitur Pratinjau Langsung & Cetak PDF A4 Portrait (2 Halaman Presisi) akan kita pasang pada Tahap 4.');
+  printById(idSk) {
+    if (typeof SkPrint !== 'undefined' && typeof SkPrint.openById === 'function') {
+      SkPrint.openById(idSk);
+    }
   }
+
 
 };
 
@@ -9337,10 +9340,9 @@ const SkEditor = {
   },
 
   previewPdfInfo() {
-    SkUI.info(
-      'Pratinjau & Cetak PDF (Tahap 4)',
-      'Pada Tahap 4 nanti, tombol ini langsung membuka Pratinjau Kertas A4 Portrait (2 Halaman Presisi) beserta tombol Cetak / Simpan PDF tanpa mengganggu aturan cetak laporan lain.'
-    );
+    if (typeof SkPrint !== 'undefined' && typeof SkPrint.previewDoc === 'function') {
+      SkPrint.previewDoc(this.state.doc, { isDirty: Boolean(this.state.dirty) });
+    }
   },
 
   /* ===================== [F] RENDER FORM EDITOR ===================== */
@@ -9816,6 +9818,1367 @@ const SkEditor = {
         </div>
       </div>
     `;
+  }
+};
+
+
+/* =====================================================================
+ * [JS-SK-04] PRATINJAU LANGSUNG & CETAK PDF A4 PORTRAIT (Tahap 4)
+ * ===================================================================== */
+const SkPrint = {
+  state: {
+    doc: null,
+    isDirty: false,
+    density: 'standar',
+    font: 'serif',
+    zoomMode: 'fit',
+    zoom: 1,
+    logoUrl: '',
+    _keyHandler: null,
+    _resizeHandler: null,
+    _resizeTimer: null
+  },
+
+  _esc(val) {
+    if (typeof SkUI !== 'undefined' && typeof SkUI._esc === 'function') {
+      return SkUI._esc(val);
+    }
+    return String(val === null || val === undefined ? '' : val).replace(/[&<>"']/g, ch => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[ch]));
+  },
+
+  _fmtDateIndo(ymd) {
+    if (ymd === null || ymd === undefined || ymd === '') return '-';
+    const bulan = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    const fmt = (d, m, y) => `${Number(d)} ${bulan[Number(m) - 1]} ${y}`;
+
+    if (Object.prototype.toString.call(ymd) === '[object Date]' && !isNaN(ymd.getTime())) {
+      return fmt(ymd.getDate(), ymd.getMonth() + 1, ymd.getFullYear());
+    }
+    const raw = String(ymd).trim();
+    if (!raw) return '-';
+
+    const mYmd = raw.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:$|[T\s])/);
+    if (mYmd) {
+      const mo = Number(mYmd[2]), da = Number(mYmd[3]);
+      if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) return fmt(da, mo, mYmd[1]);
+    }
+    const mDmy = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:$|[T\s])/);
+    if (mDmy) {
+      const da = Number(mDmy[1]), mo = Number(mDmy[2]);
+      if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) return fmt(da, mo, mDmy[3]);
+    }
+    if (/\b\d{4}\b/.test(raw)) {
+      const parsed = new Date(raw);
+      if (!isNaN(parsed.getTime())) {
+        return fmt(parsed.getDate(), parsed.getMonth() + 1, parsed.getFullYear());
+      }
+    }
+    return raw;
+  },
+
+  _sanitizeWidth(raw) {
+    const s = String(raw || '').trim();
+    return /^\d{1,3}(?:\.\d+)?(?:%|mm|px)$/i.test(s) ? s : '';
+  },
+
+  _sanitizeFileName(doc) {
+    const raw = [
+      'SK',
+      doc && doc.jenis_sk === 'KEGIATAN' ? 'Kegiatan' : 'Lainnya',
+      (doc && (doc.nomor_sk || doc.tentang || doc.id_sk)) || 'Dokumen'
+    ].join('_');
+    return raw
+      .replace(/[\/\\:*?"<>|\r\n]+/g, '-')
+      .replace(/\s+/g, '_')
+      .replace(/-+/g, '-')
+      .replace(/_+/g, '_')
+      .slice(0, 82);
+  },
+
+  _normalizeDoc(raw) {
+    if (typeof SkEditor !== 'undefined' && typeof SkEditor._normalizeDoc === 'function') {
+      return SkEditor._normalizeDoc(raw);
+    }
+    return raw;
+  },
+
+  /* ===================== [A] RESOLUSI LOGO DIGITAL MADRASAH ===================== */
+
+  _normalisasiUrlLogo(rawUrl) {
+    const url = String(rawUrl || '').trim();
+    if (!url) return '';
+    if (/^data:image\//i.test(url) || /^blob:/i.test(url)) return url;
+
+    const matchFile = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
+    const matchId = url.match(/(?:drive|docs)\.google\.com\/(?:open|uc|thumbnail)\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/i);
+    const driveId = (matchFile && matchFile[1]) || (matchId && matchId[1]);
+    if (driveId) {
+      return `https://drive.google.com/thumbnail?id=${driveId}&sz=w400`;
+    }
+
+    if (url.startsWith('//')) {
+      return `${window.location.protocol}${url}`;
+    }
+    if (/^https?:/i.test(url)) {
+      return url;
+    }
+    try {
+      return new URL(url, document.baseURI || window.location.href).href;
+    } catch (_) {
+      return url;
+    }
+  },
+
+  _ekstrakSrcLogoDariDom(imgEl) {
+    if (!imgEl || !imgEl.complete || !imgEl.naturalWidth || !imgEl.naturalHeight) return '';
+    const rawSrc = imgEl.currentSrc || imgEl.getAttribute('src') || '';
+    if (/^data:image\//i.test(rawSrc)) return rawSrc;
+    try {
+      const maxDim = 380;
+      const scale = Math.min(1, maxDim / Math.max(imgEl.naturalWidth, imgEl.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(imgEl.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(imgEl.naturalHeight * scale));
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(imgEl, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/png');
+      }
+    } catch (_) {
+      // Gambar lintas domain (tanpa header CORS): pakai URL yang sudah dinormalkan
+    }
+    return this._normalisasiUrlLogo(rawSrc);
+  },
+
+  _resolveLogoSrc() {
+    const m = (typeof AppState !== 'undefined' && AppState && AppState.madrasah)
+      ? AppState.madrasah
+      : ((window.AppState && window.AppState.madrasah) ? window.AppState.madrasah : {});
+
+    // 1. Prioritaskan Base64 langsung dari Pengaturan Aplikasi
+    const kandidatBase64 = [m.logoBase64, m.logo_base64, m.logoDataUrl, m.logo_data_url, m.logoUrl, m.logo_url, m.logo];
+    for (let i = 0; i < kandidatBase64.length; i++) {
+      const val = kandidatBase64[i];
+      if (typeof val === 'string' && /^data:image\//i.test(val.trim())) {
+        return val.trim();
+      }
+    }
+
+    const isAvatar = el => {
+      const info = `${el.id || ''} ${el.className || ''} ${el.getAttribute('alt') || ''}`.toLowerCase();
+      return /avatar|profil|profile|user|foto/.test(info) || Boolean(el.closest && el.closest('.avatar'));
+    };
+
+    // 2. Ambil elemen logo yang sudah terbukti termuat di halaman
+    const logoEls = Array.from(document.querySelectorAll(
+      '.hero-logo img, #heroLogo img, .brand-logo img, #logoMadrasah, img[id*="logo" i], img[alt*="logo" i], img[src*="logo" i]'
+    ));
+    for (let i = 0; i < logoEls.length; i++) {
+      const el = logoEls[i];
+      if (!isAvatar(el) && el.complete && el.naturalWidth >= 24 && el.naturalHeight >= 24) {
+        const res = this._ekstrakSrcLogoDariDom(el);
+        if (res) return res;
+      }
+    }
+
+    // 3. Properti URL logo di AppState / global
+    const kandidatUrl = [
+      m.logoUrl, m.logo_url, m.urlLogo, m.logo, m.logo_madrasah, window.LOGO_MADRASAH_URL
+    ];
+    for (let i = 0; i < kandidatUrl.length; i++) {
+      const norm = this._normalisasiUrlLogo(kandidatUrl[i]);
+      if (norm) return norm;
+    }
+
+    // 4. Fallback terakhir: gambar di sidebar atau header (abaikan foto profil)
+    const fallbackEls = Array.from(document.querySelectorAll('aside img, header img'));
+    for (let i = 0; i < fallbackEls.length; i++) {
+      const el = fallbackEls[i];
+      if (!isAvatar(el) && el.complete && el.naturalWidth >= 24 && el.naturalHeight >= 24) {
+        const res = this._ekstrakSrcLogoDariDom(el);
+        if (res) return res;
+      }
+    }
+    return '';
+  },
+
+  _handleLogoError(imgEl) {
+    if (!imgEl) return;
+    const curSrc = imgEl.getAttribute('src') || '';
+    if (!imgEl.dataset.gdriveFallbackTried) {
+      const m = curSrc.match(/drive\.google\.com\/thumbnail\?id=([a-zA-Z0-9_-]+)/i);
+      if (m && m[1]) {
+        imgEl.dataset.gdriveFallbackTried = '1';
+        imgEl.src = `https://drive.google.com/uc?export=view&id=${m[1]}`;
+        return;
+      }
+    }
+    // Sembunyikan kolom logo & spacer kanan agar teks kop tetap tepat di tengah
+    const kopTbl = imgEl.closest('.sk-kop-tbl');
+    if (kopTbl) {
+      kopTbl.querySelectorAll('.sk-kop-logo-cell, .sk-kop-spacer-cell').forEach(td => {
+        td.style.display = 'none';
+      });
+    } else {
+      imgEl.style.display = 'none';
+    }
+  },
+
+  /* ===================== [B] KERAPATAN FONT & CSS DOKUMEN ===================== */
+
+  _autoDensity(doc) {
+    const p = (doc && doc.payload) || {};
+    const menimbang = Array.isArray(p.menimbang) ? p.menimbang.filter(x => String(x || '').trim()) : [];
+    const mengingat = Array.isArray(p.mengingat) ? p.mengingat.filter(x => String(x || '').trim()) : [];
+    const memperhatikan = (p.tampilkan_memperhatikan !== false && Array.isArray(p.memperhatikan))
+      ? p.memperhatikan.filter(x => String(x || '').trim())
+      : [];
+    const diktum = Array.isArray(p.diktum) ? p.diktum.filter(d => d && String(d.isi || '').trim()) : [];
+
+    const totalItems = menimbang.length + mengingat.length + memperhatikan.length + diktum.length;
+    const totalChars = [
+      ...menimbang,
+      ...mengingat,
+      ...memperhatikan,
+      ...diktum.map(d => d.isi),
+      p.menetapkan_pengantar || ''
+    ].join(' ').length;
+
+    if (totalItems >= 15 || totalChars > 1850) return 'padat';
+    if (totalItems >= 12 || totalChars > 1250) return 'standar';
+    return 'lega';
+  },
+
+  _densityCfg(key) {
+    if (key === 'lega') {
+      return {
+        key: 'lega',
+        label: 'Lega (10 pt)',
+        fontPt: '10pt',
+        lineHeight: '1.28',
+        padTop: '11mm',
+        padRight: '16mm',
+        padBottom: '12mm',
+        padLeft: '16mm',
+        blockGap: '3.8mm',
+        rowPad: '1.15mm',
+        ttdSpace: '21mm',
+        lampPt: '9.5pt',
+        lampCellPad: '1.8mm 2.2mm'
+      };
+    }
+    if (key === 'padat') {
+      return {
+        key: 'padat',
+        label: 'Padat (9 pt)',
+        fontPt: '9pt',
+        lineHeight: '1.19',
+        padTop: '9mm',
+        padRight: '14.5mm',
+        padBottom: '10mm',
+        padLeft: '14.5mm',
+        blockGap: '2.6mm',
+        rowPad: '0.75mm',
+        ttdSpace: '18mm',
+        lampPt: '9pt',
+        lampCellPad: '1.4mm 2mm'
+      };
+    }
+    return {
+      key: 'standar',
+      label: 'Standar (9,5 pt)',
+      fontPt: '9.5pt',
+      lineHeight: '1.23',
+      padTop: '10mm',
+      padRight: '15mm',
+      padBottom: '11mm',
+      padLeft: '15mm',
+      blockGap: '3.1mm',
+      rowPad: '0.95mm',
+      ttdSpace: '19.5mm',
+      lampPt: '9.2pt',
+      lampCellPad: '1.6mm 2.1mm'
+    };
+  },
+
+  _fontCss(fontKey) {
+    return fontKey === 'sans'
+      ? 'Arial, Helvetica, sans-serif'
+      : "'Times New Roman', Times, Georgia, serif";
+  },
+
+  /**
+   * Menghasilkan CSS dokumen SK yang sama persis untuk pratinjau modal & jendela cetak.
+   * Jika scope = '.skp-paper', semua selektor di-prefix agar tidak bocor ke UI aplikasi.
+   */
+  _buildDocCss(cfg, fontKey, scope) {
+    const s = scope ? `${scope} ` : '';
+    const rootSel = scope || '.sk-doc-root';
+    const family = this._fontCss(fontKey);
+
+    return `
+      ${rootSel} {
+        font-family: ${family};
+        font-size: ${cfg.fontPt};
+        line-height: ${cfg.lineHeight};
+        color: #000000;
+        background: #ffffff;
+        box-sizing: border-box;
+      }
+      ${s}* {
+        box-sizing: border-box;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      /* Kop Surat Resmi */
+      ${s}.sk-kop-tbl { width: 100%; border-collapse: collapse; margin: 0; }
+      ${s}.sk-kop-tbl td { padding: 0; border: 0; vertical-align: middle; }
+      ${s}.sk-kop-logo-cell { width: 21mm; text-align: left; }
+      ${s}.sk-kop-spacer-cell { width: 21mm; }
+      ${s}.sk-kop-logo-img { width: 19.5mm; height: 19.5mm; object-fit: contain; display: block; }
+      ${s}.sk-kop-text-cell { text-align: center; line-height: 1.18; }
+      ${s}.sk-kop-yayasan { font-size: 11pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; margin: 0; }
+      ${s}.sk-kop-madrasah { font-size: 13pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.015em; margin: 0.6mm 0 0; }
+      ${s}.sk-kop-madrasah.is-long { font-size: 11.8pt; }
+      ${s}.sk-kop-meta { font-size: 8.6pt; font-weight: 700; margin: 0.8mm 0 0; }
+      ${s}.sk-kop-alamat { font-size: 8.4pt; margin: 0.5mm 0 0; }
+      ${s}.sk-kop-kontak { font-size: 8.3pt; font-style: italic; margin: 0.4mm 0 0; }
+      ${s}.sk-kop-rule {
+        border-top: 2.2pt solid #000000;
+        border-bottom: 0.75pt solid #000000;
+        height: 1.3mm;
+        margin: 2mm 0 ${cfg.blockGap};
+      }
+
+      /* Judul & Nomor SK */
+      ${s}.sk-title-block { text-align: center; margin: 0 0 ${cfg.blockGap}; }
+      ${s}.sk-title-main { font-size: 11.5pt; font-weight: 700; text-transform: uppercase; text-decoration: underline; text-underline-offset: 2px; letter-spacing: 0.04em; margin: 0; }
+      ${s}.sk-title-sub { font-size: 10.5pt; font-weight: 700; text-transform: uppercase; margin: 0.8mm 0 0; }
+      ${s}.sk-title-nomor { font-size: ${cfg.fontPt}; font-weight: 400; margin: 0.8mm 0 0; }
+      ${s}.sk-title-tentang-lbl { font-size: ${cfg.fontPt}; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin: 2.4mm 0 0.6mm; }
+      ${s}.sk-title-tentang { font-size: 10.3pt; font-weight: 700; text-transform: uppercase; line-height: 1.24; max-width: 158mm; margin: 0 auto; }
+      ${s}.sk-title-tentang-2 { font-size: 10.3pt; font-weight: 700; text-transform: uppercase; line-height: 1.24; margin: 0.4mm 0 0; }
+
+      /* Mukadimah */
+      ${s}.sk-mukadimah { text-align: center; margin: 0 0 ${cfg.blockGap}; line-height: 1.25; }
+      ${s}.sk-mukadimah-top { font-weight: 700; margin: 0; }
+      ${s}.sk-mukadimah-sub { margin: 0.5mm auto 0; max-width: 162mm; }
+
+      /* Konsiderans & Diktum (satu tabel => semua titik dua sejajar presisi) */
+      ${s}.sk-konsiderans { width: 100%; border-collapse: collapse; margin: 0; table-layout: fixed; }
+      ${s}.sk-konsiderans td { padding: 0 0 ${cfg.rowPad}; border: 0; vertical-align: top; }
+      ${s}.sk-col-lbl { width: 32mm; white-space: nowrap; font-weight: 400; }
+      ${s}.sk-col-sep { width: 4.5mm; text-align: center; }
+      ${s}.sk-col-num { width: 6mm; text-align: left; }
+      ${s}.sk-col-txt { text-align: justify; word-break: break-word; overflow-wrap: break-word; }
+      ${s}.sk-sec-gap td { padding-top: 1.4mm; }
+      ${s}.sk-memutuskan-cell {
+        text-align: center !important;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        padding: 2.6mm 0 2mm !important;
+      }
+      ${s}.sk-menetapkan-lbl { font-weight: 700; }
+      ${s}.sk-diktum-lbl { font-weight: 400; white-space: nowrap; }
+
+      /* Blok Tanda Tangan */
+      ${s}.sk-ttd-wrap {
+        margin-top: 5.5mm;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      ${s}.sk-ttd-layout { width: 100%; border-collapse: collapse; }
+      ${s}.sk-ttd-layout td { padding: 0; border: 0; vertical-align: top; }
+      ${s}.sk-ttd-empty { width: 56%; }
+      ${s}.sk-ttd-box { width: 44%; text-align: left; line-height: 1.24; }
+      ${s}.sk-ttd-meta { border-collapse: collapse; width: 100%; }
+      ${s}.sk-ttd-meta td { padding: 0 0 0.4mm; border: 0; vertical-align: top; }
+      ${s}.sk-tm-lbl { width: 25mm; white-space: nowrap; }
+      ${s}.sk-tm-sep { width: 3.5mm; text-align: center; }
+      ${s}.sk-ttd-divider { border-top: 0.75pt solid #000000; margin: 1.2mm 0 1.4mm; width: 68mm; max-width: 100%; }
+      ${s}.sk-ttd-jabatan { margin: 0; font-weight: 400; }
+      ${s}.sk-ttd-space { height: ${cfg.ttdSpace}; }
+      ${s}.sk-ttd-nama { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; margin: 0; }
+      ${s}.sk-ttd-nip { margin: 0.5mm 0 0; font-size: 9pt; }
+
+      /* Halaman 2: Lampiran */
+      ${s}.sk-lamp-meta-wrap { margin-left: auto; width: 98mm; max-width: 100%; margin-bottom: 6mm; font-size: ${cfg.lampPt}; }
+      ${s}.sk-lamp-meta { width: 100%; border-collapse: collapse; }
+      ${s}.sk-lamp-meta td { padding: 0 0 0.6mm; border: 0; vertical-align: top; line-height: 1.25; }
+      ${s}.sk-lm-lbl { width: 21mm; white-space: nowrap; }
+      ${s}.sk-lm-sep { width: 4mm; text-align: center; }
+      ${s}.sk-lamp-title { text-align: center; margin: 0 0 4.5mm; line-height: 1.28; }
+      ${s}.sk-lamp-title-line { font-size: 10.5pt; font-weight: 700; text-transform: uppercase; margin: 0; }
+
+      ${s}.sk-lamp-tbl { width: 100%; border-collapse: collapse; font-size: ${cfg.lampPt}; line-height: 1.25; }
+      ${s}.sk-lamp-tbl thead { display: table-header-group; }
+      ${s}.sk-lamp-tbl tr { break-inside: avoid; page-break-inside: avoid; }
+      ${s}.sk-lamp-tbl th,
+      ${s}.sk-lamp-tbl td {
+        border: 0.75pt solid #000000;
+        padding: ${cfg.lampCellPad};
+        vertical-align: middle;
+        word-break: break-word;
+        overflow-wrap: break-word;
+      }
+      ${s}.sk-lamp-tbl th {
+        background: #edf2f7;
+        font-weight: 700;
+        text-align: center;
+        text-transform: uppercase;
+        font-size: 8.6pt;
+        letter-spacing: 0.02em;
+      }
+      ${s}.sk-lamp-tbl td { white-space: pre-wrap; }
+      ${s}.sk-lamp-ttd-wrap { margin-top: 9mm; break-inside: avoid; page-break-inside: avoid; }
+    `;
+  },
+
+  /* ===================== [C] PEMBANGUN HTML HALAMAN 1 & HALAMAN 2 ===================== */
+
+  _buildPage1Html(doc, logoUrl) {
+    const p = doc.payload || {};
+    const kop = p.kop || {};
+    const hdr = p.header || {};
+    const ttd = p.penandatangan || {};
+
+    const statLabel = String(kop.label_statistik || 'NSM').trim().toUpperCase() === 'NIM' ? 'NIM' : 'NSM';
+    const metaParts = [
+      kop.nomor_statistik ? `${statLabel} : ${this._esc(kop.nomor_statistik)}` : '',
+      kop.npsn ? `NPSN : ${this._esc(kop.npsn)}` : '',
+      kop.akreditasi ? `Akreditasi : ${this._esc(kop.akreditasi)}` : ''
+    ].filter(Boolean);
+
+    const kontakParts = [
+      kop.no_hp ? `HP. ${this._esc(kop.no_hp)}` : '',
+      kop.email ? `Email : ${this._esc(kop.email)}` : ''
+    ].filter(Boolean);
+
+    const namaMadrasahKop = String(kop.nama_madrasah || 'MADRASAH IBTIDAIYAH MIFTAHUL ULUM ANGGANA').trim();
+    const isLongNama = namaMadrasahKop.length > 38;
+
+    const kopLogoCell = logoUrl
+      ? `<td class="sk-kop-logo-cell">
+           <img src="${this._esc(logoUrl)}" alt="Logo Madrasah" referrerpolicy="no-referrer"
+             onerror="if(window.SkPrint && typeof SkPrint._handleLogoError==='function'){SkPrint._handleLogoError(this);}else{this.style.display='none';}"
+             class="sk-kop-logo-img" />
+         </td>`
+      : '';
+    const kopSpacerCell = logoUrl ? '<td class="sk-kop-spacer-cell"></td>' : '';
+
+    // Susun baris konsiderans (buang butir kosong agar tidak ada label menggantung)
+    const menimbang = (Array.isArray(p.menimbang) ? p.menimbang : []).map(x => String(x || '').trim()).filter(Boolean);
+    const mengingat = (Array.isArray(p.mengingat) ? p.mengingat : []).map(x => String(x || '').trim()).filter(Boolean);
+    const memperhatikan = (p.tampilkan_memperhatikan !== false && Array.isArray(p.memperhatikan))
+      ? p.memperhatikan.map(x => String(x || '').trim()).filter(Boolean)
+      : [];
+    const diktum = (Array.isArray(p.diktum) ? p.diktum : [])
+      .map(dk => ({ label: String((dk && dk.label) || '').trim(), isi: String((dk && dk.isi) || '').trim() }))
+      .filter(dk => dk.isi || dk.label);
+
+    const renderGroupRows = (label, items, markerFn, addGap) => {
+      if (items.length === 0) return '';
+      return items.map((txt, i) => `
+        <tr class="${i === 0 && addGap ? 'sk-sec-gap' : ''}">
+          <td class="sk-col-lbl">${i === 0 ? this._esc(label) : ''}</td>
+          <td class="sk-col-sep">${i === 0 ? ':' : ''}</td>
+          <td class="sk-col-num">${markerFn(i)}</td>
+          <td class="sk-col-txt">${this._esc(txt)}</td>
+        </tr>`).join('');
+    };
+
+    const menimbangHtml = renderGroupRows(
+      'Menimbang',
+      menimbang,
+      i => (i < 26 ? `${String.fromCharCode(97 + i)}.` : `${i + 1}.`),
+      false
+    );
+    const mengingatHtml = renderGroupRows(
+      'Mengingat',
+      mengingat,
+      i => `${i + 1}.`,
+      menimbang.length > 0
+    );
+    const memperhatikanHtml = renderGroupRows(
+      'Memperhatikan',
+      memperhatikan,
+      i => `${i + 1}.`,
+      menimbang.length > 0 || mengingat.length > 0
+    );
+
+    const menetapkanText = String(p.menetapkan_pengantar || '').trim();
+    const menetapkanHtml = menetapkanText
+      ? `<tr>
+           <td class="sk-col-lbl sk-menetapkan-lbl">Menetapkan</td>
+           <td class="sk-col-sep">:</td>
+           <td colspan="2" class="sk-col-txt">${this._esc(menetapkanText)}</td>
+         </tr>`
+      : '';
+
+    const diktumHtml = diktum.map((dk, i) => `
+      <tr class="${i === 0 ? 'sk-sec-gap' : ''}">
+        <td class="sk-col-lbl sk-diktum-lbl">${this._esc(dk.label)}</td>
+        <td class="sk-col-sep">:</td>
+        <td colspan="2" class="sk-col-txt">${this._esc(dk.isi)}</td>
+      </tr>`).join('');
+
+    const kota = String(ttd.kota || 'Anggana').trim();
+    const tglIndo = this._fmtDateIndo(doc.tanggal_sk);
+    const jabTtd = String(ttd.jabatan || 'Kepala Madrasah').trim();
+    const namaTtd = String(ttd.nama || '').trim();
+    const nipHtml = (ttd.tampilkan_nip && String(ttd.nip || '').trim())
+      ? `<p class="sk-ttd-nip">NIP. ${this._esc(String(ttd.nip).trim())}</p>`
+      : '';
+
+    const nomorDisplay = String(doc.nomor_sk || '').trim() || '........................................';
+
+    return `
+      <table class="sk-kop-tbl">
+        <tr>
+          ${kopLogoCell}
+          <td class="sk-kop-text-cell">
+            ${kop.yayasan ? `<p class="sk-kop-yayasan">${this._esc(kop.yayasan)}</p>` : ''}
+            <p class="sk-kop-madrasah ${isLongNama ? 'is-long' : ''}">${this._esc(namaMadrasahKop)}</p>
+            ${metaParts.length ? `<p class="sk-kop-meta">${metaParts.join(' &nbsp;|&nbsp; ')}</p>` : ''}
+            ${kop.alamat_lengkap ? `<p class="sk-kop-alamat">${this._esc(kop.alamat_lengkap)}</p>` : ''}
+            ${kontakParts.length ? `<p class="sk-kop-kontak">${kontakParts.join(' &nbsp;&nbsp; ')}</p>` : ''}
+          </td>
+          ${kopSpacerCell}
+        </tr>
+      </table>
+      <div class="sk-kop-rule"></div>
+
+      <div class="sk-title-block">
+        <p class="sk-title-main">${this._esc(hdr.judul_surat || 'SURAT KEPUTUSAN')}</p>
+        ${hdr.subjudul_surat ? `<p class="sk-title-sub">${this._esc(hdr.subjudul_surat)}</p>` : ''}
+        <p class="sk-title-nomor">Nomor : ${this._esc(nomorDisplay)}</p>
+        <p class="sk-title-tentang-lbl">TENTANG</p>
+        <p class="sk-title-tentang">${this._esc(doc.tentang || '-')}</p>
+        ${hdr.tentang_baris_2 ? `<p class="sk-title-tentang-2">${this._esc(hdr.tentang_baris_2)}</p>` : ''}
+      </div>
+
+      ${(hdr.mukadimah_atas || hdr.mukadimah_bawah) ? `
+      <div class="sk-mukadimah">
+        ${hdr.mukadimah_atas ? `<p class="sk-mukadimah-top">${this._esc(hdr.mukadimah_atas)}</p>` : ''}
+        ${hdr.mukadimah_bawah ? `<p class="sk-mukadimah-sub">${this._esc(hdr.mukadimah_bawah)}</p>` : ''}
+      </div>` : ''}
+
+      <table class="sk-konsiderans">
+        <colgroup>
+          <col style="width: 32mm;">
+          <col style="width: 4.5mm;">
+          <col style="width: 6mm;">
+          <col>
+        </colgroup>
+        <tbody>
+          ${menimbangHtml}
+          ${mengingatHtml}
+          ${memperhatikanHtml}
+          <tr><td colspan="4" class="sk-memutuskan-cell">MEMUTUSKAN</td></tr>
+          ${menetapkanHtml}
+          ${diktumHtml}
+        </tbody>
+      </table>
+
+      <div class="sk-ttd-wrap">
+        <table class="sk-ttd-layout">
+          <tr>
+            <td class="sk-ttd-empty"></td>
+            <td class="sk-ttd-box">
+              <table class="sk-ttd-meta">
+                <tr><td class="sk-tm-lbl">Ditetapkan di</td><td class="sk-tm-sep">:</td><td>${this._esc(kota)}</td></tr>
+                <tr><td class="sk-tm-lbl">Pada tanggal</td><td class="sk-tm-sep">:</td><td>${this._esc(tglIndo)}</td></tr>
+              </table>
+              <div class="sk-ttd-divider"></div>
+              <p class="sk-ttd-jabatan">${this._esc(jabTtd)}</p>
+              <div class="sk-ttd-space"></div>
+              <p class="sk-ttd-nama">${this._esc(namaTtd || '__________________________')}</p>
+              ${nipHtml}
+            </td>
+          </tr>
+        </table>
+      </div>
+    `;
+  },
+
+  _buildPage2Html(doc) {
+    const p = doc.payload || {};
+    const lamp = p.lampiran || {};
+    if (lamp.tampilkan_lampiran === false) return '';
+
+    const ttd = p.penandatangan || {};
+    const showNo = lamp.tampilkan_no !== false;
+    const kolom = Array.isArray(lamp.kolom) && lamp.kolom.length > 0 ? lamp.kolom : [];
+    const baris = Array.isArray(lamp.baris) ? lamp.baris : [];
+
+    const nomorDisplay = String(doc.nomor_sk || '').trim() || '........................................';
+    const tglIndo = this._fmtDateIndo(doc.tanggal_sk);
+    const kota = String(ttd.kota || 'Anggana').trim();
+    const jabTtd = String(ttd.jabatan || 'Kepala Madrasah').trim();
+    const namaTtd = String(ttd.nama || '').trim();
+    const nipHtml = (ttd.tampilkan_nip && String(ttd.nip || '').trim())
+      ? `<p class="sk-ttd-nip">NIP. ${this._esc(String(ttd.nip).trim())}</p>`
+      : '';
+
+    const colgroupHtml = [
+      showNo ? '<col style="width: 10mm;">' : '',
+      ...kolom.map(c => {
+        const w = this._sanitizeWidth(c && c.width);
+        return w ? `<col style="width: ${w};">` : '<col>';
+      })
+    ].join('');
+
+    const thHtml = [
+      showNo ? '<th>No</th>' : '',
+      ...kolom.map(c => `<th>${this._esc((c && c.label) || '')}</th>`)
+    ].join('');
+
+    const rowsHtml = baris.length > 0
+      ? baris.map((r, rIdx) => {
+          const cells = kolom.map(c => {
+            const align = ['left', 'center', 'right'].includes(c && c.align) ? c.align : 'left';
+            const val = r && r[c.id] !== undefined && r[c.id] !== null ? String(r[c.id]) : '';
+            return `<td style="text-align:${align};">${val ? this._esc(val) : '&nbsp;'}</td>`;
+          }).join('');
+          return `
+            <tr>
+              ${showNo ? `<td style="text-align:center;">${String(rIdx + 1).padStart(2, '0')}</td>` : ''}
+              ${cells}
+            </tr>`;
+        }).join('')
+      : `<tr><td colspan="${kolom.length + (showNo ? 1 : 0)}" style="text-align:center;font-style:italic;color:#64748b;padding:5mm;">Belum ada data pada lampiran.</td></tr>`;
+
+    return `
+      <div class="sk-lamp-meta-wrap">
+        <table class="sk-lamp-meta">
+          <tr><td class="sk-lm-lbl">Lampiran I</td><td class="sk-lm-sep">:</td><td>${this._esc(lamp.label_lampiran || '')}</td></tr>
+          <tr><td class="sk-lm-lbl">Nomor</td><td class="sk-lm-sep">:</td><td>${this._esc(nomorDisplay)}</td></tr>
+          <tr><td class="sk-lm-lbl">Tanggal</td><td class="sk-lm-sep">:</td><td>${this._esc(tglIndo)}</td></tr>
+        </table>
+      </div>
+
+      ${(lamp.judul_baris_1 || lamp.judul_baris_2) ? `
+      <div class="sk-lamp-title">
+        ${lamp.judul_baris_1 ? `<p class="sk-lamp-title-line">${this._esc(lamp.judul_baris_1)}</p>` : ''}
+        ${lamp.judul_baris_2 ? `<p class="sk-lamp-title-line">${this._esc(lamp.judul_baris_2)}</p>` : ''}
+      </div>` : ''}
+
+      <table class="sk-lamp-tbl">
+        <colgroup>${colgroupHtml}</colgroup>
+        <thead><tr>${thHtml}</tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+
+      <div class="sk-lamp-ttd-wrap">
+        <table class="sk-ttd-layout">
+          <tr>
+            <td class="sk-ttd-empty"></td>
+            <td class="sk-ttd-box">
+              <p class="sk-ttd-jabatan">${this._esc(kota)}, ${this._esc(tglIndo)}</p>
+              <p class="sk-ttd-jabatan">${this._esc(jabTtd)}</p>
+              <div class="sk-ttd-space"></div>
+              <p class="sk-ttd-nama">${this._esc(namaTtd || '__________________________')}</p>
+              ${nipHtml}
+            </td>
+          </tr>
+        </table>
+      </div>
+    `;
+  },
+
+  /* ===================== [D] STYLE & MODAL PRATINJAU A4 INTERAKTIF ===================== */
+
+  _ensureStyle() {
+    if (document.getElementById('sk-print-modal-style')) return;
+    const style = document.createElement('style');
+    style.id = 'sk-print-modal-style';
+    style.textContent = `
+      #sk-preview-overlay, #sk-preview-overlay * { box-sizing: border-box; }
+      #sk-preview-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 9995;
+        display: flex;
+        flex-direction: column;
+        background: rgba(15, 23, 42, 0.92);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        opacity: 0;
+        transition: opacity 0.18s ease;
+        font-family: inherit;
+      }
+      #sk-preview-overlay.is-open { opacity: 1; }
+      #sk-preview-overlay.is-closing { opacity: 0; transition: opacity 0.14s ease; }
+
+      .skp-toolbar {
+        background: #0f172a;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+        padding: 10px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        color: #f8fafc;
+        flex-shrink: 0;
+      }
+      .skp-tb-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 7px;
+      }
+      .skp-tb-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 10px;
+        padding: 3px;
+      }
+      .skp-seg-btn {
+        height: 28px;
+        padding: 0 9px;
+        border-radius: 7px;
+        border: 0;
+        background: transparent;
+        color: #cbd5e1;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.14s ease, color 0.14s ease;
+      }
+      .skp-seg-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+      .skp-seg-btn.is-active { background: #0891b2; color: #fff; }
+      .skp-fit-badge {
+        padding: 4px 10px;
+        border-radius: 9999px;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .skp-fit-badge.is-ok { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.38); }
+      .skp-fit-badge.is-warn { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
+      .skp-dirty-badge {
+        padding: 3px 9px;
+        border-radius: 9999px;
+        font-size: 10.5px;
+        font-weight: 700;
+        background: rgba(245, 158, 11, 0.2);
+        color: #fde68a;
+        border: 1px solid rgba(245, 158, 11, 0.4);
+        white-space: nowrap;
+      }
+      .skp-act-print {
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 10px;
+        border: 0;
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        box-shadow: 0 8px 18px -6px rgba(5, 150, 105, 0.6);
+      }
+      .skp-act-print:hover { background: linear-gradient(135deg, #059669 0%, #047857 100%); }
+      .skp-act-close {
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.08);
+        color: #e2e8f0;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .skp-act-close:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+
+      .skp-stage {
+        flex: 1;
+        overflow: auto;
+        padding: 20px 14px 40px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .skp-page-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: #94a3b8;
+        letter-spacing: 0.03em;
+        margin-bottom: -10px;
+        text-align: center;
+      }
+      .skp-sheet-slot {
+        position: relative;
+        flex-shrink: 0;
+        overflow: visible;
+      }
+      .skp-paper {
+        position: relative;
+        width: 210mm;
+        min-height: 297mm;
+        background: #ffffff;
+        box-shadow: 0 20px 55px -12px rgba(0, 0, 0, 0.6);
+        border-radius: 2px;
+        transform-origin: top left;
+      }
+      .skp-zoom-val {
+        min-width: 40px;
+        text-align: center;
+        font-size: 11px;
+        font-weight: 700;
+        color: #f8fafc;
+        font-variant-numeric: tabular-nums;
+      }
+      @media (max-width: 640px) {
+        .skp-toolbar { padding: 8px 10px; gap: 7px; }
+        .skp-hide-xs { display: none !important; }
+      }
+    `;
+    document.head.appendChild(style);
+  },
+
+  _injectDynamicDocStyle() {
+    let el = document.getElementById('sk-print-preview-doc-style');
+    if (!el) {
+      el = document.createElement('style');
+      el.id = 'sk-print-preview-doc-style';
+      document.head.appendChild(el);
+    }
+    const cfg = this._densityCfg(this.state.density);
+    el.textContent = this._buildDocCss(cfg, this.state.font, '.skp-paper') + `
+      .skp-paper {
+        padding: ${cfg.padTop} ${cfg.padRight} ${cfg.padBottom} ${cfg.padLeft};
+      }
+    `;
+  },
+
+  async openById(idSk) {
+    if (!SkController._isAdmin()) return;
+    const token = SkController._getToken();
+    if (!token || !idSk) return;
+
+    try {
+      SkController._setLoading(true, 'Menyiapkan pratinjau dokumen SK...');
+      const res = await SkController._callServer('apiSkGetDetail', [token, idSk]);
+      SkController._setLoading(false);
+      if (!res || !res.success || !res.data) {
+        throw new Error((res && res.message) || 'Dokumen SK tidak ditemukan.');
+      }
+      this.previewDoc(res.data, { isDirty: false });
+    } catch (err) {
+      SkController._setLoading(false);
+      if (typeof SkUI !== 'undefined') await SkUI.error('Gagal Membuka Pratinjau', err.message);
+    }
+  },
+
+  previewDoc(rawDoc, opts) {
+    if (!rawDoc) return;
+    this._ensureStyle();
+
+    const doc = this._normalizeDoc(rawDoc);
+    this.state.doc = doc;
+    this.state.isDirty = Boolean(opts && opts.isDirty);
+    this.state.density = this._autoDensity(doc);
+    this.state.zoomMode = 'fit';
+    this.state.logoUrl = this._resolveLogoSrc();
+
+    const existing = document.getElementById('sk-preview-overlay');
+    if (existing && existing.parentNode) {
+      existing.parentNode.removeChild(existing);
+      SkUI._unlockScroll();
+    }
+
+    const totalPages = (doc.payload && doc.payload.lampiran && doc.payload.lampiran.tampilkan_lampiran !== false) ? 2 : 1;
+    const judulRingkas = String(doc.nomor_sk || doc.tentang || 'Pratinjau SK').trim();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'sk-preview-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Pratinjau Cetak SK A4 Portrait');
+    overlay.innerHTML = `
+      <div class="skp-toolbar">
+        <div class="skp-tb-group" style="min-width:0;">
+          <div style="min-width:0;max-width:300px;">
+            <div style="display:flex;align-items:center;gap:7px;">
+              <strong style="font-size:13px;white-space:nowrap;">Pratinjau A4 Portrait</strong>
+              <span style="font-size:10.5px;color:#94a3b8;white-space:nowrap;">${totalPages} hal.</span>
+              ${this.state.isDirty ? '<span class="skp-dirty-badge">Belum disimpan</span>' : ''}
+            </div>
+            <div style="font-size:11px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${this._esc(judulRingkas)}">${this._esc(judulRingkas)}</div>
+          </div>
+          <span id="skp-fit-badge" class="skp-fit-badge is-ok">Memeriksa ukuran...</span>
+        </div>
+
+        <div class="skp-tb-group">
+          <div class="skp-tb-pill" title="Kerapatan teks agar Halaman 1 muat pas 1 lembar A4">
+            <button type="button" class="skp-seg-btn" data-skp-density="lega" onclick="SkPrint.setDensity('lega')">Lega</button>
+            <button type="button" class="skp-seg-btn" data-skp-density="standar" onclick="SkPrint.setDensity('standar')">Standar</button>
+            <button type="button" class="skp-seg-btn" data-skp-density="padat" onclick="SkPrint.setDensity('padat')">Padat</button>
+          </div>
+
+          <div class="skp-tb-pill skp-hide-xs" title="Pilih jenis huruf dokumen">
+            <button type="button" class="skp-seg-btn" data-skp-font="serif" onclick="SkPrint.setFont('serif')">Times</button>
+            <button type="button" class="skp-seg-btn" data-skp-font="sans" onclick="SkPrint.setFont('sans')">Arial</button>
+          </div>
+
+          <div class="skp-tb-pill skp-hide-xs" title="Perbesar / perkecil pratinjau">
+            <button type="button" class="skp-seg-btn" onclick="SkPrint.zoomBy(-0.12)" aria-label="Perkecil">−</button>
+            <span id="skp-zoom-val" class="skp-zoom-val">100%</span>
+            <button type="button" class="skp-seg-btn" onclick="SkPrint.zoomBy(0.12)" aria-label="Perbesar">+</button>
+            <button type="button" class="skp-seg-btn" onclick="SkPrint.fitWidth()">Pas</button>
+          </div>
+
+          <button type="button" class="skp-act-print" onclick="SkPrint.printCurrent()">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
+            <span>Cetak / Simpan PDF (A4)</span>
+          </button>
+          <button type="button" class="skp-act-close" onclick="SkPrint.closePreview()">Tutup</button>
+        </div>
+      </div>
+
+      <div id="skp-stage" class="skp-stage"></div>
+    `;
+
+    SkUI._lockScroll();
+    document.body.appendChild(overlay);
+
+    this._renderPapersIntoModal();
+    this._syncToolbarButtons();
+
+    this.state._keyHandler = e => {
+      if (document.getElementById('sk-popup-overlay')) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.closePreview();
+      }
+    };
+    this.state._resizeHandler = () => {
+      clearTimeout(this.state._resizeTimer);
+      this.state._resizeTimer = setTimeout(() => {
+        if (this.state.zoomMode === 'fit') this._applyZoom();
+      }, 90);
+    };
+    document.addEventListener('keydown', this.state._keyHandler, true);
+    window.addEventListener('resize', this.state._resizeHandler);
+
+    requestAnimationFrame(() => {
+      overlay.classList.add('is-open');
+      this._applyZoom();
+      this._updatePageFitBadge();
+    });
+  },
+
+  _syncToolbarButtons() {
+    document.querySelectorAll('[data-skp-density]').forEach(btn => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-skp-density') === this.state.density);
+    });
+    document.querySelectorAll('[data-skp-font]').forEach(btn => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-skp-font') === this.state.font);
+    });
+  },
+
+  _renderPapersIntoModal() {
+    const stage = document.getElementById('skp-stage');
+    const doc = this.state.doc;
+    if (!stage || !doc) return;
+
+    const prevScroll = stage.scrollTop;
+    this._injectDynamicDocStyle();
+
+    const p1Html = this._buildPage1Html(doc, this.state.logoUrl);
+    const p2Html = this._buildPage2Html(doc);
+    const total = p2Html ? 2 : 1;
+
+    stage.innerHTML = `
+      <div class="skp-page-label">Halaman 1 dari ${total} — Batang Tubuh SK</div>
+      <div class="skp-sheet-slot" data-skp-slot="1">
+        <div id="skp-paper-1" class="skp-paper">${p1Html}</div>
+      </div>
+      ${p2Html ? `
+      <div class="skp-page-label" style="margin-top:6px;">Halaman 2 dari ${total} — Lampiran I (sinkron otomatis dari Halaman 1)</div>
+      <div class="skp-sheet-slot" data-skp-slot="2">
+        <div id="skp-paper-2" class="skp-paper">${p2Html}</div>
+      </div>` : ''}
+    `;
+
+    this._applyZoom();
+    this._updatePageFitBadge();
+    stage.scrollTop = prevScroll;
+  },
+
+  _applyZoom() {
+    const stage = document.getElementById('skp-stage');
+    const p1 = document.getElementById('skp-paper-1');
+    if (!stage || !p1) return;
+
+    const naturalW = p1.offsetWidth || 793.7;
+    let z = this.state.zoom;
+    if (this.state.zoomMode === 'fit') {
+      const avail = Math.max(240, stage.clientWidth - 28);
+      z = Math.min(1, Math.max(0.32, avail / naturalW));
+      this.state.zoom = z;
+    }
+
+    document.querySelectorAll('.skp-sheet-slot').forEach(slot => {
+      const paper = slot.querySelector('.skp-paper');
+      if (!paper) return;
+      const w = paper.offsetWidth || naturalW;
+      const h = paper.offsetHeight || (w * (297 / 210));
+      paper.style.transform = `scale(${z})`;
+      slot.style.width = `${Math.round(w * z)}px`;
+      slot.style.height = `${Math.round(h * z)}px`;
+    });
+
+    const zoomLbl = document.getElementById('skp-zoom-val');
+    if (zoomLbl) zoomLbl.textContent = `${Math.round(z * 100)}%`;
+  },
+
+  _updatePageFitBadge() {
+    const badge = document.getElementById('skp-fit-badge');
+    const p1 = document.getElementById('skp-paper-1');
+    if (!badge || !p1) return;
+
+    // Ukur rasio aktual lebar:tinggi A4 (210:297) agar akurat di semua DPI layar
+    const a4HeightPx = (p1.offsetWidth || 793.7) * (297 / 210);
+    const fits = p1.offsetHeight <= a4HeightPx * 1.005;
+    if (fits) {
+      badge.className = 'skp-fit-badge is-ok';
+      badge.textContent = '✓ Hal. 1: Pas 1 A4';
+    } else {
+      badge.className = 'skp-fit-badge is-warn';
+      badge.textContent = this.state.density === 'padat'
+        ? '! Hal. 1 agak panjang (akan terbagi)'
+        : '! Hal. 1 melebihi 1 A4 — klik "Padat"';
+    }
+  },
+
+  setDensity(key) {
+    if (!['lega', 'standar', 'padat'].includes(key)) return;
+    this.state.density = key;
+    this._syncToolbarButtons();
+    this._injectDynamicDocStyle();
+    requestAnimationFrame(() => {
+      this._applyZoom();
+      this._updatePageFitBadge();
+    });
+  },
+
+  setFont(key) {
+    if (!['serif', 'sans'].includes(key)) return;
+    this.state.font = key;
+    this._syncToolbarButtons();
+    this._injectDynamicDocStyle();
+    requestAnimationFrame(() => {
+      this._applyZoom();
+      this._updatePageFitBadge();
+    });
+  },
+
+  zoomBy(delta) {
+    this.state.zoomMode = 'manual';
+    this.state.zoom = Math.min(1.4, Math.max(0.32, Number(this.state.zoom || 1) + delta));
+    this._applyZoom();
+  },
+
+  fitWidth() {
+    this.state.zoomMode = 'fit';
+    this._applyZoom();
+  },
+
+  closePreview() {
+    const overlay = document.getElementById('sk-preview-overlay');
+    if (!overlay) return;
+
+    if (this.state._keyHandler) {
+      document.removeEventListener('keydown', this.state._keyHandler, true);
+      this.state._keyHandler = null;
+    }
+    if (this.state._resizeHandler) {
+      window.removeEventListener('resize', this.state._resizeHandler);
+      this.state._resizeHandler = null;
+    }
+    clearTimeout(this.state._resizeTimer);
+
+    overlay.classList.remove('is-open');
+    overlay.classList.add('is-closing');
+    setTimeout(() => {
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      SkUI._unlockScroll();
+    }, 150);
+  },
+
+  /* ===================== [E] CETAK / SIMPAN PDF A4 PORTRAIT TERISOLASI ===================== */
+
+  _buildStandalonePrintHtml(doc, cfg, fontKey, logoUrl) {
+    const title = this._esc(this._sanitizeFileName(doc));
+    const docCss = this._buildDocCss(cfg, fontKey, '');
+    const p1Html = this._buildPage1Html(doc, logoUrl);
+    const p2Html = this._buildPage2Html(doc);
+
+    let baseHref = '';
+    try {
+      const rawBase = document.baseURI || window.location.href || '';
+      if (/^https?:\/\//i.test(rawBase)) baseHref = rawBase.split('#')[0];
+    } catch (_) {}
+    const baseTag = baseHref ? `<base href="${this._esc(baseHref)}">` : '';
+
+    return `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  ${baseTag}
+  <title>${title}</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: ${cfg.padTop} ${cfg.padRight} ${cfg.padBottom} ${cfg.padLeft};
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      color: #000000;
+    }
+    ${docCss}
+    .sk-page-break {
+      page-break-before: always;
+      break-before: page;
+    }
+    .sk-no-print {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: Arial, Helvetica, sans-serif;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+    .sk-np-hint { margin: 0; font-size: 12px; color: #cbd5e1; }
+    .sk-np-actions { display: flex; gap: 8px; }
+    .sk-np-btn {
+      height: 38px;
+      padding: 0 15px;
+      border-radius: 9px;
+      border: 0;
+      font-size: 12.5px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .sk-np-print { background: #059669; color: #ffffff; }
+    .sk-np-close { background: #334155; color: #ffffff; }
+
+    @media screen {
+      body { background: #e2e8f0; padding-bottom: 28px; }
+      .sk-print-sheet {
+        width: 210mm;
+        min-height: 297mm;
+        margin: 14px auto;
+        padding: ${cfg.padTop} ${cfg.padRight} ${cfg.padBottom} ${cfg.padLeft};
+        background: #ffffff;
+        box-shadow: 0 8px 28px rgba(15, 23, 42, 0.16);
+      }
+      .sk-page-break { page-break-before: auto; break-before: auto; }
+    }
+    @media screen and (max-width: 820px) {
+      .sk-print-sheet { width: auto; min-height: auto; margin: 10px; padding: 14px; }
+    }
+    @media print {
+      body { background: #ffffff !important; padding: 0 !important; }
+      .sk-no-print { display: none !important; }
+      .sk-print-sheet {
+        width: 100% !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="sk-doc-root">
+  <div class="sk-no-print">
+    <p id="sk-print-hint" class="sk-np-hint">Menyiapkan jendela cetak A4 Portrait otomatis...</p>
+    <div class="sk-np-actions">
+      <button type="button" id="sk-btn-do-print" class="sk-np-btn sk-np-print">Cetak / Simpan PDF (A4)</button>
+      <button type="button" id="sk-btn-do-close" class="sk-np-btn sk-np-close">Tutup</button>
+    </div>
+  </div>
+
+  <div class="sk-print-sheet">${p1Html}</div>
+  ${p2Html ? `<div class="sk-print-sheet sk-page-break">${p2Html}</div>` : ''}
+
+  <script>
+    (function () {
+      var sudahCetak = false;
+      var mulai = false;
+      var hint = document.getElementById('sk-print-hint');
+      var btnP = document.getElementById('sk-btn-do-print');
+      var btnC = document.getElementById('sk-btn-do-close');
+
+      function doPrint() {
+        if (sudahCetak) return;
+        sudahCetak = true;
+        if (hint) hint.textContent = 'Pastikan ukuran kertas A4 & orientasi Portrait (margin Default). Klik tombol hijau bila dialog belum muncul.';
+        try {
+          window.focus();
+          window.print();
+        } catch (err) {}
+      }
+
+      function onImgFail(img, done) {
+        var cur = img.getAttribute('src') || '';
+        if (!img.dataset.gdriveFallbackTried) {
+          var m = cur.match(/drive\\.google\\.com\\/thumbnail\\?id=([a-zA-Z0-9_-]+)/i);
+          if (m && m[1]) {
+            img.dataset.gdriveFallbackTried = '1';
+            img.src = 'https://drive.google.com/uc?export=view&id=' + m[1];
+            return;
+          }
+        }
+        var tbl = img.closest('.sk-kop-tbl');
+        if (tbl) {
+          var hides = tbl.querySelectorAll('.sk-kop-logo-cell, .sk-kop-spacer-cell');
+          for (var i = 0; i < hides.length; i++) hides[i].style.display = 'none';
+        } else {
+          img.style.display = 'none';
+        }
+        done();
+      }
+
+      function waitAndPrint() {
+        if (mulai) return;
+        mulai = true;
+        var imgs = Array.prototype.slice.call(document.images || []);
+        if (imgs.length === 0) {
+          setTimeout(doPrint, 300);
+          return;
+        }
+        var doneCount = 0;
+        var timer = setTimeout(doPrint, 3500);
+        imgs.forEach(function (img) {
+          var one = false;
+          function done() {
+            if (one) return;
+            one = true;
+            doneCount++;
+            if (doneCount >= imgs.length) {
+              clearTimeout(timer);
+              setTimeout(doPrint, 350);
+            }
+          }
+          img.addEventListener('load', done);
+          img.addEventListener('error', function () { onImgFail(img, done); });
+          if (img.complete) {
+            if (img.naturalWidth > 0) done();
+            else onImgFail(img, done);
+          }
+        });
+      }
+
+      if (btnP) btnP.addEventListener('click', function () { try { window.focus(); window.print(); } catch (e) {} });
+      if (btnC) btnC.addEventListener('click', function () { window.close(); });
+
+      if (document.readyState === 'complete') {
+        waitAndPrint();
+      } else {
+        window.addEventListener('load', waitAndPrint, { once: true });
+        setTimeout(waitAndPrint, 2500);
+      }
+    })();
+  <\/script>
+</body>
+</html>`;
+  },
+
+  _printViaIframe(html) {
+    const oldFrame = document.getElementById('sk-print-iframe');
+    if (oldFrame && oldFrame.parentNode) oldFrame.parentNode.removeChild(oldFrame);
+
+    const iframe = document.createElement('iframe');
+    iframe.id = 'sk-print-iframe';
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    try {
+      const iDoc = iframe.contentWindow.document;
+      iDoc.open();
+      iDoc.write(html);
+      iDoc.close();
+      setTimeout(() => {
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      }, 60000);
+    } catch (err) {
+      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      SkUI.error('Gagal Membuka Dialog Cetak', 'Browser memblokir jendela cetak. Izinkan pop-up untuk situs ini lalu coba lagi.');
+    }
+  },
+
+  printCurrent() {
+    const doc = this.state.doc;
+    if (!doc) return;
+
+    const cfg = this._densityCfg(this.state.density);
+    const html = this._buildStandalonePrintHtml(doc, cfg, this.state.font, this.state.logoUrl);
+
+    let win = null;
+    try {
+      win = window.open('', '_blank');
+    } catch (_) {
+      win = null;
+    }
+
+    if (win) {
+      try {
+        win.document.open();
+        win.document.write(html);
+        win.document.close();
+        return;
+      } catch (_) {
+        try { win.close(); } catch (__) {}
+      }
+    }
+
+    // Fallback otomatis bila pop-up diblokir browser
+    this._printViaIframe(html);
   }
 };
 
