@@ -815,7 +815,7 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
 
     <!-- Tombol Keluar & Info Versi -->
     <div class="p-3.5 border-t border-white/15 space-y-2.5">
-      <button type="button" onclick="Auth.logout()" title="Akhiri Sesi &amp; Keluar" class="w-full inline-flex items-center justify-center gap-2 h-10 px-3.5 rounded-xl text-xs font-bold text-white bg-white/10 hover:bg-rose-600 border border-white/20 hover:border-rose-500 transition cursor-pointer">
+      <button type="button" onclick="Auth.confirmLogout()" title="Akhiri Sesi &amp; Keluar" class="w-full inline-flex items-center justify-center gap-2 h-10 px-3.5 rounded-xl text-xs font-bold text-white bg-white/10 hover:bg-rose-600 border border-white/20 hover:border-rose-500 transition cursor-pointer">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
         <span>Keluar Sistem</span>
       </button>
@@ -2330,10 +2330,503 @@ const Auth = {
       })
       .apiGetDashboardPengisian(token);
   },
+
+  /**
+   * Menampilkan modal konfirmasi keluar (logout) khusus yang elegan & responsif.
+   * Mempertahankan fungsi logout() asli tetap utuh tanpa mengubah alur server.
+   */
+  confirmLogout() {
+    // Hindari membuka modal ganda jika sedang tampil
+    if (document.getElementById('mi-logout-modal')) return;
+
+    // 1. Injeksi style animasi & tampilan sekali saja (mandiri tanpa file CSS tambahan)
+    if (!document.getElementById('mi-logout-modal-style')) {
+      const style = document.createElement('style');
+      style.id = 'mi-logout-modal-style';
+      style.textContent = `
+        #mi-logout-modal, #mi-logout-modal * {
+          box-sizing: border-box;
+        }
+        #mi-logout-modal {
+          position: fixed;
+          inset: 0;
+          z-index: 9999;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 16px;
+          background: rgba(15, 23, 42, 0.56);
+          backdrop-filter: blur(6px);
+          -webkit-backdrop-filter: blur(6px);
+          opacity: 0;
+          transition: opacity 0.2s ease;
+          font-family: inherit;
+        }
+        #mi-logout-modal.is-open {
+          opacity: 1;
+        }
+        #mi-logout-modal.is-closing {
+          opacity: 0;
+          transition: opacity 0.16s ease;
+        }
+        .mi-logout-card {
+          position: relative;
+          width: 100%;
+          max-width: 396px;
+          background: #ffffff;
+          border-radius: 24px;
+          border: 1px solid rgba(255, 255, 255, 0.75);
+          box-shadow: 0 28px 65px -15px rgba(15, 23, 42, 0.36), 0 0 0 1px rgba(15, 23, 42, 0.05);
+          overflow: hidden;
+          transform: scale(0.92) translateY(16px);
+          opacity: 0;
+          transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease;
+        }
+        #mi-logout-modal.is-open .mi-logout-card {
+          transform: scale(1) translateY(0);
+          opacity: 1;
+        }
+        #mi-logout-modal.is-closing .mi-logout-card {
+          transform: scale(0.95) translateY(8px);
+          opacity: 0;
+          transition: transform 0.16s ease, opacity 0.14s ease;
+        }
+        .mi-logout-aura {
+          position: absolute;
+          top: -56px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 260px;
+          height: 140px;
+          border-radius: 9999px;
+          background: radial-gradient(circle, rgba(244, 63, 94, 0.18) 0%, rgba(244, 63, 94, 0) 72%);
+          pointer-events: none;
+        }
+        .mi-logout-close {
+          position: absolute;
+          top: 14px;
+          right: 14px;
+          z-index: 2;
+          width: 32px;
+          height: 32px;
+          border-radius: 10px;
+          border: 1px solid transparent;
+          background: transparent;
+          color: #94a3b8;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+        }
+        .mi-logout-close:hover {
+          background: #f1f5f9;
+          color: #334155;
+          border-color: #e2e8f0;
+        }
+        .mi-logout-close:focus-visible,
+        .mi-logout-btn:focus-visible {
+          outline: 2px solid #0e7490;
+          outline-offset: 2px;
+        }
+        .mi-logout-body {
+          position: relative;
+          z-index: 1;
+          padding: 30px 24px 22px;
+          text-align: center;
+        }
+        .mi-logout-icon-wrap {
+          position: relative;
+          width: 68px;
+          height: 68px;
+          margin: 0 auto 18px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .mi-logout-icon-ring {
+          position: absolute;
+          inset: 0;
+          border-radius: 22px;
+          background: rgba(244, 63, 94, 0.22);
+          animation: miLogoutPulse 2.4s ease-out infinite;
+        }
+        .mi-logout-icon-box {
+          position: relative;
+          width: 64px;
+          height: 64px;
+          border-radius: 20px;
+          background: linear-gradient(135deg, #fb7185 0%, #e11d48 58%, #be123c 100%);
+          color: #ffffff;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-shadow: 0 14px 26px -8px rgba(225, 29, 72, 0.5);
+        }
+        @keyframes miLogoutPulse {
+          0% { transform: scale(0.95); opacity: 0.75; }
+          70% { transform: scale(1.28); opacity: 0; }
+          100% { transform: scale(1.28); opacity: 0; }
+        }
+        .mi-logout-title {
+          margin: 0;
+          font-size: 19px;
+          font-weight: 800;
+          color: #0f172a;
+          letter-spacing: -0.02em;
+          line-height: 1.25;
+        }
+        .mi-logout-desc {
+          margin: 8px 0 0;
+          font-size: 13px;
+          color: #64748b;
+          line-height: 1.55;
+        }
+        .mi-logout-user {
+          margin-top: 16px;
+          padding: 10px 12px;
+          border-radius: 14px;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+          display: flex;
+          align-items: center;
+          gap: 11px;
+          text-align: left;
+        }
+        .mi-logout-avatar {
+          position: relative;
+          width: 38px;
+          height: 38px;
+          border-radius: 12px;
+          background: linear-gradient(135deg, #0e7490 0%, #0891b2 100%);
+          color: #ffffff;
+          font-size: 13px;
+          font-weight: 800;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          box-shadow: 0 6px 14px -5px rgba(14, 116, 144, 0.45);
+        }
+        .mi-logout-dot {
+          position: absolute;
+          right: -2px;
+          bottom: -2px;
+          width: 11px;
+          height: 11px;
+          border-radius: 9999px;
+          background: #10b981;
+          border: 2px solid #ffffff;
+        }
+        .mi-logout-user-meta {
+          min-width: 0;
+          flex: 1;
+        }
+        .mi-logout-user-name {
+          margin: 0;
+          font-size: 13px;
+          font-weight: 700;
+          color: #0f172a;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .mi-logout-user-role {
+          margin: 1px 0 0;
+          font-size: 11px;
+          font-weight: 600;
+          color: #0e7490;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .mi-logout-badge-active {
+          padding: 3px 8px;
+          border-radius: 9999px;
+          background: #ecfdf5;
+          color: #047857;
+          border: 1px solid #a7f3d0;
+          font-size: 10px;
+          font-weight: 700;
+          white-space: nowrap;
+          flex-shrink: 0;
+        }
+        .mi-logout-tip {
+          margin-top: 12px;
+          padding: 9px 11px;
+          border-radius: 12px;
+          background: #fffbeb;
+          border: 1px solid #fde68a;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          font-size: 11.5px;
+          font-weight: 500;
+          color: #92400e;
+          line-height: 1.4;
+          text-align: left;
+        }
+        .mi-logout-footer {
+          padding: 0 24px 24px;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+        .mi-logout-btn {
+          height: 44px;
+          padding: 0 16px;
+          border-radius: 13px;
+          font-size: 13px;
+          font-weight: 700;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          cursor: pointer;
+          border: 1px solid transparent;
+          transition: transform 0.12s ease, background 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+          white-space: nowrap;
+        }
+        .mi-logout-btn:active {
+          transform: scale(0.97);
+        }
+        .mi-logout-btn-cancel {
+          background: #f8fafc;
+          color: #334155;
+          border-color: #e2e8f0;
+        }
+        .mi-logout-btn-cancel:hover {
+          background: #f1f5f9;
+          border-color: #cbd5e1;
+          color: #0f172a;
+        }
+        .mi-logout-btn-confirm {
+          background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+          color: #ffffff;
+          box-shadow: 0 10px 20px -8px rgba(225, 29, 72, 0.55);
+        }
+        .mi-logout-btn-confirm:hover {
+          background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+          box-shadow: 0 12px 24px -8px rgba(190, 18, 60, 0.62);
+          transform: translateY(-1px);
+        }
+        .mi-logout-btn-confirm:active {
+          transform: scale(0.97);
+        }
+        .mi-logout-btn-confirm:hover .mi-logout-arrow {
+          transform: translateX(2px);
+        }
+        .mi-logout-arrow {
+          transition: transform 0.16s ease;
+        }
+        @media (max-width: 360px) {
+          .mi-logout-footer {
+            grid-template-columns: 1fr;
+          }
+          .mi-logout-btn-confirm {
+            order: -1;
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .mi-logout-icon-ring { animation: none; opacity: 0.45; }
+          #mi-logout-modal, .mi-logout-card, .mi-logout-btn, .mi-logout-arrow { transition: none !important; }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    // 2. Helper lokal aman (escape HTML & bentuk inisial nama)
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+
+    const formatRole = (r) => {
+      const s = String(r || '').trim();
+      if (!s) return '';
+      const up = s.toUpperCase();
+      if (up === 'ADMIN' || up === 'SUPERADMIN') return 'Administrator';
+      if (up === 'BENDAHARA_SAS' || up === 'BENDAHARA') return 'Bendahara SAS';
+      return s;
+    };
+
+    const getInitials = (nama) => {
+      const clean = String(nama || '')
+        .replace(/,\s*.*$/, '')
+        .replace(/\b(KH|Drs|Dr|H|Hj)\.\s*/gi, '')
+        .trim();
+      const parts = clean.split(/\s+/).filter(Boolean);
+      if (parts.length === 0) return 'U';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    };
+
+    // 3. Ambil info user aktif secara aman dari AppState
+    const session = (typeof AppState !== 'undefined' && AppState.session) ? AppState.session : {};
+    const userObj = (typeof AppState !== 'undefined' && AppState.user) ? AppState.user : (session.user || {});
+    const userName = String(
+      userObj.nama_lengkap || userObj.nama || userObj.name || userObj.fullName ||
+      session.nama_lengkap || session.nama || session.username ||
+      document.getElementById('sidebar-user-name')?.textContent || ''
+    ).trim();
+    const userRole = formatRole(
+      userObj.role_label || userObj.jabatan || userObj.role ||
+      session.role_label || session.role ||
+      document.getElementById('sidebar-user-role')?.textContent || ''
+    );
+
+    const userCardHtml = userName
+      ? `
+        <div class="mi-logout-user">
+          <div class="mi-logout-avatar">
+            ${esc(getInitials(userName))}
+            <span class="mi-logout-dot" aria-hidden="true"></span>
+          </div>
+          <div class="mi-logout-user-meta">
+            <p class="mi-logout-user-name" title="${esc(userName)}">${esc(userName)}</p>
+            <p class="mi-logout-user-role">${esc(userRole || 'Pengguna Aktif')}</p>
+          </div>
+          <span class="mi-logout-badge-active">Aktif</span>
+        </div>`
+      : '';
+
+    // 4. Simpan elemen fokus sebelumnya & kunci scroll latar
+    const prevFocused = document.activeElement;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    // 5. Bangun elemen modal
+    const overlay = document.createElement('div');
+    overlay.id = 'mi-logout-modal';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-labelledby', 'mi-logout-title');
+    overlay.setAttribute('aria-describedby', 'mi-logout-desc');
+    overlay.innerHTML = `
+      <div class="mi-logout-card">
+        <div class="mi-logout-aura" aria-hidden="true"></div>
+        <button type="button" class="mi-logout-close" data-logout-cancel aria-label="Tutup dialog">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+
+        <div class="mi-logout-body">
+          <div class="mi-logout-icon-wrap" aria-hidden="true">
+            <div class="mi-logout-icon-ring"></div>
+            <div class="mi-logout-icon-box">
+              <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+              </svg>
+            </div>
+          </div>
+
+          <h3 id="mi-logout-title" class="mi-logout-title">Keluar dari Sistem?</h3>
+          <p id="mi-logout-desc" class="mi-logout-desc">
+            Sesi Anda akan diakhiri dan Anda perlu masuk kembali untuk mengakses data honor &amp; administrasi SAS.
+          </p>
+
+          ${userCardHtml}
+
+          <div class="mi-logout-tip">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+            </svg>
+            <span>Pastikan semua perubahan data sudah tersimpan sebelum keluar.</span>
+          </div>
+        </div>
+
+        <div class="mi-logout-footer">
+          <button type="button" class="mi-logout-btn mi-logout-btn-cancel" data-logout-cancel>
+            Batal
+          </button>
+          <button type="button" class="mi-logout-btn mi-logout-btn-confirm" id="mi-logout-btn-yes">
+            <span>Ya, Keluar</span>
+            <svg class="mi-logout-arrow" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    // 6. Manajemen tutup, keyboard Escape, fokus & konfirmasi
+    let isClosing = false;
+    const focusableEls = Array.from(overlay.querySelectorAll('button'));
+
+    const cleanupDom = () => {
+      document.removeEventListener('keydown', onKeyDown, true);
+      document.body.style.overflow = prevOverflow;
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+    };
+
+    const closeModal = (restoreFocus = true) => {
+      if (isClosing) return;
+      isClosing = true;
+      overlay.classList.remove('is-open');
+      overlay.classList.add('is-closing');
+      setTimeout(() => {
+        cleanupDom();
+        if (restoreFocus && prevFocused && typeof prevFocused.focus === 'function') {
+          try { prevFocused.focus(); } catch (e) {}
+        }
+      }, 170);
+    };
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeModal(true);
+      } else if (e.key === 'Tab' && focusableEls.length > 0) {
+        const first = focusableEls[0];
+        const last = focusableEls[focusableEls.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown, true);
+
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) closeModal(true);
+    });
+
+    overlay.querySelectorAll('[data-logout-cancel]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal(true));
+    });
+
+    const btnYes = overlay.querySelector('#mi-logout-btn-yes');
+    if (btnYes) {
+      btnYes.addEventListener('click', () => {
+        if (isClosing) return;
+        isClosing = true;
+        cleanupDom();
+        this.logout();
+      });
+    }
+
+    // Trigger animasi masuk & fokuskan tombol Batal (cegah Enter tak sengaja)
+    requestAnimationFrame(() => {
+      overlay.classList.add('is-open');
+      const cancelBtn = overlay.querySelector('.mi-logout-btn-cancel');
+      if (cancelBtn) {
+        try { cancelBtn.focus(); } catch (e) {}
+      }
+    });
+  },
+
+
  logout() {
     const token = AppState.session ? AppState.session.token : '';
 
-    UI.showLoading('Mengakhiri sesi administrator...');
+    UI.showLoading('Mengakhiri sesi pengguna...');
 
     try {
       localStorage.removeItem('MI_SAS_LAST_ROUTE_V1');
@@ -6602,21 +7095,82 @@ const Pages = {
       </div>`;
   },
   renderBlokTandaTangan() {
+    const madrasah = (typeof AppState !== 'undefined' && AppState.madrasah) ? AppState.madrasah : {};
+    const activeKeg = (typeof AppState !== 'undefined' && typeof AppState.getActiveKegiatan === 'function')
+      ? AppState.getActiveKegiatan()
+      : null;
+
+    // Ambil nama Ketua Panitia secara dinamis dari Struktur Panitia kegiatan aktif
+    let namaKetua = '';
+    if (activeKeg && Array.isArray(AppState.panitiaList)) {
+      const idKegAktif = String(activeKeg.id_kegiatan || '').trim();
+      const listPanitia = AppState.panitiaList
+        .filter(p => String(p.id_kegiatan || '').trim() === idKegAktif)
+        .sort((a, b) => Number(a.urutan_jabatan || 99) - Number(b.urutan_jabatan || 99));
+
+      const normJabatan = (p) =>
+        String(p.nama_jabatan_snapshot || p.jabatan || '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+      // Prioritas 1: cocok persis ("ketua", "ketua panitia", "ketua pelaksana", "ketua sas")
+      let ketuaRow = listPanitia.find(p =>
+        ['ketua', 'ketua panitia', 'ketua pelaksana', 'ketua sas'].includes(normJabatan(p))
+      );
+
+      // Prioritas 2: mengandung kata "ketua" namun bukan "wakil ketua"
+      if (!ketuaRow) {
+        ketuaRow = listPanitia.find(p => {
+          const j = normJabatan(p);
+          return /\bketua\b/.test(j) && !/\bwakil\b/.test(j);
+        });
+      }
+
+      if (ketuaRow) {
+        namaKetua = String(ketuaRow.nama_guru || ketuaRow.nama_guru_snapshot || '').trim();
+      }
+    }
+
+    const namaKepala = String(madrasah.kepalaMadrasah || '').trim();
+    const namaBendahara = String(madrasah.bendaharaSas || '').trim();
+    const tglIndo = new Date().toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+
+    const renderNama = (nama) => nama
+      ? `<p class="font-bold underline leading-snug">${LogoUtil.escapeAttr(nama)}</p>`
+      : `<p class="font-bold text-slate-400 tracking-wider leading-snug">________________________</p>`;
+
     return `
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-8 mt-8 pt-4 text-xs text-slate-800">
-        <div class="text-center">
-          <p>Mengetahui,</p><p class="font-bold">Kepala Madrasah</p>
-          <div class="h-16"></div>
-          <p class="font-bold underline">${LogoUtil.escapeAttr(AppState.madrasah.kepalaMadrasah)}</p>
+      <div class="mt-7 pt-4 text-xs text-slate-800" style="break-inside: avoid; page-break-inside: avoid;">
+        <!-- Baris 1: Kiri (Ketua Panitia) sejajar dengan Kanan (Bendahara Kegiatan SAS) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 gap-x-8 gap-y-6">
+          <div class="text-center">
+            <p class="hidden sm:block print:block leading-snug select-none" aria-hidden="true">&nbsp;</p>
+            <p class="font-bold leading-snug">Ketua Panitia</p>
+            <div class="h-14"></div>
+            ${renderNama(namaKetua)}
+          </div>
+          <div class="text-center">
+            <p class="leading-snug">Anggana, ${tglIndo}</p>
+            <p class="font-bold leading-snug">Bendahara Kegiatan SAS</p>
+            <div class="h-14"></div>
+            ${renderNama(namaBendahara)}
+          </div>
         </div>
-        <div class="text-center">
-          <p>Anggana, ${new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}</p>
-          <p class="font-bold">Bendahara Kegiatan SAS</p>
-          <div class="h-16"></div>
-          <p class="font-bold underline">${LogoUtil.escapeAttr(AppState.madrasah.bendaharaSas)}</p>
+
+        <!-- Baris 2: Tengah Bawah (Kepala Madrasah) -->
+        <div class="mt-6 flex justify-center">
+          <div class="w-full sm:w-1/2 print:w-1/2 text-center">
+            <p class="leading-snug">Mengetahui,</p>
+            <p class="font-bold leading-snug">Kepala Madrasah</p>
+            <div class="h-14"></div>
+            ${renderNama(namaKepala)}
+          </div>
         </div>
       </div>`;
   },
+
   renderNoKegiatan() {
     const canCreate = Auth.hasPermission('KEGIATAN_WRITE');
     return `
