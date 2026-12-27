@@ -5502,6 +5502,103 @@ const PembiayaanController = {
       .apiGetTotalPembiayaan(token, cleanId);
   },
 
+  loadForRekap(idKegiatan) {
+    const requestId = ++this._rekapRequestId;
+    const cleanId = String(idKegiatan || '').trim();
+    const tbody = document.getElementById('rekap-pembiayaan-tbody');
+
+    if (!cleanId) {
+      if (typeof Pages !== 'undefined' && typeof Pages.renderRekapPembiayaanSection === 'function') {
+        Pages.renderRekapPembiayaanSection([]);
+      }
+      return;
+    }
+
+    const token = this.getToken();
+    if (!token) {
+      if (typeof Pages !== 'undefined' && typeof Pages.renderRekapPembiayaanSection === 'function') {
+        Pages.renderRekapPembiayaanSection([]);
+      }
+      return;
+    }
+
+    const isStillValid = () =>
+      requestId === this._rekapRequestId &&
+      AppState.currentRoute === 'rekap-keseluruhan' &&
+      String(AppState.getActiveKegiatan()?.id_kegiatan || '').trim() === cleanId;
+
+    // Fallback bila dibuka di luar lingkungan Apps Script (mode lokal)
+    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+      if (typeof Pages !== 'undefined' && typeof Pages.renderRekapPembiayaanSection === 'function') {
+        const cached =
+          String(this._loadedKegiatanId || this.currentKegiatanId || '') === cleanId &&
+          Array.isArray(this.rows)
+            ? this.rows
+            : [];
+        Pages.renderRekapPembiayaanSection(cached);
+      }
+      return;
+    }
+
+    if (tbody) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="10" class="py-3 px-4 text-center text-xs text-slate-400 italic">
+            Memuat rincian pembiayaan lainnya...
+          </td>
+        </tr>`;
+    }
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (!isStillValid()) return;
+
+        if (!res || !res.success) {
+          const currentTbody = document.getElementById('rekap-pembiayaan-tbody');
+          if (currentTbody) {
+            currentTbody.innerHTML = `
+              <tr>
+                <td colspan="10" class="py-3 px-4 text-center text-xs text-rose-500 italic">
+                  Gagal memuat rincian pembiayaan lainnya.
+                </td>
+              </tr>`;
+          }
+          if (typeof UI !== 'undefined' && typeof UI.toast === 'function') {
+            UI.toast((res && res.message) || 'Gagal memuat pembiayaan lainnya.', 'error');
+          }
+          return;
+        }
+
+        const data = res.data || {};
+        if (data.id_kegiatan && String(data.id_kegiatan).trim() !== cleanId) return;
+
+        const formattedRows = (Array.isArray(data.rows) ? data.rows : []).map(row => this.formatRow(row));
+        this.rows = formattedRows;
+        this.total = Number(data.total || 0);
+        this.currentKegiatanId = cleanId;
+        this._loadedKegiatanId = cleanId;
+
+        if (typeof Pages !== 'undefined' && typeof Pages.renderRekapPembiayaanSection === 'function') {
+          Pages.renderRekapPembiayaanSection(formattedRows);
+        }
+      })
+      .withFailureHandler(err => {
+        if (!isStillValid()) return;
+
+        const currentTbody = document.getElementById('rekap-pembiayaan-tbody');
+        if (currentTbody) {
+          currentTbody.innerHTML = `
+            <tr>
+              <td colspan="10" class="py-3 px-4 text-center text-xs text-rose-500 italic">
+                Gagal memuat rincian pembiayaan lainnya.
+              </td>
+            </tr>`;
+        }
+        console.warn('Gagal memuat pembiayaan untuk rekap:', err && err.message ? err.message : err);
+      })
+      .apiGetPembiayaanByKegiatan(token, cleanId);
+  },
+
   loadDashboardAdminSAS(idKegiatan) {
     const cleanId = String(idKegiatan || '').trim();
     const token = this.getToken();
