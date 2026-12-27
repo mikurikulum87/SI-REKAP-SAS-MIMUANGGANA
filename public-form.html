@@ -2786,9 +2786,181 @@ let _memoriDaftarKelas = null;
       },
 
               /**
+       * Menormalkan URL logo agar aman dimuat di jendela cetak (about:blank):
+       * - Membiarkan data URI Base64 tetap utuh.
+       * - Mengubah tautan Google Drive (file/d, open?id, uc?id) ke endpoint thumbnail.
+       * - Mengubah path relatif (mis. ./logo.png) menjadi URL absolut.
+       *
+       * @param {string} rawUrl - URL mentah logo madrasah
+       * @returns {string} URL siap pakai atau string kosong
+       */
+      _normalisasiUrlLogo(rawUrl) {
+        const url = String(rawUrl || '').trim();
+        if (!url) return '';
+        if (/^data:image\//i.test(url)) return url;
+
+        // Konversi berbagai format tautan Google Drive ke endpoint thumbnail yang stabil untuk <img>
+        const matchFile = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
+        const matchId = url.match(/drive\.google\.com\/(?:open|uc|thumbnail)\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/i);
+        const driveId = (matchFile && matchFile[1]) || (matchId && matchId[1]);
+        if (driveId) {
+          return `https://drive.google.com/thumbnail?id=${driveId}&sz=w400`;
+        }
+
+        // URL protocol-relative (//domain/file.png)
+        if (url.startsWith('//')) {
+          return `${window.location.protocol}${url}`;
+        }
+
+        // Biarkan URL absolut atau blob apa adanya
+        if (/^(https?:|blob:)/i.test(url)) {
+          return url;
+        }
+
+        // Ubah path relatif menjadi absolut agar tidak patah di window.open('', '_blank')
+        try {
+          return new URL(url, window.location.href).href;
+        } catch (err) {
+          return url;
+        }
+      },
+
+      /**
+       * Mengubah elemen <img> same-origin yang sudah tampil menjadi Base64 Data URL
+       * agar logo langsung muncul instan saat cetak tanpa perlu mengunduh ulang.
+       * Jika lintas domain (mis. Google Drive), otomatis kembali ke URL absolutnya.
+       *
+       * @param {HTMLImageElement} imgEl
+       * @returns {string}
+       */
+      _ekstrakSrcLogoDariDom(imgEl) {
+        if (!imgEl || !imgEl.complete || !imgEl.naturalWidth) return '';
+        try {
+          const maxDim = 400;
+          const scale = Math.min(1, maxDim / Math.max(imgEl.naturalWidth, imgEl.naturalHeight));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(imgEl.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(imgEl.naturalHeight * scale));
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(imgEl, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL('image/png');
+          }
+        } catch (err) {
+          // Canvas terkena CORS (gambar eksternal): gunakan URL asli yang sudah dinormalkan
+        }
+        return this._normalisasiUrlLogo(imgEl.currentSrc || imgEl.getAttribute('src') || '');
+      },
+
+      /**
+       * Mencari URL logo madrasah terbaik dari Base64 state, elemen <img> yang sudah
+       * terbukti berhasil dimuat di halaman, maupun properti URL pada state/global.
+       *
+       * @param {Object} m - Objek data madrasah
+       * @returns {string}
+       */
+      _ambilLogoKopUrl(m) {
+        const safeObj = m && typeof m === 'object' ? m : {};
+
+        // 1. Prioritaskan Base64 langsung dari state (100% tampil offline/saat cetak)
+        const kandidatBase64 = [safeObj.logoBase64, safeObj.logo_base64, safeObj.logoUrl, safeObj.logo_url];
+        for (const val of kandidatBase64) {
+          if (typeof val === 'string' && /^data:image\//i.test(val.trim())) {
+            return val.trim();
+          }
+        }
+
+        const isAvatar = (el) => {
+          const info = `${el.id || ''} ${el.className || ''} ${el.alt || ''}`.toLowerCase();
+          return /avatar|profil|profile|user/.test(info);
+        };
+
+        // 2. Ambil logo dari selektor khusus logo di halaman utama yang sudah sukses dimuat
+        const logoKhususEls = Array.from(document.querySelectorAll(
+          '.hero-logo img, #heroLogo img, .brand-logo img, #logoMadrasah, img[id*="logo" i], img[alt*="logo" i], img[src*="logo" i]'
+        ));
+        for (const el of logoKhususEls) {
+          if (!isAvatar(el) && el.complete && el.naturalWidth >= 24 && el.naturalHeight >= 24) {
+            const hasil = this._ekstrakSrcLogoDariDom(el);
+            if (hasil) return hasil;
+          }
+        }
+
+        // 3. Cek seluruh kemungkinan properti URL logo pada state/AppState/global
+        const kandidatUrl = [
+          safeObj.logoUrl,
+          safeObj.logo_url,
+          safeObj.urlLogo,
+          safeObj.logo,
+          safeObj.logo_madrasah,
+          window.LOGO_MADRASAH_URL
+        ];
+        for (const raw of kandidatUrl) {
+          const norm = this._normalisasiUrlLogo(raw);
+          if (norm) return norm;
+        }
+
+        // 4. Fallback terakhir: gambar di sidebar atau header (abaikan foto profil/avatar)
+        const fallbackEls = Array.from(document.querySelectorAll('aside img, header img'));
+        for (const el of fallbackEls) {
+          if (!isAvatar(el) && el.complete && el.naturalWidth >= 24 && el.naturalHeight >= 24) {
+            const hasil = this._ekstrakSrcLogoDariDom(el);
+            if (hasil) return hasil;
+          }
+        }
+
+        return '';
+      },
+
+      /**
+       * Membangun HTML kop resmi madrasah dengan penanganan logo yang tangguh untuk cetak A4.
+       * @returns {string}
+       */
+      _buildKopResmiHtml() {
+        const m =
+          (this.madrasah && typeof this.madrasah === 'object' ? this.madrasah : null) ||
+          (typeof state !== 'undefined' && state && state.madrasah ? state.madrasah : null) ||
+          (window.state && window.state.madrasah ? window.state.madrasah : null) ||
+          (typeof AppState !== 'undefined' && AppState ? (AppState.madrasah || AppState.settings) : null) ||
+          (window.AppState ? (window.AppState.madrasah || window.AppState.settings) : null) ||
+          {};
+
+        const esc = (val) => (typeof this._esc === 'function' ? this._esc(val) : String(val ?? ''));
+        const logoUrl = this._ambilLogoKopUrl(m);
+        const nama = m.nama || 'MI MIFTAHUL ULUM ANGGANA';
+        const alamat = m.alamat || 'Kec. Anggana, Kab. Kutai Kartanegara, Kalimantan Timur';
+        const tagline = m.tagline || 'Madrasah Maju, Bermutu, Mendunia';
+
+        // Gunakan referrerpolicy="no-referrer" agar gambar Google Drive/eksternal tidak diblokir
+        // dan sembunyikan kotak secara rapi bila logo gagal dimuat (tanpa ikon gambar pecah).
+        const logoBoxHtml = logoUrl
+          ? `<div style="width:78px;height:78px;border-radius:14px;background:#ecfeff;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;">
+              <img src="${esc(logoUrl)}" alt="Logo Madrasah" referrerpolicy="no-referrer"
+                   onerror="this.parentElement.style.display='none'; if(window.console) console.warn('[Kop Cetak] Logo gagal dimuat:', this.src);"
+                   style="width:68px;height:68px;max-width:100%;max-height:100%;object-fit:contain;display:block;" />
+            </div>`
+          : '';
+
+        const textPaddingRight = logoUrl ? 'padding-right:40px;' : '';
+
+        return `
+          <div style="display:flex;align-items:center;gap:14px;border-bottom:3px solid #0f172a;padding-bottom:10px;margin-bottom:14px;">
+            ${logoBoxHtml}
+            <div style="flex:1;text-align:center;line-height:1.3;${textPaddingRight}">
+              <div style="font-size:12px;font-weight:800;color:#0e7490;letter-spacing:0.06em;text-transform:uppercase;">KEMENTERIAN AGAMA REPUBLIK INDONESIA</div>
+              <div style="font-size:19px;font-weight:900;color:#0f172a;letter-spacing:0.02em;text-transform:uppercase;margin:2px 0;">${esc(nama)}</div>
+              <div style="font-size:11px;color:#334155;">${esc(alamat)}</div>
+              <div style="font-size:11px;font-weight:700;font-style:italic;color:#b45309;margin-top:2px;">&ldquo;${esc(tagline)}&rdquo;</div>
+            </div>
+          </div>`;
+      },
+
+        /**
        * Helper bersama untuk membuka jendela cetak A4 yang ramah desktop & HP:
-       * - Menyertakan meta viewport agar tampilan di HP tidak mengecil / perlu di-zoom.
-       * - Menyediakan toolbar sticky besar (ramah sentuh) jika auto-print diblokir / dibatalkan.
+       * - Mempertahankan _buildKopResmiHtml() asli tanpa perubahan apa pun.
+       * - Menyertakan <base href> & meta no-referrer agar logo relatif / eksternal tidak terblokir.
+       * - Menormalisasi URL logo (termasuk Google Drive) & memakai cache Base64 bila tersedia.
+       * - Menyertakan fallback pengisian kotak logo kosong dari gambar logo halaman (termasuk sidebar).
        * - Menunggu gambar kop resmi selesai dimuat lalu memicu window.print() otomatis 1x.
        * - Menggunakan this._showErr() sebagai pengganti alert() bila pop-up diblokir.
        *
@@ -2813,13 +2985,153 @@ let _memoriDaftarKelas = null;
           return;
         }
 
-        const safeTitle = typeof this._esc === 'function' ? this._esc(title) : String(title || 'Dokumen Cetak');
+        const esc = (v) => (typeof this._esc === 'function'
+          ? this._esc(v)
+          : String(v ?? '').replace(/[&<>"']/g, (c) => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+          }[c])));
+
+        const safeTitle = esc(title || 'Dokumen Cetak');
+
+        // Ambil base URL absolut (hanya http/https) agar path logo relatif tetap terbaca di jendela cetak
+        let baseHref = '';
+        try {
+          const rawBase = document.baseURI || window.location.href || '';
+          if (/^https?:\/\//i.test(rawBase)) {
+            baseHref = rawBase.split('#')[0];
+          }
+        } catch (err) {}
+        const safeBaseTag = baseHref ? `<base href="${esc(baseHref)}">` : '';
+
+        // Normalisasi URL gambar (mendukung Google Drive & path relatif) tanpa menyentuh _buildKopResmiHtml()
+        const normalisasiUrl = (raw) => {
+          const s = String(raw || '').trim();
+          if (!s) return '';
+          if (/^data:image\//i.test(s) || /^blob:/i.test(s)) return s;
+
+          const gdriveMatch =
+            s.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i) ||
+            s.match(/drive\.google\.com\/(?:open|uc|thumbnail)\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/i) ||
+            s.match(/docs\.google\.com\/(?:uc|open)\?(?:[^#]*&)?id=([a-zA-Z0-9_-]+)/i);
+          if (gdriveMatch && gdriveMatch[1]) {
+            return `https://drive.google.com/thumbnail?id=${gdriveMatch[1]}&sz=w400`;
+          }
+
+          if (/^(?:https?:)?\/\//i.test(s)) return s;
+          if (baseHref) {
+            try {
+              return new URL(s, baseHref).href;
+            } catch (err) {
+              return s;
+            }
+          }
+          return s;
+        };
+
+        // Konversi gambar same-origin yang sudah termuat di halaman utama ke Base64 agar tampil instan
+        const cobaBase64DariDom = (el, fallbackUrl) => {
+          if (!el || !el.complete || !el.naturalWidth || !el.naturalHeight) return fallbackUrl;
+          const cekSrc = el.currentSrc || el.src || fallbackUrl || '';
+          if (/^data:/i.test(cekSrc) || /\.svg(?:[?#]|$)/i.test(cekSrc)) return fallbackUrl;
+          try {
+            const maxDim = 256;
+            const scale = Math.min(1, maxDim / Math.max(el.naturalWidth, el.naturalHeight));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(el.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(el.naturalHeight * scale));
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return fallbackUrl;
+            ctx.drawImage(el, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL('image/png');
+          } catch (err) {
+            // Gambar cross-origin tanpa header CORS akan kembali memakai URL normal
+            return fallbackUrl;
+          }
+        };
+
+        // Olah tag <img> pada bodyHtml secara aman (DOMParser tidak memicu fetch/eksekusi script)
+        let processedBodyHtml = bodyHtml;
+        try {
+          if (typeof DOMParser !== 'undefined') {
+            const doc = new DOMParser().parseFromString(String(bodyHtml || ''), 'text/html');
+            const domImages = Array.prototype.slice.call(document.images || []);
+
+            const imgsInKop = Array.prototype.slice.call(doc.querySelectorAll('img'));
+            imgsInKop.forEach((img) => {
+              const rawSrc = (img.getAttribute('src') || '').trim();
+              img.setAttribute('referrerpolicy', 'no-referrer');
+              if (!rawSrc) return;
+
+              const normalized = normalisasiUrl(rawSrc);
+              const matchedDomImg = domImages.find((el) =>
+                el.complete &&
+                el.naturalWidth > 0 &&
+                (
+                  el.currentSrc === normalized ||
+                  el.currentSrc === rawSrc ||
+                  el.src === normalized ||
+                  el.src === rawSrc ||
+                  el.getAttribute('src') === rawSrc
+                )
+              );
+
+              const finalSrc = matchedDomImg ? cobaBase64DariDom(matchedDomImg, normalized) : normalized;
+              img.setAttribute('src', finalSrc);
+            });
+
+            // Jika _buildKopResmiHtml() menghasilkan kotak logo kosong (logoUrl belum tertangkap selektornya),
+            // coba ambil gambar logo dari halaman (termasuk sidebar <aside>) sambil melewati foto profil/avatar.
+            if (imgsInKop.length === 0) {
+              const emptyLogoBox = Array.prototype.slice.call(doc.querySelectorAll('div')).find((d) =>
+                d.style.width === '78px' &&
+                d.style.height === '78px' &&
+                !d.querySelector('img') &&
+                d.textContent.trim() === ''
+              );
+
+              if (emptyLogoBox) {
+                const kandidat = Array.prototype.slice.call(
+                  document.querySelectorAll('.hero-logo img, #heroLogo img, header img, .brand-logo img, aside img, img[alt*="logo" i]')
+                ).filter((el) => {
+                  const meta = `${el.className || ''} ${el.id || ''} ${el.getAttribute('alt') || ''} ${el.getAttribute('src') || ''}`;
+                  if (/avatar|profil|profile|user|guru|foto/i.test(meta)) return false;
+                  if (el.closest('.avatar')) return false;
+                  return Boolean((el.currentSrc || el.src || '').trim());
+                });
+
+                const pilih = kandidat.find((el) => el.complete && el.naturalWidth > 0) || kandidat[0];
+                if (pilih) {
+                  const normFallback = normalisasiUrl(pilih.currentSrc || pilih.src);
+                  const srcFallback = cobaBase64DariDom(pilih, normFallback);
+                  if (srcFallback) {
+                    const newImg = doc.createElement('img');
+                    newImg.setAttribute('src', srcFallback);
+                    newImg.setAttribute('alt', 'Logo Madrasah');
+                    newImg.setAttribute('referrerpolicy', 'no-referrer');
+                    newImg.setAttribute('style', 'width:68px;height:68px;object-fit:contain;display:block;');
+                    emptyLogoBox.appendChild(newImg);
+                  }
+                }
+              }
+            }
+
+            processedBodyHtml = doc.body.innerHTML;
+          }
+        } catch (err) {
+          console.warn('[Kop Cetak] Gagal memproses HTML logo, memakai HTML asli:', err);
+        }
 
         const html = `<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  ${safeBaseTag}
   <title>${safeTitle}</title>
   <style>
     @page { size: A4 portrait; margin: 12mm; }
@@ -2911,7 +3223,7 @@ let _memoriDaftarKelas = null;
   </div>
 
   <div class="paper">
-    ${bodyHtml}
+    ${processedBodyHtml}
   </div>
 
   <script>
@@ -2938,31 +3250,62 @@ let _memoriDaftarKelas = null;
         }
       }
 
-      // Tunggu gambar kop resmi selesai dimuat (dengan batas 1,8 detik agar tidak macet)
+      // Tangani gambar gagal muat: coba fallback 1x khusus URL Google Drive, lalu sembunyikan ikon pecah
+      function tanganiGagalGambar(img, saatTuntas) {
+        var curSrc = img.getAttribute('src') || '';
+        if (!img.dataset.gdriveFallbackTried) {
+          var m = curSrc.match(/drive\\.google\\.com\\/thumbnail\\?id=([a-zA-Z0-9_-]+)/i);
+          if (m && m[1]) {
+            img.dataset.gdriveFallbackTried = '1';
+            img.src = 'https://drive.google.com/uc?export=view&id=' + m[1];
+            return;
+          }
+        }
+        img.style.display = 'none';
+        if (window.console && typeof window.console.warn === 'function') {
+          window.console.warn('[Kop Cetak] Logo gagal dimuat:', img.currentSrc || curSrc);
+        }
+        saatTuntas();
+      }
+
+      // Tunggu gambar kop resmi selesai dimuat (batas 3,5 detik + jeda render 400 ms agar aman di HP)
       function tungguGambarLaluPrint() {
         if (mulaiTunggu) return;
         mulaiTunggu = true;
 
         var imgs = Array.prototype.slice.call(document.images || []);
-        var pending = imgs.filter(function (img) { return !img.complete; });
-        if (pending.length === 0) {
-          setTimeout(jalankanPrint, 300);
+        if (imgs.length === 0) {
+          setTimeout(jalankanPrint, 400);
           return;
         }
 
         var selesai = 0;
-        var timerBatas = setTimeout(jalankanPrint, 1800);
-        function saatSelesai() {
-          selesai++;
-          if (selesai >= pending.length) {
-            clearTimeout(timerBatas);
-            setTimeout(jalankanPrint, 300);
-          }
-        }
+        var timerBatas = setTimeout(jalankanPrint, 3500);
 
-        pending.forEach(function (img) {
-          img.addEventListener('load', saatSelesai, { once: true });
-          img.addEventListener('error', saatSelesai, { once: true });
+        imgs.forEach(function (img) {
+          var sudahSelesaiSatu = false;
+          function saatTuntas() {
+            if (sudahSelesaiSatu) return;
+            sudahSelesaiSatu = true;
+            selesai++;
+            if (selesai >= imgs.length) {
+              clearTimeout(timerBatas);
+              setTimeout(jalankanPrint, 400);
+            }
+          }
+
+          img.addEventListener('load', saatTuntas);
+          img.addEventListener('error', function () {
+            tanganiGagalGambar(img, saatTuntas);
+          });
+
+          if (img.complete) {
+            if (img.naturalWidth > 0) {
+              saatTuntas();
+            } else {
+              tanganiGagalGambar(img, saatTuntas);
+            }
+          }
         });
       }
 
@@ -2985,7 +3328,7 @@ let _memoriDaftarKelas = null;
         tungguGambarLaluPrint();
       } else {
         window.addEventListener('load', tungguGambarLaluPrint, { once: true });
-        setTimeout(tungguGambarLaluPrint, 2000);
+        setTimeout(tungguGambarLaluPrint, 2500);
       }
     })();
   <\/script>
