@@ -10380,8 +10380,21 @@ const VerifikasiSetoranController = {
    * Membuka panel Tab 5 Verifikasi Setoran & memuat data terbaru dari server.
    */
   bukaTab() {
+    // 1. Cari & klik tombol navigasi Tab 5 agar tab lain otomatis tertutup
+    //    dan warna tombol tab aktif ikut berpindah ke Tab 5
+    const tab5Btn = document.querySelector(
+      '#tab-verifikasi-setoran, #btn-tab-verifikasi-setoran, #btn-tab-5, [data-tab="verifikasi-setoran"], [onclick*="VerifikasiSetoranController.bukaTab"], [onclick*="verifikasi-setoran"]'
+    );
+    if (tab5Btn) {
+      tab5Btn.click();
+    }
+
+    // 2. Pastikan panel Tab 5 tampil & layar langsung fokus ke sana
     const panel = document.getElementById('panel-verifikasi-setoran');
-    if (panel) panel.classList.remove('hidden');
+    if (panel) {
+      panel.classList.remove('hidden');
+      panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 
     if (this.items.length > 0) {
       this.render();
