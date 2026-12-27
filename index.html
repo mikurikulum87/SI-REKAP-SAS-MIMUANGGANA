@@ -10284,10 +10284,6 @@ const VerifikasiSetoranController = {
     }
   },
 
-  /**
-   * Mengecek jumlah setoran berstatus Menunggu Verifikasi, memunculkan pop-up,
-   * & menyegarkan data di belakang layar jika ada setoran baru.
-   */
   cekPendingCount(isFirstLoad) {
     if (typeof google === 'undefined' || !google.script || !google.script.run) return;
     const token = (window.AppState && AppState.session) ? AppState.session.token : '';
@@ -10300,16 +10296,22 @@ const VerifikasiSetoranController = {
         this._updateBadge(count);
 
         const adaBaru = this.lastPendingCount >= 0 && count > this.lastPendingCount;
-        // Munculkan pop-up saat pertama load (termasuk jika baseline masih -1) atau saat ada setoran baru
+        // Munculkan pop-up saat pertama load atau saat jumlah pending bertambah
         if (count > 0 && (isFirstLoad || this.lastPendingCount < 0 || adaBaru)) {
           this.showNotifPopup(count);
         }
 
-        // Jika ada setoran baru masuk, segarkan Tab 5 secara silent (tanpa kedip)
-        if (adaBaru) {
+        // Segarkan tabel jika ada setoran baru ATAU jika Tab 5 sedang terbuka di layar
+        const panel = document.getElementById('panel-verifikasi-setoran');
+        const tab5Terbuka = panel && !panel.classList.contains('hidden');
+        if (adaBaru || tab5Terbuka) {
           this.loadData(true);
         }
+
         this.lastPendingCount = count;
+      })
+      .withFailureHandler(err => {
+        console.error('[Polling Setoran Error]', err);
       })
       .apiAdminGetPendingSetoranCount(token);
   },
@@ -10649,19 +10651,18 @@ const VerifikasiSetoranController = {
   }
 };
 
-// Jalankan pemantauan otomatis begitu halaman Admin siap (pola seperti PMBM)
+// Jalankan pemantauan otomatis setiap 5 detik
 (function mulaiPantauSetoranOtomatis() {
   if (window._timerPantauSetoranSAS) return;
 
-  // Tunggu 3 detik agar AppState.session.token sudah siap, lalu ambil baseline awal
   setTimeout(() => {
     VerifikasiSetoranController.cekPendingCount(true);
-  }, 3000);
+  }, 2000);
 
-  // Cek berkala setiap 20 detik (tetap jalan walau tab sedang di background)
   window._timerPantauSetoranSAS = setInterval(() => {
+    if (!window.AppState || !AppState.session || !AppState.session.token) return;
     VerifikasiSetoranController.cekPendingCount(false);
-  }, 20000);
+  }, 5000); // 5 detik
 })();
 
 /**
