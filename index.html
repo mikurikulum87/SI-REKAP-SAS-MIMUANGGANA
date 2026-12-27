@@ -10287,28 +10287,41 @@ const VerifikasiSetoranController = {
 
   cekPendingCount(isFirstLoad) {
     if (typeof google === 'undefined' || !google.script || !google.script.run) return;
-    if (this._isLoadingData) return; // boleh juga di sini agar tidak memanggil server saat loadData sedang jalan
+    if (this._isLoadingData) return; // Cegah panggil server saat loadData sedang berjalan
     const token = (window.AppState && AppState.session) ? AppState.session.token : '';
     if (!token) return;
 
     google.script.run
       .withSuccessHandler(res => {
-        if (this._isLoadingData) return; // dan di sini untuk mengabaikan balasan lama
+        if (this._isLoadingData) return; // Abaikan balasan lama agar tidak menimpa badge
         if (!res || !res.success) return;
+
         const count = Number(res.count || 0);
         this._updateBadge(count);
 
-        const adaBaru = this.lastPendingCount >= 0 && count > this.lastPendingCount;
-        // Munculkan pop-up saat pertama load (jika ada antrean) atau saat ada setoran baru
-        if (count > 0 && (isFirstLoad || this.lastPendingCount < 0 || adaBaru)) {
-          this.showNotifPopup(count);
+        // Inisialisasi penanda khusus pop-up agar tidak terganggu oleh loadData()
+        if (typeof this.lastNotifiedCount !== 'number') {
+          this.lastNotifiedCount = -1;
         }
 
-        // Segarkan data di belakang layar jika:
-        // 1. Ada setoran baru, ATAU
-        // 2. Jumlah pending berubah, ATAU
-        // 3. Ada data pending tapi memori tabel masih kosong, ATAU
-        // 4. Tab 5 sedang terbuka
+        // Munculkan pop-up saat pertama load (jika ada antrean) atau saat jumlah bertambah
+        const perluNotif = count > 0 && (
+          (isFirstLoad && this.lastNotifiedCount === -1) ||
+          count > this.lastNotifiedCount
+        );
+
+        if (perluNotif) {
+          this.showNotifPopup(count);
+          this.lastNotifiedCount = count;
+        } else if (count < this.lastNotifiedCount) {
+          // Turunkan baseline saat data berkurang/dihapus,
+          // supaya nanti jika ada setoran baru masuk lagi pop-up muncul kembali
+          this.lastNotifiedCount = count;
+        }
+
+        // Segarkan data di belakang layar jika ada setoran baru, jumlah berubah,
+        // memori tabel masih kosong, atau Tab 5 sedang terbuka
+        const adaBaru = this.lastPendingCount >= 0 && count > this.lastPendingCount;
         const panel = document.getElementById('panel-verifikasi-setoran');
         const tab5Terbuka = panel && !panel.classList.contains('hidden');
         if (adaBaru || count !== this.lastPendingCount || (count > 0 && this.items.length === 0) || tab5Terbuka) {
@@ -10330,6 +10343,7 @@ const VerifikasiSetoranController = {
       badge.textContent = count;
       badge.classList.remove('hidden');
     } else {
+      badge.textContent = '0';
       badge.classList.add('hidden');
     }
   },
@@ -10385,6 +10399,9 @@ const VerifikasiSetoranController = {
   },
 
   loadData(silent = false) {
+    // Cegah panggilan bertumpuk jika silent refresh dari polling sedang berjalan
+    if (silent && this._isLoadingData) return;
+
     const panel = document.getElementById('panel-verifikasi-setoran');
     if (panel && !silent) {
       panel.innerHTML = `<div class="p-8 text-center text-sm text-slate-500">Memuat antrean setoran wali kelas...</div>`;
@@ -10409,6 +10426,12 @@ const VerifikasiSetoranController = {
         const pendingCount = this.items.filter(x => x.statusVerifikasi === 'Menunggu Verifikasi').length;
         this._updateBadge(pendingCount);
         this.lastPendingCount = pendingCount;
+
+        // Turunkan baseline notifikasi jika data berkurang/dihapus saat muat ulang
+        if (typeof this.lastNotifiedCount === 'number' && pendingCount < this.lastNotifiedCount) {
+          this.lastNotifiedCount = pendingCount;
+        }
+
         if (panel && !panel.classList.contains('hidden')) {
           this.render();
         }
@@ -10433,13 +10456,18 @@ const VerifikasiSetoranController = {
       ? this.items
       : this.items.filter(x => x.statusVerifikasi === this.filterStatus);
 
+    // Hitung jumlah tiap kategori dalam 1 kali loop (lebih ringan)
+    const counts = { 'Menunggu Verifikasi': 0, 'Disetujui': 0, 'Ditolak': 0, 'SEMUA': this.items.length };
+    for (const item of this.items) {
+      if (counts[item.statusVerifikasi] !== undefined) counts[item.statusVerifikasi]++;
+    }
+
     const tabs = ['Menunggu Verifikasi', 'Disetujui', 'Ditolak', 'SEMUA'];
     const tabHtml = tabs.map(t => {
       const active = this.filterStatus === t;
-      const count = t === 'SEMUA' ? this.items.length : this.items.filter(x => x.statusVerifikasi === t).length;
       return `<button type="button" onclick="VerifikasiSetoranController.setFilter('${t}')"
         class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${active ? 'bg-cyan-700 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
-        ${t === 'SEMUA' ? 'Semua' : t} (${count})
+        ${t === 'SEMUA' ? 'Semua' : t} (${counts[t]})
       </button>`;
     }).join('');
 
