@@ -778,7 +778,7 @@ body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-co
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7h18M5 7V5a2 2 0 012-2h10a2 2 0 012 2v2M5 7v12a2 2 0 002 2h10a2 2 0 002-2V7M9 12h6m-6 4h6"/></svg>
         <span>Pembiayaan Lainnya</span>
       </button>
-      <button type="button" data-route="administrasi-sas" data-roles="ADMIN,BENDAHARA_SAS" onclick="Router.navigate('administrasi-sas'); if(window.AdminSASController) {AdminSASController.init();}" class="nav-item">
+      <button type="button" data-route="administrasi-sas" data-roles="ADMIN,BENDAHARA_SAS" onclick="Router.navigate('administrasi-sas')" class="nav-item">
         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
         <span>Pembayaran Admin SAS</span>
       </button>
@@ -6451,7 +6451,7 @@ const Router = {
       case 'administrasi-sas':
         container.classList.add('hidden');
         if (admView) admView.classList.remove('hidden');
-        if (window.AdminSASController && AdminSASController.init) {
+        if (typeof AdminSASController !== 'undefined' && typeof AdminSASController.init === 'function') {
           AdminSASController.init();
         }
         break;
@@ -8577,12 +8577,24 @@ window.AdminSASController = (function () {
       }
     });
 
+    // Geser otomatis baris tab horizontal agar tombol tab aktif selalu terlihat utuh
+    const activeBtn = document.getElementById('adm-tab-btn-' + tab);
+    const tabBar = activeBtn ? activeBtn.parentElement : null;
+    if (activeBtn && tabBar && tabBar.scrollWidth > tabBar.clientWidth) {
+      const barRect = tabBar.getBoundingClientRect();
+      const btnRect = activeBtn.getBoundingClientRect();
+      const delta = (btnRect.left - barRect.left) - ((barRect.width - btnRect.width) / 2);
+      tabBar.scrollTo({ left: Math.max(0, tabBar.scrollLeft + delta), behavior: 'smooth' });
+    }
+
     if (tab === 'kenaikan') {
       renderTabelKenaikan();
     } else if (tab === 'verifikasi' && typeof VerifikasiSetoranController !== 'undefined') {
-      VerifikasiSetoranController.bukaTab();
+      // Kirim true agar bukaTab() tahu panggilan berasal dari switchTab (mencegah infinite loop)
+      VerifikasiSetoranController.bukaTab(true);
     }
   }
+
 
   function renderTabelKenaikan() {
     const tbody = document.getElementById('adm-kenaikan-tbody');
@@ -10378,43 +10390,106 @@ const VerifikasiSetoranController = {
 
  /**
    * Membuka panel Tab 5 Verifikasi Setoran & memuat data terbaru dari server.
+   * @param {boolean} [fromSwitchTab=false] - True jika dipanggil dari AdminSASController.switchTab('verifikasi')
    */
-  bukaTab() {
-    // 1. Pindah halaman lewat Router asli agar header, sidebar aktif & view Dashboard otomatis tertutup
-    if (window.Router && typeof Router.navigate === 'function') {
-      Router.navigate('administrasi-sas');
-    }
+  bukaTab(fromSwitchTab = false) {
+    try {
+      // A. Jika dipanggil dari tombol "Lihat Sekarang" pada pop-up (bukan klik tombol Tab 5)
+      if (!fromSwitchTab) {
+        const viewAdminCheck = document.getElementById('view-administrasi-sas');
+        const perluNavigasi =
+          (typeof AppState !== 'undefined' && AppState.currentRoute !== 'administrasi-sas') ||
+          !viewAdminCheck ||
+          viewAdminCheck.classList.contains('hidden');
 
-    // 2. Pastikan container Administrasi SAS tampil
-    const viewAdmin = document.getElementById('view-administrasi-sas');
-    if (viewAdmin) viewAdmin.classList.remove('hidden');
-
-    // 3. Sembunyikan HANYA panel konten tab lain (#adm-tab-*), jangan sentuh tombol tab
-    const tabWrapper = document.getElementById('adm-tab-verifikasi');
-    if (tabWrapper && tabWrapper.parentElement) {
-      Array.from(tabWrapper.parentElement.children).forEach(el => {
-        if (el.tagName === 'DIV' && el.id && el.id.startsWith('adm-tab-') && el.id !== 'adm-tab-verifikasi') {
-          el.classList.add('hidden');
+        // 1. Pindah halaman lewat Router asli hanya bila belum berada di Pembayaran Admin SAS
+        //    (pakai typeof Router karena const Router tidak menempel pada objek window)
+        if (perluNavigasi) {
+          if (typeof Router !== 'undefined' && typeof Router.navigate === 'function') {
+            Router.navigate('administrasi-sas');
+          } else {
+            // Fallback darurat bila Router tidak terdeteksi
+            const pageContent = document.getElementById('page-content');
+            if (pageContent) pageContent.classList.add('hidden');
+            if (viewAdminCheck) viewAdminCheck.classList.remove('hidden');
+          }
         }
-      });
-      tabWrapper.classList.remove('hidden');
-    }
 
-    // 4. Tampilkan panel isi & gulir ke paling atas
-    const panel = document.getElementById('panel-verifikasi-setoran');
-    if (panel) {
-      panel.classList.remove('hidden');
-      (tabWrapper || panel).scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+        // 2. Pastikan view-administrasi-sas benar-benar tampil
+        //    (jika belum ada kegiatan aktif, Router menampilkan halaman info & proses harus berhenti)
+        const viewAdmin = document.getElementById('view-administrasi-sas');
+        if (!viewAdmin || viewAdmin.classList.contains('hidden')) {
+          return;
+        }
 
-    // 5. Render langsung & segarkan data di belakang layar
-    if (this.items.length > 0) {
-      this.render();
-      this.loadData(true);
-    } else {
-      this.loadData(false);
+        // 3. Aktifkan Tab 5 lewat switchTab asli secara sinkron (tanpa kedipan Tab 1 & bebas loop).
+        //    switchTab('verifikasi') akan otomatis memanggil bukaTab(true) untuk render & fetch data.
+        const gunakanSwitchTab =
+          typeof AdminSASController !== 'undefined' &&
+          typeof AdminSASController.switchTab === 'function';
+
+        if (gunakanSwitchTab) {
+          AdminSASController.switchTab('verifikasi');
+        } else {
+          // Fallback manual dengan ID & class tombol resmi bila switchTab tidak tersedia
+          ['daftar', 'belum', 'master', 'kenaikan', 'verifikasi'].forEach(t => {
+            const p = document.getElementById('adm-tab-' + t);
+            const b = document.getElementById('adm-tab-btn-' + t);
+            if (p) p.classList.toggle('hidden', t !== 'verifikasi');
+            if (b) {
+              const extraLayout = t === 'verifikasi' ? ' inline-flex items-center justify-center gap-1.5' : '';
+              b.className = (t === 'verifikasi'
+                ? 'flex-1 min-w-fit px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer bg-white text-cyan-900 shadow-sm'
+                : 'flex-1 min-w-fit px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900') + extraLayout;
+            }
+          });
+        }
+
+        // 4. Pastikan scroll horizontal baris tab & scroll vertikal halaman rapi setelah frame dirender
+        requestAnimationFrame(() => {
+          const btnVerif = document.getElementById('adm-tab-btn-verifikasi');
+          const tabBar = btnVerif ? btnVerif.parentElement : null;
+          if (btnVerif && tabBar && tabBar.scrollWidth > tabBar.clientWidth) {
+            tabBar.scrollTo({ left: tabBar.scrollWidth, behavior: 'smooth' });
+          }
+
+          [
+            document.getElementById('main-wrapper'),
+            document.querySelector('main'),
+            document.scrollingElement
+          ].forEach(el => {
+            if (el && el.scrollTop > 0) {
+              el.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          });
+          if (window.scrollY > 0) {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        });
+
+        // Hentikan di sini jika switchTab sudah memicu bukaTab(true) agar data tidak dimuat 2x
+        if (gunakanSwitchTab) {
+          return;
+        }
+      }
+
+      // B. Logika inti panel Tab 5 (dijalankan saat fromSwitchTab === true atau jalur fallback)
+      const panel = document.getElementById('panel-verifikasi-setoran');
+      if (panel) {
+        panel.classList.remove('hidden');
+      }
+
+      if (Array.isArray(this.items) && this.items.length > 0) {
+        this.render();
+        this.loadData(true);
+      } else {
+        this.loadData(false);
+      }
+    } catch (err) {
+      console.error('Gagal membuka Tab 5 Verifikasi Setoran:', err);
     }
   },
+
 
   loadData(silent = false) {
     // Cegah panggilan bertumpuk jika silent refresh dari polling sedang berjalan
