@@ -10380,15 +10380,28 @@ const VerifikasiSetoranController = {
    * Membuka panel Tab 5 Verifikasi Setoran & memuat data terbaru dari server.
    */
   bukaTab() {
-    // 1. Pastikan halaman utama Administrasi SAS terbuka
-    const viewAdmin = document.getElementById('view-administrasi-sas');
-    if (viewAdmin) viewAdmin.classList.remove('hidden');
+    // 1. Jika sedang di menu lain, sembunyikan view lain lalu tampilkan Administrasi SAS
+    document.querySelectorAll('[id^="view-"]').forEach(v => {
+      if (v.id === 'view-administrasi-sas') {
+        v.classList.remove('hidden');
+      } else {
+        v.classList.add('hidden');
+      }
+    });
 
-    // 2. Tampilkan pembungkus #adm-tab-verifikasi (tanpa menyembunyikan tombol tab lain)
+    // 2. Sembunyikan HANYA panel konten tab lain (div) yang punya ID #adm-tab-*
+    //    (Aman: tidak menyentuh tombol <button> navigasi tab)
     const tabWrapper = document.getElementById('adm-tab-verifikasi');
-    if (tabWrapper) tabWrapper.classList.remove('hidden');
+    if (tabWrapper && tabWrapper.parentElement) {
+      Array.from(tabWrapper.parentElement.children).forEach(el => {
+        if (el.tagName === 'DIV' && el.id && el.id.startsWith('adm-tab-') && el.id !== 'adm-tab-verifikasi') {
+          el.classList.add('hidden');
+        }
+      });
+      tabWrapper.classList.remove('hidden');
+    }
 
-    // 3. Tampilkan panel isi & gulir halus ke atas Tab 5
+    // 3. Tampilkan panel isi & gulir ke paling atas
     const panel = document.getElementById('panel-verifikasi-setoran');
     if (panel) {
       panel.classList.remove('hidden');
