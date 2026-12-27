@@ -7205,18 +7205,23 @@ const SkUI = {
     }
   },
 
-  _iconSvg(variant) {
-    if (variant === 'success') {
-      return '<svg width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
-    }
-    if (variant === 'danger') {
+  _iconSvg(variant, iconOverride) {
+    const kind = iconOverride || variant;
+    if (kind === 'trash') {
       return '<svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
     }
-    if (variant === 'warning') {
+    if (kind === 'success') {
+      return '<svg width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+    }
+    if (kind === 'danger' || kind === 'error') {
+      return '<svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 9l-6 6M9 9l6 6"/></svg>';
+    }
+    if (kind === 'warning') {
       return '<svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>';
     }
     return '<svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
   },
+
 
   _openDialog(opts) {
     this._ensureStyle();
@@ -7261,7 +7266,7 @@ const SkUI = {
           <div class="sk-popup-body">
             <div class="sk-icon-wrap" aria-hidden="true">
               <div class="sk-icon-ring"></div>
-              <div class="sk-icon-box">${this._iconSvg(variant)}</div>
+              <div class="sk-icon-box">${this._iconSvg(variant, opts.icon)}</div>
             </div>
             <h3 class="sk-popup-title">${title}</h3>
             <p class="sk-popup-desc">${message}</p>
@@ -7505,11 +7510,16 @@ const SkController = {
       }
       return;
     }
+    if (typeof SkEditor !== 'undefined' && SkEditor.isActive()) {
+      SkEditor.render();
+      return;
+    }
     this._rerender();
     if (!this.state.loaded && !this.state.loading) {
       this.loadBootstrap(false);
     }
   },
+
 
   async loadBootstrap(showSuccessPopup) {
     if (!this._isAdmin()) return;
@@ -7639,7 +7649,7 @@ const SkController = {
       const active = f === t.key;
       return `
         <button type="button" onclick="SkController.setFilter('${t.key}')"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap ${active ? 'bg-cyan-700 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-cyan-50 hover:text-cyan-800'}">
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${active ? 'bg-cyan-700 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-cyan-50 hover:text-cyan-800'}">
           <span>${t.label}</span>
           <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold leading-none tabular-nums ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}">${t.count}</span>
         </button>`;
@@ -7709,10 +7719,10 @@ const SkController = {
           </div>
         </div>
 
-        <div class="px-5 py-3.5 bg-cyan-50/40 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2">${tabs}</div>
-          <div class="flex items-center gap-2">
-            <div class="relative flex-1 md:w-64">
+        <div class="px-4 sm:px-5 py-3 bg-cyan-50/40 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">${tabs}</div>
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="relative flex-1 lg:w-52 xl:w-60">
               <input type="text" value="${this._esc(this.state.search)}" oninput="SkController.setSearch(this.value)"
                 placeholder="Cari nomor, tentang, tahun..."
                 class="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-600" />
@@ -7843,7 +7853,8 @@ const SkController = {
       message: 'Dokumen SK ini akan dihapus permanen dari tab DRAFT_SK dan tidak dapat dikembalikan.',
       detail: { label: `${item.id_sk} • ${item.status}`, value: item.tentang, sub: item.nomor_sk || 'Nomor belum diisi' },
       confirmText: 'Ya, Hapus',
-      variant: 'danger'
+      variant: 'danger',
+      icon: 'trash'
     });
     if (!ok) return;
 
@@ -8042,18 +8053,1769 @@ const SkController = {
     requestAnimationFrame(() => overlay.classList.add('is-open'));
   },
 
-  /* Stub ramah untuk Tahap 3 (Editor Dinamis) & Tahap 4 (Pratinjau & Cetak PDF A4) */
+  /* Hubungkan ke modul SkEditor (Tahap 3) & siapkan cetak PDF (Tahap 4) */
   openCreateKegiatan() {
-    SkUI.info('Lanjut ke Tahap 3', 'Form Editor SK Kegiatan SAS (menarik otomatis Struktur Panitia & generator nomor Romawi) akan kita pasang di Tahap 3.');
+    if (typeof SkEditor !== 'undefined' && typeof SkEditor.openCreateKegiatan === 'function') {
+      SkEditor.openCreateKegiatan();
+    }
   },
   openCreateLainnya() {
-    SkUI.info('Lanjut ke Tahap 3', 'Form Editor SK Lainnya (tabel dinamis & dropdown Data Guru) akan kita pasang di Tahap 3.');
+    if (typeof SkEditor !== 'undefined' && typeof SkEditor.openCreateLainnya === 'function') {
+      SkEditor.openCreateLainnya();
+    }
   },
-  openEdit() {
-    SkUI.info('Lanjut ke Tahap 3', 'Halaman Edit Draft & SK Diterbitkan akan langsung aktif setelah Tahap 3 dipasang.');
+  openEdit(idSk) {
+    if (typeof SkEditor !== 'undefined' && typeof SkEditor.openEdit === 'function') {
+      SkEditor.openEdit(idSk);
+    }
   },
   printById() {
-    SkUI.info('Lanjut ke Tahap 4', 'Pratinjau & Cetak PDF A4 Portrait 2 halaman yang presisi akan kita pasang di Tahap 4.');
+    SkUI.info('Lanjut ke Tahap 4', 'Fitur Pratinjau Langsung & Cetak PDF A4 Portrait (2 Halaman Presisi) akan kita pasang pada Tahap 4.');
+  }
+
+};
+
+/* =====================================================================
+ * [JS-SK-03] EDITOR DINAMIS TERBITKAN SK (Tahap 3)
+ * ===================================================================== */
+const SkEditor = {
+  state: {
+    active: false,
+    dirty: false,
+    doc: null,
+    openSections: {
+      identitas: true,
+      kop: false,
+      menimbang: true,
+      mengingat: false,
+      memperhatikan: false,
+      diktum: true,
+      ttd: false,
+      lampiran: true
+    }
+  },
+
+  _ROMAN: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'],
+  _ORDINALS: ['Pertama', 'Kedua', 'Ketiga', 'Keempat', 'Kelima', 'Keenam', 'Ketujuh', 'Kedelapan', 'Kesembilan', 'Kesepuluh'],
+  _MAX_BYTES: 48000,
+
+  _esc(val) {
+    return SkUI._esc(val);
+  },
+
+  _newId(prefix) {
+    return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  },
+
+  _todayYmd() {
+    const now = new Date();
+    const p2 = n => ('0' + n).slice(-2);
+    return `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())}`;
+  },
+
+  _guessTahunPelajaran(ymd) {
+    const m = String(ymd || this._todayYmd()).match(/^(\d{4})-(\d{1,2})/);
+    const y = m ? Number(m[1]) : new Date().getFullYear();
+    const mo = m ? Number(m[2]) : (new Date().getMonth() + 1);
+    return mo >= 7 ? `${y}/${y + 1}` : `${y - 1}/${y}`;
+  },
+
+  _ensureStyle() {
+    if (document.getElementById('sk-editor-style')) return;
+    const style = document.createElement('style');
+    style.id = 'sk-editor-style';
+    style.textContent = `
+      .ske-wrap { display: flex; flex-direction: column; gap: 14px; padding-bottom: 24px; }
+      .ske-topbar {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 18px;
+        padding: 14px 18px;
+        box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.07);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .ske-acc {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.06);
+      }
+      .ske-acc-head {
+        width: 100%;
+        padding: 13px 18px;
+        background: #f8fafc;
+        border: 0;
+        border-bottom: 1px solid transparent;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        cursor: pointer;
+        text-align: left;
+        transition: background 0.15s ease;
+      }
+      .ske-acc-head:hover { background: #ecfeff; }
+      .ske-acc.is-open .ske-acc-head { border-bottom-color: #e2e8f0; background: #f0f9ff; }
+      .ske-acc-chev { transition: transform 0.18s ease; flex-shrink: 0; color: #64748b; }
+      .ske-acc.is-open .ske-acc-chev { transform: rotate(180deg); color: #0e7490; }
+      .ske-acc-body { padding: 16px 18px; display: none; }
+      .ske-acc.is-open .ske-acc-body { display: block; }
+      .ske-label { display: block; font-size: 11px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+      .ske-input, .ske-select, .ske-textarea {
+        width: 100%;
+        border: 1px solid #cbd5e1;
+        border-radius: 11px;
+        background: #ffffff;
+        color: #0f172a;
+        font-size: 12px;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+      .ske-input, .ske-select { height: 38px; padding: 0 11px; }
+      .ske-textarea { padding: 9px 11px; line-height: 1.45; resize: vertical; }
+      .ske-input:focus, .ske-select:focus, .ske-textarea:focus {
+        outline: none;
+        border-color: #0891b2;
+        box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.15);
+      }
+      .ske-input:disabled { background: #f1f5f9; color: #64748b; cursor: not-allowed; }
+      .ske-chip {
+        padding: 3px 9px;
+        border-radius: 9999px;
+        font-size: 10.5px;
+        font-weight: 700;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        background: #f1f5f9;
+        color: #334155;
+        border: 1px solid #cbd5e1;
+        cursor: pointer;
+        transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+      }
+      .ske-chip:hover { background: #e0f2fe; border-color: #7dd3fc; color: #0c4a6e; }
+      .ske-mini-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        color: #475569;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 700;
+        transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+      }
+      .ske-mini-btn:hover:not(:disabled) { background: #f0f9ff; border-color: #bae6fd; color: #0369a1; }
+      .ske-mini-btn.is-del:hover:not(:disabled) { background: #fff1f2; border-color: #fecdd3; color: #be123c; }
+      .ske-mini-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+      .ske-row-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 10px 11px;
+        border-radius: 12px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+      }
+      .ske-bottom-bar {
+        position: sticky;
+        bottom: 10px;
+        z-index: 25;
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        border: 1px solid #cbd5e1;
+        border-radius: 16px;
+        padding: 11px 16px;
+        box-shadow: 0 12px 30px -10px rgba(15, 23, 42, 0.22);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .ske-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+      .ske-tbl th {
+        background: #f1f5f9;
+        color: #334155;
+        font-size: 10.5px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        padding: 8px 8px;
+        border: 1px solid #cbd5e1;
+        white-space: nowrap;
+      }
+      .ske-tbl td { border: 1px solid #e2e8f0; padding: 6px; vertical-align: middle; background: #fff; }
+      #sk-pick-keg-overlay { z-index: 9990; }
+      @media (max-width: 640px) {
+        .ske-bottom-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+        .ske-bottom-actions .ske-btn-wide { grid-column: span 2; }
+      }
+    `;
+    document.head.appendChild(style);
+  },
+
+  isActive() {
+    return Boolean(this.state.active && this.state.doc);
+  },
+
+  _getGuruNames() {
+    const raw = (typeof AppState !== 'undefined' && Array.isArray(AppState.guruList)) ? AppState.guruList : [];
+    const seen = new Set();
+    const active = [];
+    const others = [];
+    raw.forEach(g => {
+      const nama = String((g && (g.nama_guru || g.nama)) || '').trim();
+      if (!nama || seen.has(nama.toLowerCase())) return;
+      seen.add(nama.toLowerCase());
+      const st = String((g && g.status) || 'Aktif').trim().toLowerCase();
+      if (st === 'aktif') active.push(nama);
+      else others.push(nama);
+    });
+    active.sort((a, b) => a.localeCompare(b, 'id'));
+    others.sort((a, b) => a.localeCompare(b, 'id'));
+    return active.concat(others);
+  },
+
+  _getGuruMap() {
+    const map = {};
+    const raw = (typeof AppState !== 'undefined' && Array.isArray(AppState.guruList)) ? AppState.guruList : [];
+    raw.forEach(g => {
+      const id = String((g && g.id_guru) || '').trim();
+      const nama = String((g && (g.nama_guru || g.nama)) || '').trim();
+      if (id && nama) map[id] = nama;
+    });
+    return map;
+  },
+
+  _getKegiatanList() {
+    const list = (typeof AppState !== 'undefined' && Array.isArray(AppState.kegiatanList)) ? AppState.kegiatanList.slice() : [];
+    const selectedId = String((typeof AppState !== 'undefined' && AppState.selectedKegiatanId) || '').trim();
+    const rank = st => {
+      const s = String(st || '').toLowerCase();
+      if (s === 'aktif') return 1;
+      if (s === 'draft') return 2;
+      if (s === 'selesai') return 3;
+      return 4;
+    };
+    list.sort((a, b) => {
+      if (a.id_kegiatan === selectedId) return -1;
+      if (b.id_kegiatan === selectedId) return 1;
+      return rank(a.status_kegiatan) - rank(b.status_kegiatan);
+    });
+    return list;
+  },
+
+  _getMadrasahNama() {
+    const m = (typeof AppState !== 'undefined' && AppState.madrasah) ? AppState.madrasah : {};
+    return String(m.nama || 'MI Miftahul Ulum Anggana').trim();
+  },
+
+  _getMadrasahKepala() {
+    const m = (typeof AppState !== 'undefined' && AppState.madrasah) ? AppState.madrasah : {};
+    return String(m.kepalaMadrasah || '').trim();
+  },
+
+  _defaultKopFromConfig() {
+    const c = (typeof SkController !== 'undefined' && SkController.state && SkController.state.config) ? SkController.state.config : {};
+    const namaApp = this._getMadrasahNama();
+    const namaKop = /madrasah ibtidaiyah/i.test(namaApp)
+      ? namaApp.toUpperCase()
+      : namaApp.replace(/^MI\s+/i, 'MADRASAH IBTIDAIYAH ').toUpperCase();
+    return {
+      yayasan: String(c.yayasan || 'YAYASAN MIFTAHUL ULUM ANGGANA').trim(),
+      nama_madrasah: namaKop,
+      label_statistik: String(c.label_statistik || 'NSM').trim().toUpperCase() === 'NIM' ? 'NIM' : 'NSM',
+      nomor_statistik: String(c.nomor_statistik || '111.2.64.02.0022').trim(),
+      npsn: String(c.npsn || '60723235').trim(),
+      akreditasi: String(c.akreditasi || 'B').trim(),
+      alamat_lengkap: String(c.alamat_lengkap || '').trim(),
+      no_hp: String(c.no_hp || '').trim(),
+      email: String(c.email || '').trim()
+    };
+  },
+
+  _presetMengingat(kind) {
+    if (kind === 'SUPERVISI') {
+      return [
+        'Undang-Undang Nomor 20 Tahun 2003 tentang Sistem Pendidikan Nasional.',
+        'Undang-Undang Nomor 14 Tahun 2005 tentang Guru dan Dosen.',
+        'Peraturan Pemerintah Nomor 57 Tahun 2021 tentang Standar Nasional Pendidikan sebagaimana telah diubah dengan Peraturan Pemerintah Nomor 4 Tahun 2022.',
+        'Peraturan Pemerintah Nomor 74 Tahun 2008 tentang Guru sebagaimana telah diubah dengan Peraturan Pemerintah Nomor 19 Tahun 2017.',
+        'Peraturan Menteri Pendidikan Nasional Nomor 16 Tahun 2007 tentang Standar Kualifikasi Akademik dan Kompetensi Guru.',
+        'Peraturan Menteri Agama Nomor 90 Tahun 2013 tentang Penyelenggaraan Pendidikan Madrasah sebagaimana telah diubah terakhir dengan Peraturan Menteri Agama Nomor 66 Tahun 2016.',
+        'Peraturan Menteri Pendayagunaan Aparatur Negara dan Reformasi Birokrasi Nomor 16 Tahun 2009 tentang Jabatan Fungsional Guru dan Angka Kreditnya.'
+      ];
+    }
+    return [
+      'Undang-Undang Nomor 20 Tahun 2003 tentang Sistem Pendidikan Nasional.',
+      'Peraturan Pemerintah Nomor 57 Tahun 2021 tentang Standar Nasional Pendidikan sebagaimana telah diubah dengan Peraturan Pemerintah Nomor 4 Tahun 2022.',
+      'Peraturan Menteri Agama Nomor 90 Tahun 2013 tentang Penyelenggaraan Pendidikan Madrasah sebagaimana telah diubah terakhir dengan Peraturan Menteri Agama Nomor 66 Tahun 2016.',
+      'Keputusan Menteri Agama / Pedoman Implementasi Kurikulum dan Standar Penilaian pada Madrasah yang berlaku.'
+    ];
+  },
+
+  _presetKolom(kind) {
+    if (kind === 'KEGIATAN') {
+      return [
+        { id: 'col_nama', label: 'Nama', tipe: 'guru', align: 'left', width: '32%' },
+        { id: 'col_jabatan', label: 'Jabatan Kepanitiaan', tipe: 'text', align: 'center', width: '24%' },
+        { id: 'col_tugas', label: 'Tugas Pokok', tipe: 'text', align: 'left', width: '38%' }
+      ];
+    }
+    if (kind === 'SUPERVISI') {
+      return [
+        { id: 'col_guru', label: 'Nama Guru yang Disupervisi', tipe: 'guru', align: 'left', width: '34%' },
+        { id: 'col_mapel', label: 'Mata Pelajaran', tipe: 'text', align: 'left', width: '26%' },
+        { id: 'col_supervisor', label: 'Supervisor', tipe: 'guru', align: 'left', width: '34%' }
+      ];
+    }
+    return [
+      { id: 'col_nama', label: 'Nama', tipe: 'guru', align: 'left', width: '36%' },
+      { id: 'col_jabatan', label: 'Jabatan / Peran', tipe: 'text', align: 'center', width: '26%' },
+      { id: 'col_ket', label: 'Keterangan / Tugas', tipe: 'text', align: 'left', width: '32%' }
+    ];
+  },
+
+  _defaultTugasJabatan(jabatan) {
+    const j = String(jabatan || '').toLowerCase();
+    if (j.includes('pembina')) return 'Memberikan arahan, pembinaan, dan pengawasan umum pelaksanaan kegiatan.';
+    if (j.includes('penanggung jawab')) return 'Bertanggung jawab penuh atas keseluruhan penyelenggaraan kegiatan.';
+    if (j.includes('wakil ketua')) return 'Membantu Ketua dalam mengoordinasikan pelaksanaan tugas seluruh seksi.';
+    if (j.includes('ketua')) return 'Memimpin, mengoordinasikan, dan bertanggung jawab atas kelancaran pelaksanaan kegiatan.';
+    if (j.includes('sekretaris')) return 'Menangani administrasi, persuratan, jadwal, berita acara, dan pelaporan kegiatan.';
+    if (j.includes('bendahara')) return 'Mengelola anggaran, penerimaan, pengeluaran, dan pertanggungjawaban keuangan kegiatan.';
+    if (j.includes('anggota') || j.includes('seksi')) return 'Melaksanakan tugas teknis operasional sesuai pembagian tugas dari Ketua Panitia.';
+    return 'Melaksanakan tugas kepanitiaan sesuai arahan pimpinan.';
+  },
+
+  _generateNomorTemplate(kodeTengah) {
+    const d = this.state.doc;
+    if (!d) return '';
+    const c = (typeof SkController !== 'undefined' && SkController.state && SkController.state.config) ? SkController.state.config : {};
+    const prefix = String(c.prefix_nomor_sk || 'MI.G.03/MT').trim() || 'MI.G.03/MT';
+    const tgl = String(d.tanggal_sk || this._todayYmd());
+    const m = tgl.match(/^(\d{4})-(\d{1,2})/);
+    const year = m ? Number(m[1]) : new Date().getFullYear();
+    const monthIdx = m ? Math.max(0, Math.min(11, Number(m[2]) - 1)) : new Date().getMonth();
+    const roman = this._ROMAN[monthIdx];
+
+    // Pertahankan nomor urut agenda jika pengguna sudah sempat mengisinya
+    let seq = '___';
+    const curMatch = String(d.nomor_sk || '').match(/\/(\d{1,4})\/[IVX]+\/\d{4}/);
+    if (curMatch && curMatch[1]) seq = curMatch[1];
+
+    const mid = String(kodeTengah || (d.jenis_sk === 'KEGIATAN' ? 'SK-SAS' : 'SK')).trim();
+    return `${prefix}/${mid}/${seq}/${roman}/${year}`;
+  },
+
+  _fetchPanitiaRows(idKegiatan) {
+    const cleanId = String(idKegiatan || '').trim();
+    const guruMap = this._getGuruMap();
+
+    const extractList = res => {
+      const data = res && res.data;
+      if (Array.isArray(data)) return data;
+      if (data && Array.isArray(data.rows)) return data.rows;
+      if (data && Array.isArray(data.panitia)) return data.panitia;
+      if (data && Array.isArray(data.items)) return data.items;
+      if (data && Array.isArray(data.list)) return data.list;
+      return null;
+    };
+
+    const normalizeRows = rawList => {
+      return (Array.isArray(rawList) ? rawList : [])
+        .filter(p => !p.id_kegiatan || String(p.id_kegiatan).trim() === cleanId)
+        .sort((a, b) => Number(a.urutan_jabatan || a.urutan || 99) - Number(b.urutan_jabatan || b.urutan || 99))
+        .map(p => {
+          const idGuru = String(p.id_guru || '').trim();
+          return {
+            nama: String(p.nama_guru || p.nama_guru_snapshot || guruMap[idGuru] || p.nama || '').trim(),
+            jabatan: String(p.nama_jabatan_snapshot || p.nama_jabatan || p.jabatan || '').trim()
+          };
+        })
+        .filter(p => p.nama || p.jabatan);
+    };
+
+    const fallbackLocal = () => {
+      const local = (typeof AppState !== 'undefined' && Array.isArray(AppState.panitiaList)) ? AppState.panitiaList : [];
+      return normalizeRows(local);
+    };
+
+    return new Promise(resolve => {
+      const token = SkController._getToken();
+      if (typeof google === 'undefined' || !google.script || !google.script.run || !token || !cleanId) {
+        resolve(fallbackLocal());
+        return;
+      }
+      try {
+        google.script.run
+          .withSuccessHandler(res => {
+            const list = extractList(res);
+            if (list && list.length > 0) {
+              resolve(normalizeRows(list));
+            } else if (res && res.success && Array.isArray(list)) {
+              resolve([]);
+            } else {
+              resolve(fallbackLocal());
+            }
+          })
+          .withFailureHandler(() => resolve(fallbackLocal()))
+          .apiGetPanitiaByKegiatan(token, cleanId);
+      } catch (_) {
+        resolve(fallbackLocal());
+      }
+    });
+  },
+
+  _buildNewDoc(jenisSk, kegiatanObj, panitiaItems) {
+    const c = (typeof SkController !== 'undefined' && SkController.state && SkController.state.config) ? SkController.state.config : {};
+    const kop = this._defaultKopFromConfig();
+    const namaMadrasah = this._getMadrasahNama();
+    const today = this._todayYmd();
+    const isKeg = jenisSk === 'KEGIATAN';
+    const keg = kegiatanObj || {};
+    const namaKeg = String(keg.nama_kegiatan || 'Sumatif Akhir Semester').trim();
+    const sem = String(keg.semester || '').trim();
+    const tp = isKeg
+      ? String(keg.tahun_ajaran || this._guessTahunPelajaran(today)).trim()
+      : this._guessTahunPelajaran(today);
+    const labelKegLengkap = sem && !namaKeg.toLowerCase().includes(sem.toLowerCase())
+      ? `${namaKeg} Semester ${sem}`
+      : namaKeg;
+
+    const kolom = this._presetKolom(isKeg ? 'KEGIATAN' : 'LAINNYA');
+    const baris = isKeg
+      ? (Array.isArray(panitiaItems) ? panitiaItems : []).map(p => ({
+          col_nama: p.nama,
+          col_jabatan: p.jabatan,
+          col_tugas: this._defaultTugasJabatan(p.jabatan)
+        }))
+      : [
+          { col_nama: '', col_jabatan: '', col_ket: '' },
+          { col_nama: '', col_jabatan: '', col_ket: '' }
+        ];
+
+    const doc = {
+      id_sk: '',
+      jenis_sk: isKeg ? 'KEGIATAN' : 'LAINNYA',
+      id_kegiatan: isKeg ? String(keg.id_kegiatan || '').trim() : '',
+      nomor_sk: '',
+      tentang: isKeg ? `Panitia Pelaksana ${labelKegLengkap}` : '',
+      tahun_pelajaran: tp,
+      tanggal_sk: today,
+      status: 'Draft',
+      updated_by: '',
+      updated_at: '',
+      payload: {
+        schema_version: 1,
+        kop: kop,
+        header: {
+          judul_surat: 'SURAT KEPUTUSAN',
+          subjudul_surat: `KEPALA ${kop.nama_madrasah}`,
+          tentang_baris_2: namaMadrasah.toUpperCase(),
+          mukadimah_atas: 'Dengan Rahmat Tuhan Yang Maha Esa',
+          mukadimah_bawah: 'Kepala Madrasah Ibtidaiyah Miftahul Ulum Kecamatan Anggana Kabupaten Kutai Kartanegara Provinsi Kalimantan Timur'
+        },
+        menimbang: isKeg
+          ? [
+              `Bahwa dalam rangka kelancaran dan ketertiban pelaksanaan ${labelKegLengkap} Tahun Pelajaran ${tp} di ${namaMadrasah}, maka dipandang perlu membentuk Susunan Panitia Pelaksana.`,
+              `Bahwa nama-nama yang tercantum dalam lampiran Keputusan ini dipandang cakap dan memenuhi syarat untuk melaksanakan tugas kepanitiaan dimaksud.`,
+              `Bahwa berdasarkan pertimbangan pada huruf a dan b di atas, perlu menetapkan Keputusan Kepala ${namaMadrasah}.`
+            ]
+          : [
+              `Bahwa dalam rangka memperlancar pelaksanaan program kerja Tahun Pelajaran ${tp} di ${namaMadrasah}, maka dipandang perlu membentuk tim pelaksana kegiatan.`,
+              `Bahwa untuk maksud pada huruf a di atas, perlu ditetapkan dalam bentuk Keputusan Kepala ${namaMadrasah}.`
+            ],
+        mengingat: this._presetMengingat(isKeg ? 'SAS' : 'SAS'),
+        tampilkan_memperhatikan: true,
+        memperhatikan: isKeg
+          ? [
+              `Program Kerja dan Kalender Pendidikan ${namaMadrasah} Tahun Pelajaran ${tp}.`,
+              `Hasil rapat dewan guru dan tenaga kependidikan ${namaMadrasah} tentang persiapan pelaksanaan ${labelKegLengkap}.`
+            ]
+          : [
+              `Program Kerja ${namaMadrasah} Tahun Pelajaran ${tp}.`,
+              `Hasil rapat dewan guru ${namaMadrasah}.`
+            ],
+        menetapkan_pengantar: isKeg
+          ? `Keputusan Kepala ${namaMadrasah} tentang Panitia Pelaksana ${labelKegLengkap} Tahun Pelajaran ${tp}`
+          : `Keputusan Kepala ${namaMadrasah} tentang ... Tahun Pelajaran ${tp}`,
+        diktum: isKeg
+          ? [
+              { label: 'Pertama', isi: `Membentuk dan menetapkan Susunan Panitia Pelaksana ${labelKegLengkap} Tahun Pelajaran ${tp} sebagaimana tercantum dalam Lampiran I Keputusan ini;` },
+              { label: 'Kedua', isi: 'Panitia Pelaksana sebagaimana dimaksud pada diktum pertama bertugas merencanakan, menyiapkan, melaksanakan, dan melaporkan hasil kegiatan kepada Kepala Madrasah;' },
+              { label: 'Ketiga', isi: 'Segala biaya yang timbul akibat pelaksanaan Keputusan ini dibebankan pada anggaran kegiatan yang sesuai;' },
+              { label: 'Keempat', isi: 'Apabila di kemudian hari terdapat kekeliruan dalam Keputusan ini, akan diadakan perbaikan sebagaimana mestinya;' },
+              { label: 'Kelima', isi: 'Keputusan ini mulai berlaku sejak tanggal ditetapkan;' }
+            ]
+          : [
+              { label: 'Pertama', isi: `Susunan tim sebagaimana tertera pada Lampiran I Keputusan ini;` },
+              { label: 'Kedua', isi: 'Tim sebagaimana dimaksud pada diktum pertama melaksanakan tugas dengan penuh tanggung jawab dan melaporkan hasilnya kepada Kepala Madrasah;' },
+              { label: 'Ketiga', isi: 'Keputusan ini dapat diubah sewaktu-waktu apabila terdapat kekeliruan atau perubahan yang mendasar;' },
+              { label: 'Keempat', isi: 'Keputusan ini mulai berlaku sejak tanggal ditetapkan;' }
+            ],
+        penandatangan: {
+          kota: String(c.kota_penetapan || 'Anggana').trim(),
+          jabatan: 'Kepala Madrasah',
+          nama: this._getMadrasahKepala() || 'Handayani Saputri, S.Pd.I',
+          tampilkan_nip: String(c.tampilkan_nip || 'false').toLowerCase() === 'true',
+          nip: String(c.nip_kepala || '').trim()
+        },
+        lampiran: {
+          tampilkan_lampiran: true,
+          tampilkan_no: true,
+          label_lampiran: `Keputusan Kepala ${namaMadrasah}`,
+          judul_baris_1: isKeg ? `SUSUNAN PANITIA PELAKSANA ${labelKegLengkap.toUpperCase()}` : 'SUSUNAN TIM PELAKSANA KEGIATAN',
+          judul_baris_2: `${namaMadrasah.toUpperCase()} TP ${tp}`,
+          kolom: kolom,
+          baris: baris
+        }
+      }
+    };
+
+    // Isi nomor template otomatis dengan bulan Romawi & tahun berjalan
+    const oldDoc = this.state.doc;
+    this.state.doc = doc;
+    doc.nomor_sk = this._generateNomorTemplate(isKeg ? 'SK-SAS' : 'SK');
+    this.state.doc = oldDoc;
+    return doc;
+  },
+
+  _normalizeDoc(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const jenis = String(src.jenis_sk || '').toUpperCase() === 'KEGIATAN' ? 'KEGIATAN' : 'LAINNYA';
+    const base = this._buildNewDoc(jenis, {}, []);
+    const p = src.payload && typeof src.payload === 'object' ? src.payload : {};
+    const lamp = p.lampiran && typeof p.lampiran === 'object' ? p.lampiran : {};
+    const kolom = Array.isArray(lamp.kolom) && lamp.kolom.length > 0
+      ? lamp.kolom.map((k, i) => ({
+          id: String((k && k.id) || `col_${i + 1}`).replace(/[^a-zA-Z0-9_]/g, '') || `col_${i + 1}`,
+          label: String((k && k.label) || `Kolom ${i + 1}`),
+          tipe: (k && k.tipe === 'guru') ? 'guru' : 'text',
+          align: (k && ['left', 'center', 'right'].includes(k.align)) ? k.align : 'left',
+          width: String((k && k.width) || '')
+        }))
+      : base.payload.lampiran.kolom;
+
+    const baris = Array.isArray(lamp.baris)
+      ? lamp.baris.map(r => (r && typeof r === 'object' ? Object.assign({}, r) : {}))
+      : [];
+
+    return {
+      id_sk: String(src.id_sk || '').trim(),
+      jenis_sk: jenis,
+      id_kegiatan: jenis === 'KEGIATAN' ? String(src.id_kegiatan || '').trim() : '',
+      nomor_sk: String(src.nomor_sk || ''),
+      tentang: String(src.tentang || ''),
+      tahun_pelajaran: String(src.tahun_pelajaran || base.tahun_pelajaran),
+      tanggal_sk: String(src.tanggal_sk || base.tanggal_sk),
+      status: String(src.status || 'Draft') === 'Diterbitkan' ? 'Diterbitkan' : 'Draft',
+      updated_by: String(src.updated_by || ''),
+      updated_at: String(src.updated_at || ''),
+      payload: {
+        schema_version: 1,
+        kop: Object.assign({}, base.payload.kop, p.kop || {}),
+        header: Object.assign({}, base.payload.header, p.header || {}),
+        menimbang: Array.isArray(p.menimbang) ? p.menimbang.map(x => String(x || '')) : base.payload.menimbang,
+        mengingat: Array.isArray(p.mengingat) ? p.mengingat.map(x => String(x || '')) : base.payload.mengingat,
+        tampilkan_memperhatikan: p.tampilkan_memperhatikan !== undefined ? Boolean(p.tampilkan_memperhatikan) : true,
+        memperhatikan: Array.isArray(p.memperhatikan) ? p.memperhatikan.map(x => String(x || '')) : base.payload.memperhatikan,
+        menetapkan_pengantar: String(p.menetapkan_pengantar !== undefined ? p.menetapkan_pengantar : base.payload.menetapkan_pengantar),
+        diktum: Array.isArray(p.diktum)
+          ? p.diktum.map((dk, i) => ({
+              label: String((dk && dk.label) || this._ORDINALS[i] || `Ke-${i + 1}`),
+              isi: String((dk && dk.isi) || '')
+            }))
+          : base.payload.diktum,
+        penandatangan: Object.assign({}, base.payload.penandatangan, p.penandatangan || {}),
+        lampiran: {
+          tampilkan_lampiran: lamp.tampilkan_lampiran !== undefined ? Boolean(lamp.tampilkan_lampiran) : true,
+          tampilkan_no: lamp.tampilkan_no !== undefined ? Boolean(lamp.tampilkan_no) : true,
+          label_lampiran: String(lamp.label_lampiran !== undefined ? lamp.label_lampiran : base.payload.lampiran.label_lampiran),
+          judul_baris_1: String(lamp.judul_baris_1 !== undefined ? lamp.judul_baris_1 : base.payload.lampiran.judul_baris_1),
+          judul_baris_2: String(lamp.judul_baris_2 !== undefined ? lamp.judul_baris_2 : base.payload.lampiran.judul_baris_2),
+          kolom: kolom,
+          baris: baris
+        }
+      }
+    };
+  },
+
+  /* ===================== [A] PINTU MASUK DARI DAFTAR ===================== */
+
+  openCreateKegiatan() {
+    if (!SkController._isAdmin()) return;
+    const kegList = this._getKegiatanList();
+    if (kegList.length === 0) {
+      SkUI.warning(
+        'Belum Ada Kegiatan SAS',
+        'Silakan buat kegiatan terlebih dahulu di menu Kegiatan SAS, atau gunakan tombol "+ SK Lainnya" untuk membuat SK mandiri.'
+      );
+      return;
+    }
+
+    SkUI._ensureStyle();
+    this._ensureStyle();
+    if (document.getElementById('sk-pick-keg-overlay')) return;
+
+    const selectedId = String((typeof AppState !== 'undefined' && AppState.selectedKegiatanId) || '').trim();
+    const optionsHtml = kegList.map(k => {
+      const st = (typeof AppState !== 'undefined' && typeof AppState.normalizeStatusKegiatan === 'function')
+        ? AppState.normalizeStatusKegiatan(k.status_kegiatan)
+        : (k.status_kegiatan || '');
+      const sel = k.id_kegiatan === selectedId ? 'selected' : '';
+      return `<option value="${this._esc(k.id_kegiatan)}" ${sel}>${this._esc(k.nama_kegiatan)} (${this._esc(k.tahun_ajaran)} • ${this._esc(k.semester)}) — ${this._esc(st)}</option>`;
+    }).join('');
+
+    const overlay = document.createElement('div');
+    overlay.id = 'sk-pick-keg-overlay';
+    overlay.className = 'sk-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.innerHTML = `
+      <div class="sk-card" style="max-width:480px;">
+        <div class="px-6 py-4 border-b border-slate-100 bg-cyan-50/50 flex items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">Pilih Kegiatan Sumber SK</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">Mendukung kegiatan berstatus Aktif, Draft, Selesai, maupun Diarsipkan.</p>
+          </div>
+          <button type="button" data-pk-close class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 cursor-pointer" aria-label="Tutup">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="p-6 space-y-4 text-xs">
+          <div>
+            <label class="ske-label">Kegiatan SAS</label>
+            <select id="sk-pk-select" class="ske-select">${optionsHtml}</select>
+          </div>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+            <input id="sk-pk-auto-sync" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded border-slate-300 text-cyan-700 focus:ring-cyan-500" />
+            <span class="leading-snug text-slate-700">
+              <strong class="text-slate-900 block">Tarik otomatis nama Struktur Panitia</strong>
+              Daftar panitia terbaru dari kegiatan terpilih akan langsung diisikan ke tabel Lampiran I beserta saran tugas pokok.
+            </span>
+          </label>
+        </div>
+
+        <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex items-center justify-end gap-2.5">
+          <button type="button" data-pk-close class="sk-btn sk-btn-cancel" style="height:38px;">Batal</button>
+          <button type="button" id="sk-pk-next" class="sk-btn sk-btn-primary" style="height:38px;">Lanjut Buat SK</button>
+        </div>
+      </div>
+    `;
+
+    SkUI._lockScroll();
+    document.body.appendChild(overlay);
+
+    const closeModal = () => {
+      document.removeEventListener('keydown', onKey, true);
+      overlay.classList.remove('is-open');
+      overlay.classList.add('is-closing');
+      setTimeout(() => {
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+        SkUI._unlockScroll();
+      }, 150);
+    };
+    const onKey = e => {
+      if (e.key === 'Escape') { e.preventDefault(); closeModal(); }
+    };
+    document.addEventListener('keydown', onKey, true);
+    overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+    overlay.querySelectorAll('[data-pk-close]').forEach(el => el.addEventListener('click', closeModal));
+
+    const nextBtn = overlay.querySelector('#sk-pk-next');
+    if (nextBtn) {
+      nextBtn.addEventListener('click', async () => {
+        const idKeg = overlay.querySelector('#sk-pk-select')?.value || '';
+        const autoSync = Boolean(overlay.querySelector('#sk-pk-auto-sync')?.checked);
+        const kegObj = kegList.find(k => k.id_kegiatan === idKeg) || kegList[0];
+        closeModal();
+
+        let panitiaRows = [];
+        if (autoSync && kegObj) {
+          SkController._setLoading(true, 'Menarik Struktur Panitia kegiatan...');
+          panitiaRows = await this._fetchPanitiaRows(kegObj.id_kegiatan);
+          SkController._setLoading(false);
+        }
+
+        this.state.doc = this._buildNewDoc('KEGIATAN', kegObj, panitiaRows);
+        this.state.dirty = true;
+        this.state.active = true;
+        this.state.openSections = {
+          identitas: true, kop: false, menimbang: true, mengingat: false,
+          memperhatikan: false, diktum: false, ttd: false, lampiran: true
+        };
+        this.render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        if (autoSync) {
+          if (panitiaRows.length > 0) {
+            SkUI.success(
+              'Draft SK Kegiatan Siap!',
+              `Berhasil menarik ${panitiaRows.length} anggota panitia dari "${kegObj.nama_kegiatan}". Silakan lengkapi nomor urut surat dan periksa setiap bagian.`
+            );
+          } else {
+            SkUI.warning(
+              'Struktur Panitia Kosong',
+              `Belum ditemukan anggota panitia pada "${kegObj.nama_kegiatan}". Anda tetap bisa menyusun SK atau mengisi tabel lampiran secara manual.`
+            );
+          }
+        }
+      });
+    }
+
+    requestAnimationFrame(() => overlay.classList.add('is-open'));
+  },
+
+  openCreateLainnya() {
+    if (!SkController._isAdmin()) return;
+    this.state.doc = this._buildNewDoc('LAINNYA', null, []);
+    this.state.dirty = true;
+    this.state.active = true;
+    this.state.openSections = {
+      identitas: true, kop: false, menimbang: true, mengingat: false,
+      memperhatikan: false, diktum: false, ttd: false, lampiran: true
+    };
+    this.render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  },
+
+  async openEdit(idSk) {
+    if (!SkController._isAdmin()) return;
+    const token = SkController._getToken();
+    if (!token || !idSk) return;
+
+    try {
+      SkController._setLoading(true, 'Membuka dokumen SK...');
+      const res = await SkController._callServer('apiSkGetDetail', [token, idSk]);
+      SkController._setLoading(false);
+      if (!res || !res.success || !res.data) {
+        throw new Error((res && res.message) || 'Dokumen SK tidak ditemukan.');
+      }
+
+      this.state.doc = this._normalizeDoc(res.data);
+      this.state.dirty = false;
+      this.state.active = true;
+      this.state.openSections = {
+        identitas: true, kop: false, menimbang: true, mengingat: false,
+        memperhatikan: false, diktum: false, ttd: false, lampiran: true
+      };
+      this.render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      SkController._setLoading(false);
+      await SkUI.error('Gagal Membuka SK', err.message);
+    }
+  },
+
+  async backToList() {
+    if (this.state.dirty) {
+      const ok = await SkUI.confirm({
+        title: 'Ada Perubahan Belum Disimpan',
+        message: 'Jika kembali sekarang, perubahan terakhir pada dokumen SK ini belum tersimpan ke Google Sheets.',
+        confirmText: 'Tetap Kembali',
+        cancelText: 'Lanjut Mengedit',
+        variant: 'warning'
+      });
+      if (!ok) return;
+    }
+    this.state.active = false;
+    this.state.dirty = false;
+    this.state.doc = null;
+    SkController._rerender();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  },
+
+  /* ===================== [B] MANAJEMEN STATE FORM (TANPA LONCAT KURSOR) ===================== */
+
+  _payloadBytes() {
+    try {
+      return JSON.stringify((this.state.doc && this.state.doc.payload) || {}).length;
+    } catch (_) {
+      return 0;
+    }
+  },
+
+  _markDirty() {
+    this.state.dirty = true;
+    const pill = document.getElementById('ske-dirty-pill');
+    if (pill) {
+      pill.textContent = 'Belum disimpan';
+      pill.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200';
+    }
+    const sizeEl = document.getElementById('ske-size-info');
+    if (sizeEl) {
+      const len = this._payloadBytes();
+      const kb = (len / 1024).toFixed(1).replace('.', ',');
+      sizeEl.textContent = `Ukuran data: ${kb} KB / 48 KB`;
+      sizeEl.className = len > this._MAX_BYTES * 0.85
+        ? 'text-[11px] font-bold text-rose-600 tabular-nums'
+        : 'text-[11px] font-medium text-slate-500 tabular-nums';
+    }
+  },
+
+  toggleSection(key) {
+    this.state.openSections[key] = !this.state.openSections[key];
+    const el = document.getElementById('ske-acc-' + key);
+    if (el) el.classList.toggle('is-open', Boolean(this.state.openSections[key]));
+  },
+
+  setField(path, value) {
+    const d = this.state.doc;
+    if (!d) return;
+    const parts = String(path).split('.');
+    let obj = d;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (!obj[parts[i]] || typeof obj[parts[i]] !== 'object') obj[parts[i]] = {};
+      obj = obj[parts[i]];
+    }
+    obj[parts[parts.length - 1]] = value;
+    this._markDirty();
+  },
+
+  applyNomorTemplate(kodeTengah) {
+    if (!this.state.doc) return;
+    const newNo = this._generateNomorTemplate(kodeTengah);
+    this.state.doc.nomor_sk = newNo;
+    const inp = document.getElementById('ske-nomor-sk');
+    if (inp) inp.value = newNo;
+    this._markDirty();
+  },
+
+  setShowNip(checked) {
+    if (!this.state.doc) return;
+    this.state.doc.payload.penandatangan.tampilkan_nip = Boolean(checked);
+    const inp = document.getElementById('ske-ttd-nip');
+    if (inp) inp.disabled = !checked;
+    this._markDirty();
+  },
+
+  setToggleSection(field, checked) {
+    if (!this.state.doc) return;
+    if (field === 'memperhatikan') this.state.doc.payload.tampilkan_memperhatikan = Boolean(checked);
+    if (field === 'lampiran') this.state.doc.payload.lampiran.tampilkan_lampiran = Boolean(checked);
+    if (field === 'tampilkan_no') this.state.doc.payload.lampiran.tampilkan_no = Boolean(checked);
+    this._markDirty();
+    this.render();
+  },
+
+  async resetKopFromDefault() {
+    if (!this.state.doc) return;
+    const ok = await SkUI.confirm({
+      title: 'Tarik Ulang Kop Default?',
+      message: 'Isian kop surat pada dokumen ini akan diganti dengan pengaturan terbaru di tab SK_CONFIG.',
+      confirmText: 'Ya, Tarik Ulang',
+      variant: 'primary'
+    });
+    if (!ok) return;
+    this.state.doc.payload.kop = this._defaultKopFromConfig();
+    this.state.doc.payload.header.subjudul_surat = `KEPALA ${this.state.doc.payload.kop.nama_madrasah}`;
+    this._markDirty();
+    this.render();
+    SkUI.success('Kop Diperbarui', 'Isian kop surat berhasil disamakan dengan Kop Default SK.');
+  },
+
+  pullKepalaFromPengaturan() {
+    if (!this.state.doc) return;
+    const nama = this._getMadrasahKepala();
+    if (!nama) {
+      SkUI.warning('Data Kosong', 'Nama Kepala Madrasah belum diisi pada menu Pengaturan Aplikasi.');
+      return;
+    }
+    this.state.doc.payload.penandatangan.nama = nama;
+    const inp = document.getElementById('ske-ttd-nama');
+    if (inp) inp.value = nama;
+    this._markDirty();
+    SkUI.success('Nama Kepala Diambil', `Penandatangan diisi dengan "${nama}".`);
+  },
+
+  /* ===================== [C] DAFTAR DINAMIS (MENIMBANG / MENGINGAT / MEMPERHATIKAN / DIKTUM) ===================== */
+
+  setListItem(section, idx, value) {
+    const arr = this.state.doc && this.state.doc.payload && this.state.doc.payload[section];
+    if (!Array.isArray(arr) || idx < 0 || idx >= arr.length) return;
+    arr[idx] = value;
+    this._markDirty();
+  },
+
+  addListItem(section) {
+    const arr = this.state.doc && this.state.doc.payload && this.state.doc.payload[section];
+    if (!Array.isArray(arr)) return;
+    arr.push('');
+    this.state.openSections[section] = true;
+    this._markDirty();
+    this.render();
+  },
+
+  moveListItem(section, idx, delta) {
+    const arr = this.state.doc && this.state.doc.payload && this.state.doc.payload[section];
+    if (!Array.isArray(arr)) return;
+    const target = idx + delta;
+    if (target < 0 || target >= arr.length) return;
+    const tmp = arr[idx];
+    arr[idx] = arr[target];
+    arr[target] = tmp;
+    this._markDirty();
+    this.render();
+  },
+
+  removeListItem(section, idx) {
+    const arr = this.state.doc && this.state.doc.payload && this.state.doc.payload[section];
+    if (!Array.isArray(arr) || arr.length <= 1) {
+      SkUI.warning('Minimal 1 Butir', 'Sisakan minimal satu butir pada bagian ini (atau matikan opsinya bila tidak dipakai).');
+      return;
+    }
+    arr.splice(idx, 1);
+    this._markDirty();
+    this.render();
+  },
+
+  async applyPresetMengingat(kind) {
+    const label = kind === 'SUPERVISI' ? 'Standar SK Supervisi' : 'Standar SK Kegiatan SAS';
+    const ok = await SkUI.confirm({
+      title: `Pakai Preset ${label}?`,
+      message: 'Daftar dasar hukum "Mengingat" saat ini akan diganti dengan butir preset (semuanya tetap bebas Anda edit atau tambah).',
+      confirmText: 'Ya, Terapkan',
+      variant: 'primary'
+    });
+    if (!ok) return;
+    this.state.doc.payload.mengingat = this._presetMengingat(kind);
+    this.state.openSections.mengingat = true;
+    this._markDirty();
+    this.render();
+    SkUI.success('Preset Diterapkan', `Daftar Mengingat berhasil diisi dengan ${this.state.doc.payload.mengingat.length} butir ${label}.`);
+  },
+
+  setDiktumField(idx, field, value) {
+    const arr = this.state.doc && this.state.doc.payload && this.state.doc.payload.diktum;
+    if (!Array.isArray(arr) || !arr[idx]) return;
+    arr[idx][field] = value;
+    this._markDirty();
+  },
+
+  addDiktum() {
+    const arr = this.state.doc && this.state.doc.payload && this.state.doc.payload.diktum;
+    if (!Array.isArray(arr)) return;
+    const lbl = this._ORDINALS[arr.length] || `Ke-${arr.length + 1}`;
+    arr.push({ label: lbl, isi: '' });
+    this.state.openSections.diktum = true;
+    this._markDirty();
+    this.render();
+  },
+
+  moveDiktum(idx, delta) {
+    const arr = this.state.doc && this.state.doc.payload && this.state.doc.payload.diktum;
+    if (!Array.isArray(arr)) return;
+    const target = idx + delta;
+    if (target < 0 || target >= arr.length) return;
+    const tmp = arr[idx];
+    arr[idx] = arr[target];
+    arr[target] = tmp;
+    this._markDirty();
+    this.render();
+  },
+
+  removeDiktum(idx) {
+    const arr = this.state.doc && this.state.doc.payload && this.state.doc.payload.diktum;
+    if (!Array.isArray(arr) || arr.length <= 1) {
+      SkUI.warning('Minimal 1 Diktum', 'Surat Keputusan harus memiliki minimal satu ketetapan (Pertama).');
+      return;
+    }
+    arr.splice(idx, 1);
+    this._markDirty();
+    this.render();
+  },
+
+  rapikanLabelDiktum() {
+    const arr = this.state.doc && this.state.doc.payload && this.state.doc.payload.diktum;
+    if (!Array.isArray(arr)) return;
+    arr.forEach((dk, i) => { dk.label = this._ORDINALS[i] || `Ke-${i + 1}`; });
+    this._markDirty();
+    this.render();
+    SkUI.success('Label Dirapikan', 'Urutan label diktum kembali berurut (Pertama, Kedua, Ketiga, dst.).');
+  },
+
+  /* ===================== [D] TABEL LAMPIRAN DINAMIS & SINKRON PANITIA ===================== */
+
+  async syncPanitia() {
+    const d = this.state.doc;
+    if (!d || d.jenis_sk !== 'KEGIATAN') return;
+    const idKeg = String(d.id_kegiatan || '').trim();
+    if (!idKeg) {
+      SkUI.warning('Kegiatan Belum Dipilih', 'Pilih kegiatan SAS sumber terlebih dahulu di bagian Identitas SK.');
+      return;
+    }
+
+    const ok = await SkUI.confirm({
+      title: 'Sinkron Ulang Struktur Panitia?',
+      message: 'Baris tabel lampiran akan diperbarui mengikuti daftar Struktur Panitia terbaru pada kegiatan ini. Kolom "Tugas Pokok" yang sudah Anda sunting akan dipertahankan untuk nama yang sama.',
+      confirmText: 'Ya, Sinkronkan',
+      variant: 'primary'
+    });
+    if (!ok) return;
+
+    SkController._setLoading(true, 'Menyinkronkan Struktur Panitia...');
+    const panitia = await this._fetchPanitiaRows(idKeg);
+    SkController._setLoading(false);
+
+    if (panitia.length === 0) {
+      SkUI.warning('Panitia Kosong', 'Belum ada data panitia pada kegiatan ini. Silakan periksa menu Struktur Panitia terlebih dahulu.');
+      return;
+    }
+
+    const lamp = d.payload.lampiran;
+    if (!Array.isArray(lamp.kolom) || lamp.kolom.length < 2) {
+      lamp.kolom = this._presetKolom('KEGIATAN');
+    }
+    const idNama = lamp.kolom[0].id;
+    const idJab = lamp.kolom[1].id;
+    const idTugas = lamp.kolom[2] ? lamp.kolom[2].id : null;
+
+    // Simpan tugas lama berdasarkan nama agar tidak hilang saat disinkron ulang
+    const oldTugasMap = {};
+    (lamp.baris || []).forEach(r => {
+      const key = String(r[idNama] || '').trim().toLowerCase();
+      if (key && idTugas && r[idTugas]) oldTugasMap[key] = String(r[idTugas]);
+    });
+
+    lamp.baris = panitia.map(p => {
+      const row = {};
+      lamp.kolom.forEach(c => { row[c.id] = ''; });
+      row[idNama] = p.nama;
+      row[idJab] = p.jabatan;
+      if (idTugas) {
+        const key = String(p.nama || '').trim().toLowerCase();
+        row[idTugas] = oldTugasMap[key] || this._defaultTugasJabatan(p.jabatan);
+      }
+      return row;
+    });
+
+    this.state.openSections.lampiran = true;
+    this._markDirty();
+    this.render();
+    SkUI.success('Panitia Berhasil Disinkronkan!', `${panitia.length} anggota panitia terbaru berhasil dimuat ke tabel Lampiran I.`);
+  },
+
+  changeKegiatanSumber(newId) {
+    const d = this.state.doc;
+    if (!d || d.jenis_sk !== 'KEGIATAN') return;
+    d.id_kegiatan = String(newId || '').trim();
+    this._markDirty();
+  },
+
+  async applyPresetTabel(kind) {
+    const label = kind === 'SUPERVISI' ? 'Tim Supervisi' : 'Susunan Tim';
+    const ok = await SkUI.confirm({
+      title: `Terapkan Preset Tabel "${label}"?`,
+      message: 'Struktur kolom lampiran akan diatur ke format preset dan baris data direset (disiapkan 3 baris kosong).',
+      confirmText: 'Ya, Terapkan',
+      variant: 'warning'
+    });
+    if (!ok) return;
+    const kolom = this._presetKolom(kind);
+    const makeEmptyRow = () => {
+      const r = {};
+      kolom.forEach(c => { r[c.id] = ''; });
+      return r;
+    };
+    this.state.doc.payload.lampiran.kolom = kolom;
+    this.state.doc.payload.lampiran.baris = [makeEmptyRow(), makeEmptyRow(), makeEmptyRow()];
+    this.state.openSections.lampiran = true;
+    this._markDirty();
+    this.render();
+    SkUI.success('Preset Tabel Diterapkan', `Kolom tabel siap diisi dengan format ${label}.`);
+  },
+
+  addColumn() {
+    const kolom = this.state.doc && this.state.doc.payload && this.state.doc.payload.lampiran.kolom;
+    if (!Array.isArray(kolom)) return;
+    if (kolom.length >= 7) {
+      SkUI.warning('Batas Kolom', 'Agar tabel tetap lega dan rapi di kertas A4 Portrait, maksimal 7 kolom dinamis (ditambah kolom No otomatis).');
+      return;
+    }
+    const newId = this._newId('col');
+    kolom.push({ id: newId, label: `Kolom ${kolom.length + 1}`, tipe: 'text', align: 'left', width: '' });
+    (this.state.doc.payload.lampiran.baris || []).forEach(r => { r[newId] = ''; });
+    this._markDirty();
+    this.render();
+  },
+
+  setColField(idx, field, value, needRerender) {
+    const kolom = this.state.doc && this.state.doc.payload && this.state.doc.payload.lampiran.kolom;
+    if (!Array.isArray(kolom) || !kolom[idx]) return;
+    kolom[idx][field] = value;
+    this._markDirty();
+    if (needRerender) {
+      this.render();
+    } else if (field === 'label') {
+      const th = document.getElementById('ske-th-' + kolom[idx].id);
+      if (th) th.textContent = value || `Kolom ${idx + 1}`;
+    }
+  },
+
+  moveColumn(idx, delta) {
+    const kolom = this.state.doc && this.state.doc.payload && this.state.doc.payload.lampiran.kolom;
+    if (!Array.isArray(kolom)) return;
+    const target = idx + delta;
+    if (target < 0 || target >= kolom.length) return;
+    const tmp = kolom[idx];
+    kolom[idx] = kolom[target];
+    kolom[target] = tmp;
+    this._markDirty();
+    this.render();
+  },
+
+  async removeColumn(idx) {
+    const kolom = this.state.doc && this.state.doc.payload && this.state.doc.payload.lampiran.kolom;
+    if (!Array.isArray(kolom) || kolom.length <= 1) {
+      SkUI.warning('Minimal 1 Kolom', 'Tabel lampiran harus memiliki minimal satu kolom.');
+      return;
+    }
+    const target = kolom[idx];
+    const ok = await SkUI.confirm({
+      title: 'Hapus Kolom Tabel?',
+      message: `Kolom "${target.label}" beserta seluruh isinya di setiap baris akan dihapus.`,
+      confirmText: 'Ya, Hapus',
+      variant: 'danger',
+      icon: 'trash'
+    });
+    if (!ok) return;
+    kolom.splice(idx, 1);
+    (this.state.doc.payload.lampiran.baris || []).forEach(r => { delete r[target.id]; });
+    this._markDirty();
+    this.render();
+  },
+
+  addRow() {
+    const lamp = this.state.doc && this.state.doc.payload && this.state.doc.payload.lampiran;
+    if (!lamp) return;
+    const r = {};
+    (lamp.kolom || []).forEach(c => { r[c.id] = ''; });
+    lamp.baris.push(r);
+    this._markDirty();
+    this.render();
+  },
+
+  moveRow(idx, delta) {
+    const baris = this.state.doc && this.state.doc.payload && this.state.doc.payload.lampiran.baris;
+    if (!Array.isArray(baris)) return;
+    const target = idx + delta;
+    if (target < 0 || target >= baris.length) return;
+    const tmp = baris[idx];
+    baris[idx] = baris[target];
+    baris[target] = tmp;
+    this._markDirty();
+    this.render();
+  },
+
+  removeRow(idx) {
+    const baris = this.state.doc && this.state.doc.payload && this.state.doc.payload.lampiran.baris;
+    if (!Array.isArray(baris)) return;
+    baris.splice(idx, 1);
+    this._markDirty();
+    this.render();
+  },
+
+  setCell(rIdx, colId, value) {
+    const baris = this.state.doc && this.state.doc.payload && this.state.doc.payload.lampiran.baris;
+    if (!Array.isArray(baris) || !baris[rIdx]) return;
+    baris[rIdx][colId] = value;
+    this._markDirty();
+  },
+
+  /* ===================== [E] SIMPAN DRAFT & TERBITKAN ===================== */
+
+  async save(targetStatus) {
+    const d = this.state.doc;
+    if (!d) return;
+    const status = targetStatus === 'Diterbitkan' ? 'Diterbitkan' : 'Draft';
+
+    if (!String(d.tentang || '').trim()) {
+      this.state.openSections.identitas = true;
+      this.render();
+      const inp = document.getElementById('ske-tentang');
+      if (inp) inp.focus();
+      await SkUI.warning('Tentang SK Wajib Diisi', 'Mohon isi judul / pokok "Tentang" surat keputusan terlebih dahulu.');
+      return;
+    }
+
+    if (status === 'Diterbitkan' && !String(d.nomor_sk || '').trim()) {
+      this.state.openSections.identitas = true;
+      this.render();
+      const inp = document.getElementById('ske-nomor-sk');
+      if (inp) inp.focus();
+      await SkUI.warning('Nomor SK Wajib Diisi', 'Lengkapi Nomor SK terlebih dahulu sebelum menyimpan dengan status Diterbitkan.');
+      return;
+    }
+
+    if (this._payloadBytes() > this._MAX_BYTES) {
+      await SkUI.error('Ukuran Dokumen Terlalu Besar', 'Isi dokumen SK melebihi batas penyimpanan 48 KB per sel spreadsheet. Kurangi jumlah baris atau teks panjang.');
+      return;
+    }
+
+    const ok = await SkUI.confirm({
+      title: status === 'Diterbitkan' ? 'Simpan & Terbitkan SK?' : 'Simpan Draft SK?',
+      message: status === 'Diterbitkan'
+        ? 'SK akan disimpan ke tab DRAFT_SK dengan status Diterbitkan. Dokumen tetap bisa diedit, diduplikat, dan dicetak kapan saja.'
+        : 'Seluruh isi SK akan disimpan sebagai Draft di tab DRAFT_SK sehingga dapat dilanjutkan kembali nanti.',
+      detail: {
+        label: String(d.nomor_sk || '').trim() || 'Nomor belum diisi',
+        value: d.tentang,
+        sub: `${d.jenis_sk === 'KEGIATAN' ? 'SK Kegiatan SAS' : 'SK Lainnya'} • TP ${d.tahun_pelajaran || '-'}`
+      },
+      confirmText: status === 'Diterbitkan' ? 'Ya, Terbitkan' : 'Ya, Simpan Draft',
+      variant: status === 'Diterbitkan' ? 'success' : 'primary'
+    });
+    if (!ok) return;
+
+    const token = SkController._getToken();
+    const requestPayload = {
+      id_sk: d.id_sk || '',
+      jenis_sk: d.jenis_sk,
+      id_kegiatan: d.jenis_sk === 'KEGIATAN' ? (d.id_kegiatan || '') : '',
+      nomor_sk: String(d.nomor_sk || '').trim(),
+      tentang: String(d.tentang || '').trim(),
+      tahun_pelajaran: String(d.tahun_pelajaran || '').trim(),
+      tanggal_sk: String(d.tanggal_sk || this._todayYmd()).trim(),
+      status: status,
+      payload: d.payload
+    };
+
+    try {
+      SkController._setLoading(true, status === 'Diterbitkan' ? 'Menerbitkan & menyimpan SK...' : 'Menyimpan draft SK...');
+      const res = await SkController._callServer('apiSkSave', [token, requestPayload]);
+      SkController._setLoading(false);
+
+      if (!res || !res.success || !res.data) {
+        throw new Error((res && res.message) || 'Gagal menyimpan dokumen SK ke server.');
+      }
+
+      const saved = res.data;
+      d.id_sk = saved.id_sk;
+      d.status = saved.status;
+      d.updated_by = saved.updated_by;
+      d.updated_at = saved.updated_at;
+      this.state.dirty = false;
+
+      // Sinkronkan ringkasan di SkController tanpa harus muat ulang seluruh sheet
+      const meta = {
+        id_sk: saved.id_sk,
+        jenis_sk: saved.jenis_sk,
+        id_kegiatan: saved.id_kegiatan,
+        nomor_sk: saved.nomor_sk,
+        tentang: saved.tentang,
+        tahun_pelajaran: saved.tahun_pelajaran,
+        tanggal_sk: saved.tanggal_sk,
+        status: saved.status,
+        updated_by: saved.updated_by,
+        updated_at: saved.updated_at
+      };
+      const idx = SkController.state.items.findIndex(x => x.id_sk === saved.id_sk);
+      if (idx >= 0) SkController.state.items[idx] = meta;
+      else SkController.state.items.unshift(meta);
+      SkController._recomputeStats();
+
+      this.render();
+      await SkUI.success(
+        status === 'Diterbitkan' ? 'SK Berhasil Diterbitkan!' : 'Draft SK Tersimpan!',
+        res.message || 'Dokumen SK telah tersimpan rapi di Google Sheets.',
+        { label: `ID: ${saved.id_sk}`, value: saved.nomor_sk || 'Tanpa Nomor', sub: saved.tentang }
+      );
+    } catch (err) {
+      SkController._setLoading(false);
+      await SkUI.error('Gagal Menyimpan SK', err.message);
+    }
+  },
+
+  previewPdfInfo() {
+    SkUI.info(
+      'Pratinjau & Cetak PDF (Tahap 4)',
+      'Pada Tahap 4 nanti, tombol ini langsung membuka Pratinjau Kertas A4 Portrait (2 Halaman Presisi) beserta tombol Cetak / Simpan PDF tanpa mengganggu aturan cetak laporan lain.'
+    );
+  },
+
+  /* ===================== [F] RENDER FORM EDITOR ===================== */
+
+  _renderAcc(key, step, title, subtitle, innerHtml) {
+    const isOpen = Boolean(this.state.openSections[key]);
+    return `
+      <section id="ske-acc-${key}" class="ske-acc ${isOpen ? 'is-open' : ''}">
+        <button type="button" class="ske-acc-head" onclick="SkEditor.toggleSection('${key}')">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-7 h-7 rounded-lg bg-cyan-700 text-white text-xs font-extrabold flex items-center justify-center shrink-0">${step}</span>
+            <div class="min-w-0">
+              <p class="text-sm font-extrabold text-slate-900 leading-tight">${title}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5 truncate">${subtitle}</p>
+            </div>
+          </div>
+          <svg class="ske-acc-chev w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+        <div class="ske-acc-body">${innerHtml}</div>
+      </section>`;
+  },
+
+  _renderStringListEditor(section, items, markerFn, placeholder) {
+    const rows = items.map((val, idx) => `
+      <div class="ske-row-card">
+        <span class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-[11px] font-extrabold text-cyan-900 flex items-center justify-center shrink-0 mt-1">${markerFn(idx)}</span>
+        <textarea rows="2" class="ske-textarea flex-1" placeholder="${this._esc(placeholder)}"
+          oninput="SkEditor.setListItem('${section}', ${idx}, this.value)">${this._esc(val)}</textarea>
+        <div class="flex flex-col gap-1 shrink-0">
+          <button type="button" class="ske-mini-btn" title="Geser naik" ${idx === 0 ? 'disabled' : ''} onclick="SkEditor.moveListItem('${section}', ${idx}, -1)">↑</button>
+          <button type="button" class="ske-mini-btn" title="Geser turun" ${idx === items.length - 1 ? 'disabled' : ''} onclick="SkEditor.moveListItem('${section}', ${idx}, 1)">↓</button>
+          <button type="button" class="ske-mini-btn is-del" title="Hapus butir" onclick="SkEditor.removeListItem('${section}', ${idx})">×</button>
+        </div>
+      </div>`).join('');
+
+    return `
+      <div class="space-y-2.5">${rows}</div>
+      <div class="mt-3">
+        <button type="button" onclick="SkEditor.addListItem('${section}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-200 text-xs font-bold cursor-pointer">
+          <span>+ Tambah Butir</span>
+        </button>
+      </div>`;
+  },
+
+  render() {
+    const root = document.getElementById('sk-page-root');
+    const d = this.state.doc;
+    if (!root || !d) return;
+
+    this._ensureStyle();
+    const p = d.payload;
+    const isKeg = d.jenis_sk === 'KEGIATAN';
+    const isPub = d.status === 'Diterbitkan';
+    const guruNames = this._getGuruNames();
+    const datalistHtml = `<datalist id="sk-guru-datalist">${guruNames.map(n => `<option value="${this._esc(n)}"></option>`).join('')}</datalist>`;
+
+    const lenBytes = this._payloadBytes();
+    const kbText = (lenBytes / 1024).toFixed(1).replace('.', ',');
+
+    // [1] Identitas
+    const kegOptions = isKeg
+      ? this._getKegiatanList().map(k => {
+          const st = (typeof AppState !== 'undefined' && typeof AppState.normalizeStatusKegiatan === 'function')
+            ? AppState.normalizeStatusKegiatan(k.status_kegiatan)
+            : (k.status_kegiatan || '');
+          return `<option value="${this._esc(k.id_kegiatan)}" ${k.id_kegiatan === d.id_kegiatan ? 'selected' : ''}>${this._esc(k.nama_kegiatan)} (${this._esc(k.tahun_ajaran)} • ${this._esc(k.semester)}) — ${this._esc(st)}</option>`;
+        }).join('')
+      : '';
+
+    const secIdentitas = `
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs">
+        ${isKeg ? `
+        <div class="md:col-span-2 p-3 rounded-xl bg-cyan-50/70 border border-cyan-100 flex flex-col sm:flex-row sm:items-end gap-2.5">
+          <div class="flex-1 min-w-0">
+            <label class="ske-label text-cyan-900">Kegiatan SAS Sumber Panitia</label>
+            <select class="ske-select" onchange="SkEditor.changeKegiatanSumber(this.value)">${kegOptions}</select>
+          </div>
+          <button type="button" onclick="SkEditor.syncPanitia()" class="h-[38px] px-3.5 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white text-xs font-bold cursor-pointer whitespace-nowrap shrink-0">
+            Sinkron Ulang Panitia
+          </button>
+        </div>` : ''}
+
+        <div class="md:col-span-2">
+          <label class="ske-label">Nomor SK <span class="text-slate-400 font-normal">(wajib jika Diterbitkan; bebas diedit manual)</span></label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="ske-nomor-sk" type="text" value="${this._esc(d.nomor_sk)}" oninput="SkEditor.setField('nomor_sk', this.value)"
+              placeholder="Contoh: MI.G.03/MT/SK-SAS/012/XII/2026" class="ske-input font-mono flex-1" />
+            <button type="button" onclick="SkEditor.applyNomorTemplate()" class="h-[38px] px-3.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-200 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0">
+              Buat Template Nomor
+            </button>
+          </div>
+          <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <span class="text-[10.5px] text-slate-500">Kode cepat:</span>
+            ${['SK-SAS', 'SK-Sup', 'SK-Tim', 'SK-Tugas', 'SK'].map(k => `<button type="button" class="ske-chip" onclick="SkEditor.applyNomorTemplate('${k}')">${k}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="ske-label">Tentang SK <span class="text-rose-500">*</span></label>
+          <textarea id="ske-tentang" rows="2" class="ske-textarea font-semibold" oninput="SkEditor.setField('tentang', this.value)"
+            placeholder="Contoh: TIM PELAKSANA SUPERVISI DAN PENILAIAN KINERJA TENAGA PENDIDIK">${this._esc(d.tentang)}</textarea>
+        </div>
+
+        <div>
+          <label class="ske-label">Sub-baris Nama Madrasah (di bawah Tentang)</label>
+          <input type="text" value="${this._esc(p.header.tentang_baris_2)}" oninput="SkEditor.setField('header.tentang_baris_2', this.value)" class="ske-input" />
+        </div>
+        <div>
+          <label class="ske-label">Tahun Pelajaran</label>
+          <input type="text" value="${this._esc(d.tahun_pelajaran)}" oninput="SkEditor.setField('tahun_pelajaran', this.value)" placeholder="2026/2027" class="ske-input" />
+        </div>
+
+        <div>
+          <label class="ske-label">Tanggal SK (Ditetapkan)</label>
+          <input type="date" value="${this._esc(d.tanggal_sk)}" onchange="SkEditor.setField('tanggal_sk', this.value)" class="ske-input" />
+        </div>
+        <div>
+          <label class="ske-label">Kota Penetapan</label>
+          <input type="text" value="${this._esc(p.penandatangan.kota)}" oninput="SkEditor.setField('penandatangan.kota', this.value)" placeholder="Anggana" class="ske-input" />
+        </div>
+
+        <div>
+          <label class="ske-label">Judul Utama Surat</label>
+          <input type="text" value="${this._esc(p.header.judul_surat)}" oninput="SkEditor.setField('header.judul_surat', this.value)" class="ske-input" />
+        </div>
+        <div>
+          <label class="ske-label">Subjudul Jabatan Penerbit</label>
+          <input type="text" value="${this._esc(p.header.subjudul_surat)}" oninput="SkEditor.setField('header.subjudul_surat', this.value)" class="ske-input" />
+        </div>
+      </div>`;
+
+    // [2] Kop Surat
+    const secKop = `
+      <div class="space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="text-[11px] text-slate-600">Logo kop otomatis memakai logo digital dari <strong>Pengaturan Aplikasi</strong>.</span>
+          <button type="button" onclick="SkEditor.resetKopFromDefault()" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-cyan-50 hover:text-cyan-900 hover:border-cyan-200 text-[11px] font-bold cursor-pointer">
+            Isi Ulang dari Kop Default
+          </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="md:col-span-2">
+            <label class="ske-label">Nama Yayasan</label>
+            <input type="text" value="${this._esc(p.kop.yayasan)}" oninput="SkEditor.setField('kop.yayasan', this.value)" class="ske-input" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="ske-label">Nama Madrasah di Kop</label>
+            <input type="text" value="${this._esc(p.kop.nama_madrasah)}" oninput="SkEditor.setField('kop.nama_madrasah', this.value)" class="ske-input" />
+          </div>
+          <div>
+            <label class="ske-label">Label Statistik</label>
+            <select class="ske-select" onchange="SkEditor.setField('kop.label_statistik', this.value)">
+              <option value="NSM" ${String(p.kop.label_statistik).toUpperCase() !== 'NIM' ? 'selected' : ''}>NSM</option>
+              <option value="NIM" ${String(p.kop.label_statistik).toUpperCase() === 'NIM' ? 'selected' : ''}>NIM</option>
+            </select>
+          </div>
+          <div>
+            <label class="ske-label">Nomor NSM / NIM</label>
+            <input type="text" value="${this._esc(p.kop.nomor_statistik)}" oninput="SkEditor.setField('kop.nomor_statistik', this.value)" class="ske-input" />
+          </div>
+          <div>
+            <label class="ske-label">NPSN</label>
+            <input type="text" value="${this._esc(p.kop.npsn)}" oninput="SkEditor.setField('kop.npsn', this.value)" class="ske-input" />
+          </div>
+          <div>
+            <label class="ske-label">Akreditasi</label>
+            <input type="text" value="${this._esc(p.kop.akreditasi)}" oninput="SkEditor.setField('kop.akreditasi', this.value)" class="ske-input" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="ske-label">Alamat Lengkap</label>
+            <textarea rows="2" class="ske-textarea" oninput="SkEditor.setField('kop.alamat_lengkap', this.value)">${this._esc(p.kop.alamat_lengkap)}</textarea>
+          </div>
+          <div>
+            <label class="ske-label">No. HP / Telepon</label>
+            <input type="text" value="${this._esc(p.kop.no_hp)}" oninput="SkEditor.setField('kop.no_hp', this.value)" class="ske-input" />
+          </div>
+          <div>
+            <label class="ske-label">Email Madrasah</label>
+            <input type="text" value="${this._esc(p.kop.email)}" oninput="SkEditor.setField('kop.email', this.value)" class="ske-input" />
+          </div>
+        </div>
+      </div>`;
+
+    // [3] Mukadimah & Menimbang
+    const secMenimbang = `
+      <div class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <label class="ske-label">Mukadimah Baris Atas</label>
+            <input type="text" value="${this._esc(p.header.mukadimah_atas)}" oninput="SkEditor.setField('header.mukadimah_atas', this.value)" class="ske-input" />
+          </div>
+          <div>
+            <label class="ske-label">Keterangan Jabatan Lengkap</label>
+            <input type="text" value="${this._esc(p.header.mukadimah_bawah)}" oninput="SkEditor.setField('header.mukadimah_bawah', this.value)" class="ske-input" />
+          </div>
+        </div>
+        <div>
+          <label class="ske-label mb-2">Butir Menimbang (huruf a., b., c. otomatis)</label>
+          ${this._renderStringListEditor('menimbang', p.menimbang, i => String.fromCharCode(97 + (i % 26)) + '.', 'Tulis alasan / pertimbangan penerbitan SK...')}
+        </div>
+      </div>`;
+
+    // [4] Mengingat
+    const secMengingat = `
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center gap-2 pb-2 border-b border-slate-100">
+          <span class="text-[11px] font-semibold text-slate-500">Preset dasar hukum:</span>
+          <button type="button" onclick="SkEditor.applyPresetMengingat('SAS')" class="px-2.5 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-200 text-[11px] font-bold cursor-pointer">
+            Standar SK Kegiatan SAS
+          </button>
+          <button type="button" onclick="SkEditor.applyPresetMengingat('SUPERVISI')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold cursor-pointer">
+            Standar SK Supervisi
+          </button>
+        </div>
+        ${this._renderStringListEditor('mengingat', p.mengingat, i => `${i + 1}.`, 'Tulis dasar hukum / regulasi...')}
+      </div>`;
+
+    // [5] Memperhatikan
+    const secMemperhatikan = `
+      <div class="space-y-3">
+        <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+          <input type="checkbox" ${p.tampilkan_memperhatikan ? 'checked' : ''} onchange="SkEditor.setToggleSection('memperhatikan', this.checked)"
+            class="w-4 h-4 rounded border-slate-300 text-cyan-700 focus:ring-cyan-500" />
+          <span>Tampilkan bagian "Memperhatikan" pada surat SK</span>
+        </label>
+        ${p.tampilkan_memperhatikan
+          ? this._renderStringListEditor('memperhatikan', p.memperhatikan, i => `${i + 1}.`, 'Tulis pedoman atau hasil rapat yang diperhatikan...')
+          : '<p class="text-xs italic text-slate-400">Bagian Memperhatikan sedang disembunyikan dari dokumen cetak.</p>'}
+      </div>`;
+
+    // [6] Diktum
+    const diktumRows = p.diktum.map((dk, idx) => `
+      <div class="ske-row-card">
+        <div class="w-24 shrink-0">
+          <input type="text" value="${this._esc(dk.label)}" oninput="SkEditor.setDiktumField(${idx}, 'label', this.value)"
+            class="ske-input font-bold text-cyan-900" style="height:34px;padding:0 8px;font-size:11px;" />
+        </div>
+        <textarea rows="2" class="ske-textarea flex-1" placeholder="Isi ketetapan..."
+          oninput="SkEditor.setDiktumField(${idx}, 'isi', this.value)">${this._esc(dk.isi)}</textarea>
+        <div class="flex flex-col gap-1 shrink-0">
+          <button type="button" class="ske-mini-btn" title="Geser naik" ${idx === 0 ? 'disabled' : ''} onclick="SkEditor.moveDiktum(${idx}, -1)">↑</button>
+          <button type="button" class="ske-mini-btn" title="Geser turun" ${idx === p.diktum.length - 1 ? 'disabled' : ''} onclick="SkEditor.moveDiktum(${idx}, 1)">↓</button>
+          <button type="button" class="ske-mini-btn is-del" title="Hapus diktum" onclick="SkEditor.removeDiktum(${idx})">×</button>
+        </div>
+      </div>`).join('');
+
+    const secDiktum = `
+      <div class="space-y-3">
+        <div>
+          <label class="ske-label">Kalimat Pengantar "Menetapkan"</label>
+          <textarea rows="2" class="ske-textarea" oninput="SkEditor.setField('menetapkan_pengantar', this.value)">${this._esc(p.menetapkan_pengantar)}</textarea>
+        </div>
+        <div class="space-y-2.5">${diktumRows}</div>
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button type="button" onclick="SkEditor.addDiktum()" class="px-3 py-1.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-200 text-xs font-bold cursor-pointer">+ Tambah Diktum</button>
+          <button type="button" onclick="SkEditor.rapikanLabelDiktum()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold cursor-pointer">Rapikan Label Urutan</button>
+        </div>
+      </div>`;
+
+    // [7] Penandatangan
+    const secTtd = `
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="ske-label">Jabatan Penandatangan</label>
+          <input type="text" value="${this._esc(p.penandatangan.jabatan)}" oninput="SkEditor.setField('penandatangan.jabatan', this.value)" class="ske-input" />
+        </div>
+        <div>
+          <label class="ske-label">Nama Lengkap Penandatangan</label>
+          <div class="flex gap-2">
+            <input id="ske-ttd-nama" type="text" value="${this._esc(p.penandatangan.nama)}" oninput="SkEditor.setField('penandatangan.nama', this.value)" class="ske-input flex-1" />
+            <button type="button" onclick="SkEditor.pullKepalaFromPengaturan()" class="h-[38px] px-3 rounded-xl bg-slate-100 hover:bg-cyan-50 hover:text-cyan-900 border border-slate-200 text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0">
+              Ambil Default
+            </button>
+          </div>
+        </div>
+        <div class="md:col-span-2 pt-2 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center gap-3">
+          <label class="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer shrink-0">
+            <input type="checkbox" ${p.penandatangan.tampilkan_nip ? 'checked' : ''} onchange="SkEditor.setShowNip(this.checked)"
+              class="w-4 h-4 rounded border-slate-300 text-cyan-700 focus:ring-cyan-500" />
+            <span>Tampilkan NIP di bawah nama</span>
+          </label>
+          <input id="ske-ttd-nip" type="text" value="${this._esc(p.penandatangan.nip)}" ${p.penandatangan.tampilkan_nip ? '' : 'disabled'}
+            oninput="SkEditor.setField('penandatangan.nip', this.value)" placeholder="Isi NIP jika opsi diaktifkan" class="ske-input flex-1" style="height:34px;" />
+        </div>
+      </div>`;
+
+    // [8] Lampiran & Tabel Dinamis
+    const lamp = p.lampiran;
+    const colConfigRows = lamp.kolom.map((col, idx) => `
+      <div class="grid grid-cols-12 gap-2 items-center p-2 rounded-xl bg-slate-50 border border-slate-200">
+        <div class="col-span-12 sm:col-span-4">
+          <input type="text" value="${this._esc(col.label)}" oninput="SkEditor.setColField(${idx}, 'label', this.value, false)"
+            placeholder="Judul kolom" class="ske-input" style="height:32px;font-size:11.5px;font-weight:700;" />
+        </div>
+        <div class="col-span-6 sm:col-span-3">
+          <select class="ske-select" style="height:32px;font-size:11px;" onchange="SkEditor.setColField(${idx}, 'tipe', this.value, true)">
+            <option value="text" ${col.tipe !== 'guru' ? 'selected' : ''}>Teks Biasa</option>
+            <option value="guru" ${col.tipe === 'guru' ? 'selected' : ''}>Dropdown Data Guru</option>
+          </select>
+        </div>
+        <div class="col-span-3 sm:col-span-2">
+          <select class="ske-select" style="height:32px;font-size:11px;" onchange="SkEditor.setColField(${idx}, 'align', this.value, false)">
+            <option value="left" ${col.align === 'left' ? 'selected' : ''}>Kiri</option>
+            <option value="center" ${col.align === 'center' ? 'selected' : ''}>Tengah</option>
+            <option value="right" ${col.align === 'right' ? 'selected' : ''}>Kanan</option>
+          </select>
+        </div>
+        <div class="col-span-3 sm:col-span-1">
+          <input type="text" value="${this._esc(col.width)}" oninput="SkEditor.setColField(${idx}, 'width', this.value, false)"
+            placeholder="Auto" title="Contoh: 30%" class="ske-input text-center" style="height:32px;padding:0 4px;font-size:11px;" />
+        </div>
+        <div class="col-span-12 sm:col-span-2 flex items-center justify-end gap-1">
+          <button type="button" class="ske-mini-btn" title="Geser kiri" ${idx === 0 ? 'disabled' : ''} onclick="SkEditor.moveColumn(${idx}, -1)">←</button>
+          <button type="button" class="ske-mini-btn" title="Geser kanan" ${idx === lamp.kolom.length - 1 ? 'disabled' : ''} onclick="SkEditor.moveColumn(${idx}, 1)">→</button>
+          <button type="button" class="ske-mini-btn is-del" title="Hapus kolom" onclick="SkEditor.removeColumn(${idx})">×</button>
+        </div>
+      </div>`).join('');
+
+    const thCols = lamp.kolom.map(c => `<th id="ske-th-${this._esc(c.id)}">${this._esc(c.label)}</th>`).join('');
+    const dataRows = lamp.baris.map((row, rIdx) => {
+      const cells = lamp.kolom.map(col => {
+        const listAttr = col.tipe === 'guru' ? 'list="sk-guru-datalist"' : '';
+        const ph = col.tipe === 'guru' ? 'Pilih guru / ketik manual...' : 'Isi teks...';
+        return `
+          <td>
+            <input type="text" ${listAttr} value="${this._esc(row[col.id] || '')}" placeholder="${ph}"
+              oninput="SkEditor.setCell(${rIdx}, '${this._esc(col.id)}', this.value)"
+              class="ske-input" style="height:34px;font-size:11.5px;border-color:#e2e8f0;" />
+          </td>`;
+      }).join('');
+      return `
+        <tr>
+          <td class="text-center font-bold text-slate-500 tabular-nums" style="width:42px;">${String(rIdx + 1).padStart(2, '0')}</td>
+          ${cells}
+          <td style="width:94px;">
+            <div class="flex items-center justify-center gap-1">
+              <button type="button" class="ske-mini-btn" title="Naik" ${rIdx === 0 ? 'disabled' : ''} onclick="SkEditor.moveRow(${rIdx}, -1)">↑</button>
+              <button type="button" class="ske-mini-btn" title="Turun" ${rIdx === lamp.baris.length - 1 ? 'disabled' : ''} onclick="SkEditor.moveRow(${rIdx}, 1)">↓</button>
+              <button type="button" class="ske-mini-btn is-del" title="Hapus baris" onclick="SkEditor.removeRow(${rIdx})">×</button>
+            </div>
+          </td>
+        </tr>`;
+    }).join('');
+
+    const secLampiran = `
+      <div class="space-y-4 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+          <label class="inline-flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+            <input type="checkbox" ${lamp.tampilkan_lampiran ? 'checked' : ''} onchange="SkEditor.setToggleSection('lampiran', this.checked)"
+              class="w-4 h-4 rounded border-slate-300 text-cyan-700 focus:ring-cyan-500" />
+            <span>Sertakan Halaman 2 (Lampiran Tabel)</span>
+          </label>
+          ${lamp.tampilkan_lampiran ? `
+          <label class="inline-flex items-center gap-2 font-semibold text-slate-600 cursor-pointer">
+            <input type="checkbox" ${lamp.tampilkan_no ? 'checked' : ''} onchange="SkEditor.setToggleSection('tampilkan_no', this.checked)"
+              class="w-4 h-4 rounded border-slate-300 text-cyan-700 focus:ring-cyan-500" />
+            <span>Tampilkan kolom "No" otomatis (01, 02, ...)</span>
+          </label>` : ''}
+        </div>
+
+        ${!lamp.tampilkan_lampiran
+          ? '<p class="text-xs italic text-slate-400">Halaman Lampiran sedang dinonaktifkan (SK akan dicetak 1 halaman saja).</p>'
+          : `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="md:col-span-2">
+            <label class="ske-label">Keterangan Header Lampiran (kanan atas; Nomor & Tanggal otomatis sinkron dari Halaman 1)</label>
+            <input type="text" value="${this._esc(lamp.label_lampiran)}" oninput="SkEditor.setField('payload.lampiran.label_lampiran', this.value)" class="ske-input" />
+          </div>
+          <div>
+            <label class="ske-label">Judul Lampiran — Baris 1</label>
+            <input type="text" value="${this._esc(lamp.judul_baris_1)}" oninput="SkEditor.setField('payload.lampiran.judul_baris_1', this.value)" class="ske-input font-semibold" />
+          </div>
+          <div>
+            <label class="ske-label">Judul Lampiran — Baris 2</label>
+            <input type="text" value="${this._esc(lamp.judul_baris_2)}" oninput="SkEditor.setField('payload.lampiran.judul_baris_2', this.value)" class="ske-input font-semibold" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-cyan-50/60 border border-cyan-100">
+          ${isKeg
+            ? `<span class="text-[11px] text-cyan-900">Mode <strong>SK Kegiatan SAS</strong> — terhubung ke Struktur Panitia kegiatan terpilih.</span>
+               <button type="button" onclick="SkEditor.syncPanitia()" class="px-3 py-1.5 rounded-lg bg-cyan-700 hover:bg-cyan-800 text-white text-[11px] font-bold cursor-pointer">Sinkron Ulang Panitia</button>`
+            : `<span class="text-[11px] text-indigo-900">Mode <strong>SK Lainnya</strong> — kolom <em>Dropdown Data Guru</em> otomatis menampilkan <strong>${guruNames.length} guru</strong> dari Data Guru (tetap bisa ketik manual).</span>
+               <div class="flex flex-wrap gap-1.5">
+                 <button type="button" onclick="SkEditor.applyPresetTabel('SUPERVISI')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold cursor-pointer">Preset Tim Supervisi</button>
+                 <button type="button" onclick="SkEditor.applyPresetTabel('TIM')" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-indigo-50 text-indigo-800 border border-indigo-200 text-[11px] font-bold cursor-pointer">Preset Susunan Tim</button>
+               </div>`}
+        </div>
+
+        <!-- Pengaturan Kolom Dinamis -->
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="ske-label" style="margin:0;">Konfigurasi Kolom Tabel (${lamp.kolom.length} kolom)</span>
+            <button type="button" onclick="SkEditor.addColumn()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-cyan-50 hover:text-cyan-900 hover:border-cyan-200 text-[11px] font-bold cursor-pointer">+ Tambah Kolom</button>
+          </div>
+          <div class="space-y-1.5">${colConfigRows}</div>
+        </div>
+
+        <!-- Isi Baris Tabel -->
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="ske-label" style="margin:0;">Isi Baris Lampiran (${lamp.baris.length} baris)</span>
+            <button type="button" onclick="SkEditor.addRow()" class="px-3 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-200 text-[11px] font-bold cursor-pointer">+ Tambah Baris</button>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="ske-tbl">
+              <thead>
+                <tr>
+                  <th style="width:42px;">No</th>
+                  ${thCols}
+                  <th style="width:94px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${dataRows || `<tr><td colspan="${lamp.kolom.length + 2}" class="py-6 text-center text-slate-400 italic">Belum ada baris. Klik "+ Tambah Baris"${isKeg ? ' atau "Sinkron Ulang Panitia"' : ''}.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>`}
+      </div>`;
+
+    root.innerHTML = `
+      ${datalistHtml}
+      <div class="ske-wrap">
+        <!-- Header Editor -->
+        <div class="ske-topbar">
+          <div class="flex items-center gap-3 min-w-0">
+            <button type="button" onclick="SkEditor.backToList()" class="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0">
+              ← Daftar SK
+            </button>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">${d.id_sk ? 'Edit Dokumen SK' : 'Buat Dokumen SK Baru'}</h3>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${isKeg ? 'bg-cyan-50 text-cyan-800 border-cyan-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200'}">${isKeg ? 'SK Kegiatan SAS' : 'SK Lainnya'}</span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${isPub ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">${this._esc(d.status)}</span>
+                <span id="ske-dirty-pill" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${this.state.dirty ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">${this.state.dirty ? 'Belum disimpan' : 'Tersimpan'}</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5">${d.id_sk ? `ID: <span class="font-mono font-bold text-slate-700">${this._esc(d.id_sk)}</span>` : 'Belum disimpan ke Google Sheets'} • Klik judul bagian untuk membuka / menutup.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="SkEditor.previewPdfInfo()" class="h-9 px-3 rounded-xl bg-white hover:bg-cyan-50 text-cyan-900 border border-cyan-200 text-xs font-bold cursor-pointer whitespace-nowrap">
+              Pratinjau / Cetak PDF
+            </button>
+          </div>
+        </div>
+
+        <!-- 8 Bagian Accordion -->
+        ${this._renderAcc('identitas', 1, 'Identitas & Nomor SK', 'Nomor otomatis bulan Romawi, Tentang, Tahun Pelajaran, Tanggal Penetapan', secIdentitas)}
+        ${this._renderAcc('kop', 2, 'Kop Surat SK', 'Default dari SK_CONFIG — bebas diubah khusus dokumen ini', secKop)}
+        ${this._renderAcc('menimbang', 3, 'Mukadimah & Menimbang', `${p.menimbang.length} butir pertimbangan (a., b., c., ...)`, secMenimbang)}
+        ${this._renderAcc('mengingat', 4, 'Mengingat (Dasar Hukum)', `${p.mengingat.length} butir regulasi • dilengkapi preset cepat`, secMengingat)}
+        ${this._renderAcc('memperhatikan', 5, 'Memperhatikan (Opsional)', p.tampilkan_memperhatikan ? `${p.memperhatikan.length} butir aktif` : 'Disembunyikan', secMemperhatikan)}
+        ${this._renderAcc('diktum', 6, 'MEMUTUSKAN & Diktum', `${p.diktum.length} butir ketetapan (Pertama, Kedua, ...)`, secDiktum)}
+        ${this._renderAcc('ttd', 7, 'Penandatangan', `${p.penandatangan.jabatan} — ${p.penandatangan.nama || 'Belum diisi'}`, secTtd)}
+        ${this._renderAcc('lampiran', 8, 'Lampiran & Tabel Dinamis (Halaman 2)', lamp.tampilkan_lampiran ? `${lamp.kolom.length} kolom • ${lamp.baris.length} baris data` : 'Dinonaktifkan (1 halaman)', secLampiran)}
+
+        <!-- Bar Aksi Bawah Sticky -->
+        <div class="ske-bottom-bar">
+          <div class="flex flex-wrap items-center gap-3">
+            <span id="ske-size-info" class="${lenBytes > this._MAX_BYTES * 0.85 ? 'text-[11px] font-bold text-rose-600 tabular-nums' : 'text-[11px] font-medium text-slate-500 tabular-nums'}">Ukuran data: ${kbText} KB / 48 KB</span>
+            <span class="hidden sm:inline text-slate-300">•</span>
+            <span class="hidden sm:inline text-[11px] text-slate-500">Draft maupun Diterbitkan tetap bebas diedit ulang.</span>
+          </div>
+          <div class="ske-bottom-actions flex items-center gap-2 shrink-0">
+            <button type="button" onclick="SkEditor.save('Draft')" class="h-10 px-4 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-200 text-xs font-bold cursor-pointer whitespace-nowrap">
+              Simpan Draft
+            </button>
+            <button type="button" onclick="SkEditor.save('Diterbitkan')" class="btn-primary h-10 px-4 text-xs whitespace-nowrap" style="background:linear-gradient(135deg,#10b981 0%,#059669 100%);">
+              Simpan &amp; Terbitkan
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
   }
 };
 
