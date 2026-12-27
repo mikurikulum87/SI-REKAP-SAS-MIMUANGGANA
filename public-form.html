@@ -3459,7 +3459,34 @@ let _memoriDaftarKelas = null;
         const tglCetak = new Date().toLocaleDateString('id-ID', {
           day: '2-digit', month: 'long', year: 'numeric'
         });
+        const tglSetorFmt = (() => {
+          const raw = String(r.tanggalSetor || '').trim();
+          if (!raw) return '-';
+          const bulanId = [
+            'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+            'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+          ];
+          const fmt = (d, m, y) => `${Number(d)} ${bulanId[Number(m) - 1]} ${y}`;
+          const mYmd = raw.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:$|[T\s])/);
+          if (mYmd) {
+            const m = Number(mYmd[2]), d = Number(mYmd[3]);
+            if (m >= 1 && m <= 12 && d >= 1 && d <= 31) return fmt(d, m, mYmd[1]);
+          }
+          const mDmy = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:$|[T\s])/);
+          if (mDmy) {
+            const d = Number(mDmy[1]), m = Number(mDmy[2]);
+            if (m >= 1 && m <= 12 && d >= 1 && d <= 31) return fmt(d, m, mDmy[3]);
+          }
+          if (/\b\d{4}\b/.test(raw)) {
+            const parsed = new Date(raw);
+            if (!isNaN(parsed.getTime())) {
+              return fmt(parsed.getDate(), parsed.getMonth() + 1, parsed.getFullYear());
+            }
+          }
+          return raw;
+        })();
         const siswaList = Array.isArray(r.siswa) ? r.siswa : [];
+
         const rows = siswaList.map((s, i) => `
           <tr>
             <td style="text-align:center;">${i + 1}</td>
@@ -3483,7 +3510,7 @@ let _memoriDaftarKelas = null;
           <div class="sub">ID Setoran: ${this._esc(r.idSetoran)} • Status: Menunggu Verifikasi Bendahara/Admin</div>
           <div class="meta">
             <div>Wali Kelas: <strong>${this._esc(r.namaWaliKelas || '-')}</strong></div>
-            <div>Tanggal Setor: <strong>${this._esc(r.tanggalSetor)} (${this._esc(r.metode)})</strong></div>
+            <div>Tanggal Setor: <strong>${this._esc(tglSetorFmt)} (${this._esc(r.metode)})</strong></div>
           </div>
           <div class="table-wrap">
             <table>
