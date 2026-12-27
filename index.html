@@ -10380,17 +10380,16 @@ const VerifikasiSetoranController = {
    * Membuka panel Tab 5 Verifikasi Setoran & memuat data terbaru dari server.
    */
   bukaTab() {
-    // 1. Jika sedang di menu lain, sembunyikan view lain lalu tampilkan Administrasi SAS
-    document.querySelectorAll('[id^="view-"]').forEach(v => {
-      if (v.id === 'view-administrasi-sas') {
-        v.classList.remove('hidden');
-      } else {
-        v.classList.add('hidden');
-      }
-    });
+    // 1. Pindah halaman lewat Router asli agar header, sidebar aktif & view Dashboard otomatis tertutup
+    if (window.Router && typeof Router.navigate === 'function') {
+      Router.navigate('administrasi-sas');
+    }
 
-    // 2. Sembunyikan HANYA panel konten tab lain (div) yang punya ID #adm-tab-*
-    //    (Aman: tidak menyentuh tombol <button> navigasi tab)
+    // 2. Pastikan container Administrasi SAS tampil
+    const viewAdmin = document.getElementById('view-administrasi-sas');
+    if (viewAdmin) viewAdmin.classList.remove('hidden');
+
+    // 3. Sembunyikan HANYA panel konten tab lain (#adm-tab-*), jangan sentuh tombol tab
     const tabWrapper = document.getElementById('adm-tab-verifikasi');
     if (tabWrapper && tabWrapper.parentElement) {
       Array.from(tabWrapper.parentElement.children).forEach(el => {
@@ -10401,14 +10400,14 @@ const VerifikasiSetoranController = {
       tabWrapper.classList.remove('hidden');
     }
 
-    // 3. Tampilkan panel isi & gulir ke paling atas
+    // 4. Tampilkan panel isi & gulir ke paling atas
     const panel = document.getElementById('panel-verifikasi-setoran');
     if (panel) {
       panel.classList.remove('hidden');
       (tabWrapper || panel).scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    // 4. Render langsung & segarkan data di belakang layar
+    // 5. Render langsung & segarkan data di belakang layar
     if (this.items.length > 0) {
       this.render();
       this.loadData(true);
