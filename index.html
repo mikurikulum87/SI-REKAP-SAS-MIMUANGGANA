@@ -10266,14 +10266,10 @@ const VerifikasiSetoranController = {
     return `${d}/${m}/${y}`;
   },
 
-  /**
-   * Memulai auto-polling ringan setiap 5 detik untuk memantau setoran baru.
-   */
   startPolling() {
     this.stopPolling();
     this.cekPendingCount(true);
     this.pollTimer = setInterval(() => {
-      if (!window.AppState || !AppState.session || !AppState.session.token) return;
       this.cekPendingCount(false);
     }, 5000); // 5 detik
   },
@@ -10287,24 +10283,24 @@ const VerifikasiSetoranController = {
 
   cekPendingCount(isFirstLoad) {
     if (typeof google === 'undefined' || !google.script || !google.script.run) return;
-    if (this._isLoadingData) return; // Cegah panggil server saat loadData sedang berjalan
-    const token = (window.AppState && AppState.session) ? AppState.session.token : '';
-    if (!token) return;
+    if (this._isLoadingData) return;
+
+    const token = (window.AppState && AppState.session && AppState.session.token)
+      ? AppState.session.token
+      : '';
 
     google.script.run
       .withSuccessHandler(res => {
-        if (this._isLoadingData) return; // Abaikan balasan lama agar tidak menimpa badge
+        if (this._isLoadingData) return;
         if (!res || !res.success) return;
 
         const count = Number(res.count || 0);
         this._updateBadge(count);
 
-        // Inisialisasi penanda khusus pop-up agar tidak terganggu oleh loadData()
         if (typeof this.lastNotifiedCount !== 'number') {
           this.lastNotifiedCount = -1;
         }
 
-        // Munculkan pop-up saat pertama load (jika ada antrean) atau saat jumlah bertambah
         const perluNotif = count > 0 && (
           (isFirstLoad && this.lastNotifiedCount === -1) ||
           count > this.lastNotifiedCount
@@ -10314,16 +10310,13 @@ const VerifikasiSetoranController = {
           this.showNotifPopup(count);
           this.lastNotifiedCount = count;
         } else if (count < this.lastNotifiedCount) {
-          // Turunkan baseline saat data berkurang/dihapus,
-          // supaya nanti jika ada setoran baru masuk lagi pop-up muncul kembali
           this.lastNotifiedCount = count;
         }
 
-        // Segarkan data di belakang layar jika ada setoran baru, jumlah berubah,
-        // memori tabel masih kosong, atau Tab 5 sedang terbuka
         const adaBaru = this.lastPendingCount >= 0 && count > this.lastPendingCount;
         const panel = document.getElementById('panel-verifikasi-setoran');
         const tab5Terbuka = panel && !panel.classList.contains('hidden');
+
         if (adaBaru || count !== this.lastPendingCount || (count > 0 && this.items.length === 0) || tab5Terbuka) {
           this.loadData(true);
         }
