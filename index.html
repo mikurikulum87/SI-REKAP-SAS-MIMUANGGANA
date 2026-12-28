@@ -8886,6 +8886,11 @@ const SkEditor = {
     const d = this.state.doc;
     if (!d) return;
     const parts = String(path).split('.');
+    // Arahkan otomatis properti isi surat ke d.payload agar selalu ikut tersimpan ke Google Sheets
+    const payloadRoots = ['kop', 'header', 'penandatangan', 'menetapkan_pengantar', 'lampiran'];
+    if (parts.length > 0 && payloadRoots.includes(parts[0])) {
+      parts.unshift('payload');
+    }
     let obj = d;
     for (let i = 0; i < parts.length - 1; i++) {
       if (!obj[parts[i]] || typeof obj[parts[i]] !== 'object') obj[parts[i]] = {};
@@ -8894,6 +8899,7 @@ const SkEditor = {
     obj[parts[parts.length - 1]] = value;
     this._markDirty();
   },
+
 
   applyNomorTemplate(kodeTengah) {
     if (!this.state.doc) return;
@@ -9671,16 +9677,41 @@ const SkEditor = {
         </div>
       </div>`).join('');
 
-    const thCols = lamp.kolom.map(c => `<th id="ske-th-${this._esc(c.id)}">${this._esc(c.label)}</th>`).join('');
+    const safeColWidth = w => (/^\d{1,3}(?:\.\d+)?(?:%|px)$/i.test(String(w || '').trim()) ? `width:${String(w).trim()};` : '');
+    const isLongTextCol = col => {
+      if (!col || col.tipe === 'guru') return false;
+      if (/tugas|uraian|ket|catatan|alamat|deskripsi/i.test(`${col.id || ''} ${col.label || ''}`)) return true;
+      return lamp.baris.some(r => String((r && r[col.id]) || '').length > 38);
+    };
+
+    const thCols = lamp.kolom.map(c =>
+      `<th id="ske-th-${this._esc(c.id)}" style="${safeColWidth(c.width)}">${this._esc(c.label)}</th>`
+    ).join('');
+
     const dataRows = lamp.baris.map((row, rIdx) => {
       const cells = lamp.kolom.map(col => {
-        const listAttr = col.tipe === 'guru' ? 'list="sk-guru-datalist"' : '';
-        const ph = col.tipe === 'guru' ? 'Pilih guru / ketik manual...' : 'Isi teks...';
+        const val = String((row && row[col.id]) || '');
+        if (col.tipe === 'guru') {
+          return `
+            <td style="${safeColWidth(col.width)}">
+              <input type="text" list="sk-guru-datalist" value="${this._esc(val)}" placeholder="Pilih guru / ketik manual..."
+                oninput="SkEditor.setCell(${rIdx}, '${this._esc(col.id)}', this.value)"
+                class="ske-input" style="height:36px;font-size:11.5px;border-color:#e2e8f0;" />
+            </td>`;
+        }
+        if (isLongTextCol(col)) {
+          return `
+            <td style="${safeColWidth(col.width)}">
+              <textarea rows="2" placeholder="Isi uraian..."
+                oninput="SkEditor.setCell(${rIdx}, '${this._esc(col.id)}', this.value)"
+                class="ske-textarea" style="min-height:46px;padding:6px 9px;font-size:11.5px;border-color:#e2e8f0;line-height:1.35;">${this._esc(val)}</textarea>
+            </td>`;
+        }
         return `
-          <td>
-            <input type="text" ${listAttr} value="${this._esc(row[col.id] || '')}" placeholder="${ph}"
+          <td style="${safeColWidth(col.width)}">
+            <input type="text" value="${this._esc(val)}" placeholder="Isi teks..."
               oninput="SkEditor.setCell(${rIdx}, '${this._esc(col.id)}', this.value)"
-              class="ske-input" style="height:34px;font-size:11.5px;border-color:#e2e8f0;" />
+              class="ske-input" style="height:36px;font-size:11.5px;border-color:#e2e8f0;" />
           </td>`;
       }).join('');
       return `
@@ -9696,6 +9727,7 @@ const SkEditor = {
           </td>
         </tr>`;
     }).join('');
+
 
     const secLampiran = `
       <div class="space-y-4 text-xs">
@@ -9818,10 +9850,13 @@ const SkEditor = {
             <span class="hidden sm:inline text-[11px] text-slate-500">Draft maupun Diterbitkan tetap bebas diedit ulang.</span>
           </div>
           <div class="ske-bottom-actions flex items-center gap-2 shrink-0">
+            <button type="button" onclick="SkEditor.previewPdfInfo()" class="h-10 px-3.5 rounded-xl bg-white hover:bg-cyan-50 text-cyan-900 border border-cyan-200 text-xs font-bold cursor-pointer whitespace-nowrap">
+              Pratinjau PDF
+            </button>
             <button type="button" onclick="SkEditor.save('Draft')" class="h-10 px-4 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-200 text-xs font-bold cursor-pointer whitespace-nowrap">
               Simpan Draft
             </button>
-            <button type="button" onclick="SkEditor.save('Diterbitkan')" class="btn-primary h-10 px-4 text-xs whitespace-nowrap" style="background:linear-gradient(135deg,#10b981 0%,#059669 100%);">
+            <button type="button" onclick="SkEditor.save('Diterbitkan')" class="ske-btn-wide btn-primary h-10 px-4 text-xs whitespace-nowrap" style="background:linear-gradient(135deg,#10b981 0%,#059669 100%);">
               Simpan &amp; Terbitkan
             </button>
           </div>
