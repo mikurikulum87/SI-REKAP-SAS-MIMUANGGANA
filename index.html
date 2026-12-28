@@ -9943,6 +9943,7 @@ const SkPrint = {
     density: 'standar',
     font: 'serif',
     paper: 'a4',
+    watermark: true,
     zoomMode: 'fit',
     zoom: 1,
     logoUrl: '',
@@ -10280,6 +10281,14 @@ const SkPrint = {
    * Menghasilkan CSS dokumen SK yang sama persis untuk pratinjau modal & jendela cetak.
    * Jika scope = '.skp-paper', semua selektor di-prefix agar tidak bocor ke UI aplikasi.
    */
+  _buildWatermarkHtml(logoUrl, isPrintWindow) {
+    if (!logoUrl || !this.state.watermark) return '';
+    const onErr = isPrintWindow
+      ? ` onerror="this.parentNode.style.display='none';"`
+      : ` onerror="this.parentNode.style.display='none';"`;
+    return `<div class="sk-wm-layer" aria-hidden="true"><img src="${this._esc(logoUrl)}" alt="" class="sk-wm-img"${onErr} /></div>`;
+  },
+
   _buildDocCss(cfg, fontKey, scope) {
     const s = scope ? `${scope} ` : '';
     const rootSel = scope || '.sk-doc-root';
@@ -10402,7 +10411,33 @@ const SkPrint = {
       }
       ${s}.sk-lamp-tbl td { white-space: pre-wrap; }
       ${s}.sk-lamp-ttd-wrap { margin-top: 9mm; break-inside: avoid; page-break-inside: avoid; }
+
+      /* Watermark Logo Tengah Halaman */
+      ${s}.sk-wm-layer {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        z-index: 0;
+        overflow: hidden;
+      }
+      ${s}.sk-wm-img {
+        width: 100mm;
+        height: 100mm;
+        object-fit: contain;
+        opacity: 0.07;
+        user-select: none;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      ${s}.sk-doc-content {
+        position: relative;
+        z-index: 1;
+      }
     `;
+
   },
 
   /* ===================== [C] PEMBANGUN HTML HALAMAN 1 & HALAMAN 2 ===================== */
@@ -10833,13 +10868,19 @@ const SkPrint = {
     }
     const cfg = this._densityCfg(this.state.density);
     const pCfg = this._paperCfg(this.state.paper);
+    const wmSize = pCfg.key === 'f4' ? '110mm' : '100mm';
     el.textContent = this._buildDocCss(cfg, this.state.font, '.skp-paper') + `
       .skp-paper {
         width: ${pCfg.widthMm}mm;
         min-height: ${pCfg.heightMm}mm;
         padding: ${cfg.padTop} ${cfg.padRight} ${cfg.padBottom} ${cfg.padLeft};
       }
+      .skp-paper .sk-wm-img {
+        width: ${wmSize};
+        height: ${wmSize};
+      }
     `;
+
 
   },
 
@@ -10920,6 +10961,11 @@ const SkPrint = {
             <button type="button" class="skp-seg-btn" data-skp-paper="f4" onclick="SkPrint.setPaper('f4')">F4</button>
           </div>
 
+          <div class="skp-tb-pill" title="Tampilkan / sembunyikan logo watermark di tengah halaman">
+            <button type="button" class="skp-seg-btn" data-skp-wm="1" onclick="SkPrint.toggleWatermark()">WM</button>
+          </div>
+
+
           <div class="skp-tb-pill skp-hide-xs" title="Pilih jenis huruf dokumen">
             <button type="button" class="skp-seg-btn" data-skp-font="serif" onclick="SkPrint.setFont('serif')">Times</button>
             <button type="button" class="skp-seg-btn" data-skp-font="sans" onclick="SkPrint.setFont('sans')">Arial</button>
@@ -10984,6 +11030,10 @@ const SkPrint = {
     document.querySelectorAll('[data-skp-paper]').forEach(btn => {
       btn.classList.toggle('is-active', btn.getAttribute('data-skp-paper') === pCfg.key);
     });
+    document.querySelectorAll('[data-skp-wm]').forEach(btn => {
+      btn.classList.toggle('is-active', Boolean(this.state.watermark));
+    });
+
     const titleEl = document.getElementById('skp-title-mode');
     if (titleEl) titleEl.textContent = `Pratinjau ${pCfg.label} Portrait`;
     const printLbl = document.getElementById('skp-print-btn-label');
@@ -11001,19 +11051,21 @@ const SkPrint = {
 
     const p1Html = this._buildPage1Html(doc, this.state.logoUrl);
     const p2Html = this._buildPage2Html(doc);
+    const wmHtml = this._buildWatermarkHtml(this.state.logoUrl, false);
     const total = p2Html ? 2 : 1;
 
     stage.innerHTML = `
       <div class="skp-page-label">Halaman 1 dari ${total} — Batang Tubuh SK</div>
       <div class="skp-sheet-slot" data-skp-slot="1">
-        <div id="skp-paper-1" class="skp-paper">${p1Html}</div>
+        <div id="skp-paper-1" class="skp-paper">${wmHtml}<div class="sk-doc-content">${p1Html}</div></div>
       </div>
       ${p2Html ? `
       <div class="skp-page-label" style="margin-top:6px;">Halaman 2 dari ${total} — Lampiran I (sinkron otomatis dari Halaman 1)</div>
       <div class="skp-sheet-slot" data-skp-slot="2">
-        <div id="skp-paper-2" class="skp-paper">${p2Html}</div>
+        <div id="skp-paper-2" class="skp-paper">${wmHtml}<div class="sk-doc-content">${p2Html}</div></div>
       </div>` : ''}
     `;
+
 
     this._applyZoom();
     this._updatePageFitBadge();
@@ -11100,6 +11152,13 @@ const SkPrint = {
     });
   },
 
+  toggleWatermark() {
+    this.state.watermark = !this.state.watermark;
+    this._syncToolbarButtons();
+    this._renderPapersIntoModal();
+  },
+
+
 
   zoomBy(delta) {
     this.state.zoomMode = 'manual';
@@ -11138,10 +11197,13 @@ const SkPrint = {
 
   _buildStandalonePrintHtml(doc, cfg, fontKey, logoUrl) {
     const pCfg = this._paperCfg(this.state.paper);
+    const wmSize = pCfg.key === 'f4' ? '110mm' : '100mm';
     const title = this._esc(this._sanitizeFileName(doc));
     const docCss = this._buildDocCss(cfg, fontKey, '');
     const p1Html = this._buildPage1Html(doc, logoUrl, true);
     const p2Html = this._buildPage2Html(doc);
+    const wmHtml = this._buildWatermarkHtml(logoUrl, true);
+
 
     let baseHref = '';
     try {
@@ -11204,7 +11266,9 @@ const SkPrint = {
 
     @media screen {
       body { background: #e2e8f0; padding-bottom: 28px; }
+      .sk-wm-img { width: ${wmSize}; height: ${wmSize}; }
       .sk-print-sheet {
+        position: relative;
         width: ${pCfg.widthMm}mm;
         min-height: ${pCfg.heightMm}mm;
         margin: 14px auto;
@@ -11212,6 +11276,7 @@ const SkPrint = {
         background: #ffffff;
         box-shadow: 0 8px 28px rgba(15, 23, 42, 0.16);
       }
+
       .sk-page-break { page-break-before: auto; break-before: auto; }
     }
     @media screen and (max-width: 820px) {
@@ -11221,12 +11286,14 @@ const SkPrint = {
       body { background: #ffffff !important; padding: 0 !important; }
       .sk-no-print { display: none !important; }
       .sk-print-sheet {
+        position: relative !important;
         width: 100% !important;
-        min-height: 0 !important;
+        min-height: ${pCfg.heightMm - 22}mm !important;
         margin: 0 !important;
         padding: 0 !important;
         box-shadow: none !important;
       }
+
     }
   </style>
 </head>
@@ -11239,8 +11306,9 @@ const SkPrint = {
     </div>
   </div>
 
-  <div class="sk-print-sheet">${p1Html}</div>
-  ${p2Html ? `<div class="sk-print-sheet sk-page-break">${p2Html}</div>` : ''}
+  <div class="sk-print-sheet">${wmHtml}<div class="sk-doc-content">${p1Html}</div></div>
+  ${p2Html ? `<div class="sk-print-sheet sk-page-break">${wmHtml}<div class="sk-doc-content">${p2Html}</div></div>` : ''}
+
 
   <script>
     (function () {
