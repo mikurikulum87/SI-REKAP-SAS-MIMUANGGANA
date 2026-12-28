@@ -7186,7 +7186,27 @@ const SkUI = {
         .sk-icon-ring { animation: none; opacity: 0.4; }
         .sk-overlay, .sk-card, .sk-btn { transition: none !important; }
       }
+      @keyframes skSpin {
+        to { transform: rotate(360deg); }
+      }
+      .sk-btn-spinner {
+        width: 13px;
+        height: 13px;
+        border: 2px solid currentColor;
+        border-right-color: transparent;
+        border-radius: 9999px;
+        display: inline-block;
+        vertical-align: -2px;
+        animation: skSpin 0.65s linear infinite;
+        flex-shrink: 0;
+      }
+      .sk-is-loading {
+        opacity: 0.8 !important;
+        cursor: wait !important;
+        pointer-events: none;
+      }
     `;
+
     document.head.appendChild(style);
   },
 
@@ -7357,8 +7377,29 @@ const SkUI = {
 
   info(title, message) {
     return this._openDialog({ title: title || 'Informasi', message, variant: 'primary', isConfirm: false, confirmText: 'Mengerti' });
+  },
+
+  setBtnLoading(btn, isLoading, text) {
+    if (!btn || !(btn instanceof HTMLElement)) return;
+    this._ensureStyle();
+    if (isLoading) {
+      if (!btn.dataset.skOrigHtml) {
+        btn.dataset.skOrigHtml = btn.innerHTML;
+      }
+      btn.disabled = true;
+      btn.classList.add('sk-is-loading');
+      btn.innerHTML = `<span style="display:inline-flex;align-items:center;justify-content:center;gap:6px;"><span class="sk-btn-spinner" aria-hidden="true"></span>${text ? `<span>${this._esc(text)}</span>` : ''}</span>`;
+    } else {
+      if (btn.dataset.skOrigHtml) {
+        btn.innerHTML = btn.dataset.skOrigHtml;
+        delete btn.dataset.skOrigHtml;
+      }
+      btn.disabled = false;
+      btn.classList.remove('sk-is-loading');
+    }
   }
 };
+
 
 /* =====================================================================
  * [JS-SK-02] CONTROLLER TERBITKAN SK (Tahap 2: Daftar, Kop Default & Aksi)
@@ -7533,8 +7574,10 @@ const SkController = {
     this.state.errorMsg = '';
     this._rerender();
 
+    const reloadBtn = showSuccessPopup ? document.getElementById('sk-btn-reload') : null;
+    if (reloadBtn) SkUI.setBtnLoading(reloadBtn, true, 'Memuat...');
+
     try {
-      if (showSuccessPopup) this._setLoading(true, 'Memuat ulang data SK...');
       const res = await this._callServer('apiSkBootstrap', [token]);
       if (!res || !res.success) {
         throw new Error((res && res.message) || 'Gagal memuat daftar SK dari server.');
@@ -7548,16 +7591,15 @@ const SkController = {
       this._rerender();
 
       if (showSuccessPopup) {
-        this._setLoading(false);
         await SkUI.success('Data Diperbarui', `Daftar SK (${this.state.stats.total} dokumen) dan kop default berhasil dimuat ulang dari Google Sheets.`);
       }
     } catch (err) {
       this.state.loading = false;
       this.state.errorMsg = err.message || 'Gagal memuat data SK.';
       this._rerender();
-      if (showSuccessPopup) this._setLoading(false);
       await SkUI.error('Gagal Memuat Data SK', this.state.errorMsg);
     }
+
   },
 
   _rerender() {
@@ -7626,10 +7668,10 @@ const SkController = {
           </td>
           <td class="py-3 pl-2.5 pr-4 text-right whitespace-nowrap">
             <div class="inline-flex items-center justify-end gap-1.5">
-              <button type="button" onclick="SkController.openEdit('${idJs}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer">Edit</button>
+               <button type="button" onclick="SkController.openEdit('${idJs}', this)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer">Edit</button>
               <button type="button" onclick="SkController.printById('${idJs}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-50 text-cyan-800 border border-cyan-200 hover:bg-cyan-100 cursor-pointer">Cetak</button>
-              <button type="button" onclick="SkController.confirmDuplicate('${idJs}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer">Duplikat</button>
-              <button type="button" onclick="SkController.confirmDelete('${idJs}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 cursor-pointer">Hapus</button>
+              <button type="button" onclick="SkController.confirmDuplicate('${idJs}', this)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer">Duplikat</button>
+              <button type="button" onclick="SkController.confirmDelete('${idJs}', this)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 cursor-pointer">Hapus</button>
             </div>
           </td>
         </tr>`;
@@ -7728,7 +7770,7 @@ const SkController = {
                 class="w-full h-9 pl-8 pr-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-600" />
               <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
             </div>
-            <button type="button" onclick="SkController.loadBootstrap(true)" title="Muat Ulang Data SK"
+            <button type="button" id="sk-btn-reload" onclick="SkController.loadBootstrap(true)" title="Muat Ulang Data SK"
               class="h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-cyan-800 transition cursor-pointer shrink-0">
               Muat Ulang
             </button>
@@ -7809,7 +7851,7 @@ const SkController = {
     }
   },
 
-  async confirmDuplicate(idSk) {
+  async confirmDuplicate(idSk, btnEl) {
     const item = this.state.items.find(x => x.id_sk === idSk);
     if (!item) return;
 
@@ -7823,9 +7865,9 @@ const SkController = {
     if (!ok) return;
 
     try {
-      this._setLoading(true, 'Membuat salinan SK...');
+      SkUI.setBtnLoading(btnEl, true, 'Menduplikat...');
       const res = await this._callServer('apiSkDuplicate', [this._getToken(), idSk]);
-      this._setLoading(false);
+      SkUI.setBtnLoading(btnEl, false);
       if (!res || !res.success) {
         throw new Error((res && res.message) || 'Gagal menduplikat SK.');
       }
@@ -7839,12 +7881,13 @@ const SkController = {
         { label: 'ID Salinan Baru', value: (res.data && res.data.id_sk) || '-', sub: (res.data && res.data.tentang) || '' }
       );
     } catch (err) {
-      this._setLoading(false);
+      SkUI.setBtnLoading(btnEl, false);
       await SkUI.error('Gagal Menduplikat SK', err.message);
     }
   },
 
-  async confirmDelete(idSk) {
+
+  async confirmDelete(idSk, btnEl) {
     const item = this.state.items.find(x => x.id_sk === idSk);
     if (!item) return;
 
@@ -7859,9 +7902,9 @@ const SkController = {
     if (!ok) return;
 
     try {
-      this._setLoading(true, 'Menghapus dokumen SK...');
+      SkUI.setBtnLoading(btnEl, true, 'Menghapus...');
       const res = await this._callServer('apiSkDelete', [this._getToken(), idSk]);
-      this._setLoading(false);
+      SkUI.setBtnLoading(btnEl, false);
       if (!res || !res.success) {
         throw new Error((res && res.message) || 'Gagal menghapus dokumen SK.');
       }
@@ -7871,10 +7914,11 @@ const SkController = {
 
       await SkUI.success('SK Berhasil Dihapus', `Dokumen "${item.tentang}" telah dihapus dari daftar SK.`);
     } catch (err) {
-      this._setLoading(false);
+      SkUI.setBtnLoading(btnEl, false);
       await SkUI.error('Gagal Menghapus SK', err.message);
     }
   },
+
 
   openConfigModal() {
     SkUI._ensureStyle();
@@ -8064,11 +8108,12 @@ const SkController = {
       SkEditor.openCreateLainnya();
     }
   },
-  openEdit(idSk) {
+  openEdit(idSk, btnEl) {
     if (typeof SkEditor !== 'undefined' && typeof SkEditor.openEdit === 'function') {
-      SkEditor.openEdit(idSk);
+      SkEditor.openEdit(idSk, btnEl);
     }
   },
+
   printById(idSk) {
     if (typeof SkPrint !== 'undefined' && typeof SkPrint.openById === 'function') {
       SkPrint.openById(idSk);
@@ -8751,14 +8796,21 @@ const SkEditor = {
         const idKeg = overlay.querySelector('#sk-pk-select')?.value || '';
         const autoSync = Boolean(overlay.querySelector('#sk-pk-auto-sync')?.checked);
         const kegObj = kegList.find(k => k.id_kegiatan === idKeg) || kegList[0];
-        closeModal();
 
         let panitiaRows = [];
         if (autoSync && kegObj) {
-          SkController._setLoading(true, 'Menarik Struktur Panitia kegiatan...');
-          panitiaRows = await this._fetchPanitiaRows(kegObj.id_kegiatan);
-          SkController._setLoading(false);
+          const closeBtns = overlay.querySelectorAll('[data-pk-close]');
+          closeBtns.forEach(b => { b.disabled = true; });
+          SkUI.setBtnLoading(nextBtn, true, 'Menarik Panitia...');
+          try {
+            panitiaRows = await this._fetchPanitiaRows(kegObj.id_kegiatan);
+          } finally {
+            SkUI.setBtnLoading(nextBtn, false);
+            closeBtns.forEach(b => { b.disabled = false; });
+          }
         }
+
+        closeModal();
 
         this.state.doc = this._buildNewDoc('KEGIATAN', kegObj, panitiaRows);
         this.state.dirty = true;
@@ -8785,7 +8837,7 @@ const SkEditor = {
         }
       });
     }
-
+    
     requestAnimationFrame(() => overlay.classList.add('is-open'));
   },
 
@@ -8802,15 +8854,15 @@ const SkEditor = {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   },
 
-  async openEdit(idSk) {
+  async openEdit(idSk, btnEl) {
     if (!SkController._isAdmin()) return;
     const token = SkController._getToken();
     if (!token || !idSk) return;
 
     try {
-      SkController._setLoading(true, 'Membuka dokumen SK...');
+      SkUI.setBtnLoading(btnEl, true, 'Membuka...');
       const res = await SkController._callServer('apiSkGetDetail', [token, idSk]);
-      SkController._setLoading(false);
+      SkUI.setBtnLoading(btnEl, false);
       if (!res || !res.success || !res.data) {
         throw new Error((res && res.message) || 'Dokumen SK tidak ditemukan.');
       }
@@ -8825,10 +8877,11 @@ const SkEditor = {
       this.render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
-      SkController._setLoading(false);
+      SkUI.setBtnLoading(btnEl, false);
       await SkUI.error('Gagal Membuka SK', err.message);
     }
   },
+
 
   async backToList() {
     if (this.state.dirty) {
@@ -9253,7 +9306,7 @@ const SkEditor = {
 
   /* ===================== [E] SIMPAN DRAFT & TERBITKAN ===================== */
 
-  async save(targetStatus) {
+  async save(targetStatus, btnEl) {
     const d = this.state.doc;
     if (!d) return;
     const status = targetStatus === 'Diterbitkan' ? 'Diterbitkan' : 'Draft';
@@ -9309,10 +9362,17 @@ const SkEditor = {
       payload: d.payload
     };
 
+    const activeBtn = btnEl || document.getElementById(status === 'Diterbitkan' ? 'ske-btn-save-publish' : 'ske-btn-save-draft');
+    const otherBtn = document.getElementById(status === 'Diterbitkan' ? 'ske-btn-save-draft' : 'ske-btn-save-publish');
+
     try {
-      SkController._setLoading(true, status === 'Diterbitkan' ? 'Menerbitkan & menyimpan SK...' : 'Menyimpan draft SK...');
+      SkUI.setBtnLoading(activeBtn, true, status === 'Diterbitkan' ? 'Menerbitkan...' : 'Menyimpan...');
+      if (otherBtn) otherBtn.disabled = true;
+
       const res = await SkController._callServer('apiSkSave', [token, requestPayload]);
-      SkController._setLoading(false);
+
+      SkUI.setBtnLoading(activeBtn, false);
+      if (otherBtn) otherBtn.disabled = false;
 
       if (!res || !res.success || !res.data) {
         throw new Error((res && res.message) || 'Gagal menyimpan dokumen SK ke server.');
@@ -9350,9 +9410,11 @@ const SkEditor = {
         { label: `ID: ${saved.id_sk}`, value: saved.nomor_sk || 'Tanpa Nomor', sub: saved.tentang }
       );
     } catch (err) {
-      SkController._setLoading(false);
+      SkUI.setBtnLoading(activeBtn, false);
+      if (otherBtn) otherBtn.disabled = false;
       await SkUI.error('Gagal Menyimpan SK', err.message);
     }
+
   },
 
   previewPdfInfo() {
@@ -9853,10 +9915,10 @@ const SkEditor = {
             <button type="button" onclick="SkEditor.previewPdfInfo()" class="h-10 px-3.5 rounded-xl bg-white hover:bg-cyan-50 text-cyan-900 border border-cyan-200 text-xs font-bold cursor-pointer whitespace-nowrap">
               Pratinjau PDF
             </button>
-            <button type="button" onclick="SkEditor.save('Draft')" class="h-10 px-4 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-200 text-xs font-bold cursor-pointer whitespace-nowrap">
+            <button type="button" id="ske-btn-save-draft" onclick="SkEditor.save('Draft', this)" class="h-10 px-4 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-200 text-xs font-bold cursor-pointer whitespace-nowrap">
               Simpan Draft
             </button>
-            <button type="button" onclick="SkEditor.save('Diterbitkan')" class="ske-btn-wide btn-primary h-10 px-4 text-xs whitespace-nowrap" style="background:linear-gradient(135deg,#10b981 0%,#059669 100%);">
+            <button type="button" id="ske-btn-save-publish" onclick="SkEditor.save('Diterbitkan', this)" class="ske-btn-wide btn-primary h-10 px-4 text-xs whitespace-nowrap" style="background:linear-gradient(135deg,#10b981 0%,#059669 100%);">
               Simpan &amp; Terbitkan
             </button>
           </div>
