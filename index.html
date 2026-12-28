@@ -7669,7 +7669,7 @@ const SkController = {
           <td class="py-3 pl-2.5 pr-4 text-right whitespace-nowrap">
             <div class="inline-flex items-center justify-end gap-1.5">
                <button type="button" onclick="SkController.openEdit('${idJs}', this)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer">Edit</button>
-              <button type="button" onclick="SkController.printById('${idJs}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-50 text-cyan-800 border border-cyan-200 hover:bg-cyan-100 cursor-pointer">Cetak</button>
+              <button type="button" onclick="SkController.printById('${idJs}', this)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-50 text-cyan-800 border border-cyan-200 hover:bg-cyan-100 cursor-pointer">Cetak</button>
               <button type="button" onclick="SkController.confirmDuplicate('${idJs}', this)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer">Duplikat</button>
               <button type="button" onclick="SkController.confirmDelete('${idJs}', this)" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 cursor-pointer">Hapus</button>
             </div>
@@ -8077,10 +8077,13 @@ const SkController = {
         });
         if (!ok) return;
 
+        const closeBtns = overlay.querySelectorAll('[data-cfg-close]');
         try {
-          this._setLoading(true, 'Menyimpan kop default SK...');
+          closeBtns.forEach(b => { b.disabled = true; });
+          SkUI.setBtnLoading(saveBtn, true, 'Menyimpan...');
           const res = await this._callServer('apiSkSaveConfig', [this._getToken(), payload]);
-          this._setLoading(false);
+          SkUI.setBtnLoading(saveBtn, false);
+          closeBtns.forEach(b => { b.disabled = false; });
           if (!res || !res.success) {
             throw new Error((res && res.message) || 'Gagal menyimpan kop default SK.');
           }
@@ -8088,7 +8091,8 @@ const SkController = {
           closeModal();
           await SkUI.success('Kop Default Berhasil Disimpan!', 'Seluruh pengaturan kop dan format nomor SK telah diperbarui di Google Sheets.');
         } catch (err) {
-          this._setLoading(false);
+          SkUI.setBtnLoading(saveBtn, false);
+          closeBtns.forEach(b => { b.disabled = false; });
           await SkUI.error('Gagal Menyimpan Kop Default', err.message);
         }
       });
@@ -8114,9 +8118,9 @@ const SkController = {
     }
   },
 
-  printById(idSk) {
+  printById(idSk, btnEl) {
     if (typeof SkPrint !== 'undefined' && typeof SkPrint.openById === 'function') {
-      SkPrint.openById(idSk);
+      SkPrint.openById(idSk, btnEl);
     }
   }
 
@@ -10814,24 +10818,31 @@ const SkPrint = {
     `;
   },
 
-  async openById(idSk) {
+  async openById(idSk, btnEl) {
     if (!SkController._isAdmin()) return;
     const token = SkController._getToken();
     if (!token || !idSk) return;
 
     try {
-      SkController._setLoading(true, 'Menyiapkan pratinjau dokumen SK...');
+      if (typeof SkUI !== 'undefined' && typeof SkUI.setBtnLoading === 'function') {
+        SkUI.setBtnLoading(btnEl, true, 'Menyiapkan...');
+      }
       const res = await SkController._callServer('apiSkGetDetail', [token, idSk]);
-      SkController._setLoading(false);
+      if (typeof SkUI !== 'undefined' && typeof SkUI.setBtnLoading === 'function') {
+        SkUI.setBtnLoading(btnEl, false);
+      }
       if (!res || !res.success || !res.data) {
         throw new Error((res && res.message) || 'Dokumen SK tidak ditemukan.');
       }
       this.previewDoc(res.data, { isDirty: false });
     } catch (err) {
-      SkController._setLoading(false);
+      if (typeof SkUI !== 'undefined' && typeof SkUI.setBtnLoading === 'function') {
+        SkUI.setBtnLoading(btnEl, false);
+      }
       if (typeof SkUI !== 'undefined') await SkUI.error('Gagal Membuka Pratinjau', err.message);
     }
   },
+
 
   previewDoc(rawDoc, opts) {
     if (!rawDoc) return;
