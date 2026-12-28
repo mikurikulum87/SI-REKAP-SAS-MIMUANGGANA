@@ -9942,6 +9942,7 @@ const SkPrint = {
     isDirty: false,
     density: 'standar',
     font: 'serif',
+    paper: 'a4',
     zoomMode: 'fit',
     zoom: 1,
     logoUrl: '',
@@ -10249,7 +10250,27 @@ const SkPrint = {
     };
   },
 
+  _paperCfg(key) {
+    if (key === 'f4') {
+      return {
+        key: 'f4',
+        label: 'F4',
+        widthMm: 215,
+        heightMm: 330,
+        cssSize: '215mm 330mm'
+      };
+    }
+    return {
+      key: 'a4',
+      label: 'A4',
+      widthMm: 210,
+      heightMm: 297,
+      cssSize: 'A4 portrait'
+    };
+  },
+
   _fontCss(fontKey) {
+
     return fontKey === 'sans'
       ? 'Arial, Helvetica, sans-serif'
       : "'Times New Roman', Times, Georgia, serif";
@@ -10811,11 +10832,15 @@ const SkPrint = {
       document.head.appendChild(el);
     }
     const cfg = this._densityCfg(this.state.density);
+    const pCfg = this._paperCfg(this.state.paper);
     el.textContent = this._buildDocCss(cfg, this.state.font, '.skp-paper') + `
       .skp-paper {
+        width: ${pCfg.widthMm}mm;
+        min-height: ${pCfg.heightMm}mm;
         padding: ${cfg.padTop} ${cfg.padRight} ${cfg.padBottom} ${cfg.padLeft};
       }
     `;
+
   },
 
   async openById(idSk, btnEl) {
@@ -10874,7 +10899,7 @@ const SkPrint = {
         <div class="skp-tb-group" style="min-width:0;">
           <div style="min-width:0;max-width:300px;">
             <div style="display:flex;align-items:center;gap:7px;">
-              <strong style="font-size:13px;white-space:nowrap;">Pratinjau A4 Portrait</strong>
+              <strong id="skp-title-mode" style="font-size:13px;white-space:nowrap;">Pratinjau A4 Portrait</strong>
               <span style="font-size:10.5px;color:#94a3b8;white-space:nowrap;">${totalPages} hal.</span>
               ${this.state.isDirty ? '<span class="skp-dirty-badge">Belum disimpan</span>' : ''}
             </div>
@@ -10888,6 +10913,11 @@ const SkPrint = {
             <button type="button" class="skp-seg-btn" data-skp-density="lega" onclick="SkPrint.setDensity('lega')">Lega</button>
             <button type="button" class="skp-seg-btn" data-skp-density="standar" onclick="SkPrint.setDensity('standar')">Standar</button>
             <button type="button" class="skp-seg-btn" data-skp-density="padat" onclick="SkPrint.setDensity('padat')">Padat</button>
+          </div>
+
+          <div class="skp-tb-pill" title="Pilih ukuran kertas dokumen (A4 atau F4/Folio)">
+            <button type="button" class="skp-seg-btn" data-skp-paper="a4" onclick="SkPrint.setPaper('a4')">A4</button>
+            <button type="button" class="skp-seg-btn" data-skp-paper="f4" onclick="SkPrint.setPaper('f4')">F4</button>
           </div>
 
           <div class="skp-tb-pill skp-hide-xs" title="Pilih jenis huruf dokumen">
@@ -10904,8 +10934,9 @@ const SkPrint = {
 
           <button type="button" class="skp-act-print" onclick="SkPrint.printCurrent()">
             <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
-            <span>Cetak / Simpan PDF (A4)</span>
+            <span id="skp-print-btn-label">Cetak / Simpan PDF (A4)</span>
           </button>
+
           <button type="button" class="skp-act-close" onclick="SkPrint.closePreview()">Tutup</button>
         </div>
       </div>
@@ -10943,13 +10974,22 @@ const SkPrint = {
   },
 
   _syncToolbarButtons() {
+    const pCfg = this._paperCfg(this.state.paper);
     document.querySelectorAll('[data-skp-density]').forEach(btn => {
       btn.classList.toggle('is-active', btn.getAttribute('data-skp-density') === this.state.density);
     });
     document.querySelectorAll('[data-skp-font]').forEach(btn => {
       btn.classList.toggle('is-active', btn.getAttribute('data-skp-font') === this.state.font);
     });
+    document.querySelectorAll('[data-skp-paper]').forEach(btn => {
+      btn.classList.toggle('is-active', btn.getAttribute('data-skp-paper') === pCfg.key);
+    });
+    const titleEl = document.getElementById('skp-title-mode');
+    if (titleEl) titleEl.textContent = `Pratinjau ${pCfg.label} Portrait`;
+    const printLbl = document.getElementById('skp-print-btn-label');
+    if (printLbl) printLbl.textContent = `Cetak / Simpan PDF (${pCfg.label})`;
   },
+
 
   _renderPapersIntoModal() {
     const stage = document.getElementById('skp-stage');
@@ -10997,7 +11037,8 @@ const SkPrint = {
       const paper = slot.querySelector('.skp-paper');
       if (!paper) return;
       const w = paper.offsetWidth || naturalW;
-      const h = paper.offsetHeight || (w * (297 / 210));
+      const pCfg = this._paperCfg(this.state.paper);
+      const h = paper.offsetHeight || (w * (pCfg.heightMm / pCfg.widthMm));
       paper.style.transform = `scale(${z})`;
       slot.style.width = `${Math.round(w * z)}px`;
       slot.style.height = `${Math.round(h * z)}px`;
@@ -11012,17 +11053,17 @@ const SkPrint = {
     const p1 = document.getElementById('skp-paper-1');
     if (!badge || !p1) return;
 
-    // Ukur rasio aktual lebar:tinggi A4 (210:297) agar akurat di semua DPI layar
-    const a4HeightPx = (p1.offsetWidth || 793.7) * (297 / 210);
-    const fits = p1.offsetHeight <= a4HeightPx * 1.005;
+    const pCfg = this._paperCfg(this.state.paper);
+    const pageHeightPx = (p1.offsetWidth || 793.7) * (pCfg.heightMm / pCfg.widthMm);
+    const fits = p1.offsetHeight <= pageHeightPx * 1.005;
     if (fits) {
       badge.className = 'skp-fit-badge is-ok';
-      badge.textContent = '✓ Hal. 1: Pas 1 A4';
+      badge.textContent = `✓ Hal. 1: Pas 1 ${pCfg.label}`;
     } else {
       badge.className = 'skp-fit-badge is-warn';
       badge.textContent = this.state.density === 'padat'
-        ? '! Hal. 1 agak panjang (akan terbagi)'
-        : '! Hal. 1 melebihi 1 A4 — klik "Padat"';
+        ? `! Hal. 1 agak panjang (coba ${pCfg.key === 'a4' ? 'F4' : 'ringkas teks'})`
+        : `! Hal. 1 melebihi 1 ${pCfg.label} — klik "Padat"`;
     }
   },
 
@@ -11047,6 +11088,18 @@ const SkPrint = {
       this._updatePageFitBadge();
     });
   },
+
+  setPaper(key) {
+    if (!['a4', 'f4'].includes(key)) return;
+    this.state.paper = key;
+    this._syncToolbarButtons();
+    this._injectDynamicDocStyle();
+    requestAnimationFrame(() => {
+      this._applyZoom();
+      this._updatePageFitBadge();
+    });
+  },
+
 
   zoomBy(delta) {
     this.state.zoomMode = 'manual';
@@ -11084,6 +11137,7 @@ const SkPrint = {
   /* ===================== [E] CETAK / SIMPAN PDF A4 PORTRAIT TERISOLASI ===================== */
 
   _buildStandalonePrintHtml(doc, cfg, fontKey, logoUrl) {
+    const pCfg = this._paperCfg(this.state.paper);
     const title = this._esc(this._sanitizeFileName(doc));
     const docCss = this._buildDocCss(cfg, fontKey, '');
     const p1Html = this._buildPage1Html(doc, logoUrl, true);
@@ -11105,7 +11159,7 @@ const SkPrint = {
   <title>${title}</title>
   <style>
     @page {
-      size: A4 portrait;
+      size: ${pCfg.cssSize};
       margin: ${cfg.padTop} ${cfg.padRight} ${cfg.padBottom} ${cfg.padLeft};
     }
     html, body {
@@ -11151,8 +11205,8 @@ const SkPrint = {
     @media screen {
       body { background: #e2e8f0; padding-bottom: 28px; }
       .sk-print-sheet {
-        width: 210mm;
-        min-height: 297mm;
+        width: ${pCfg.widthMm}mm;
+        min-height: ${pCfg.heightMm}mm;
         margin: 14px auto;
         padding: ${cfg.padTop} ${cfg.padRight} ${cfg.padBottom} ${cfg.padLeft};
         background: #ffffff;
@@ -11178,9 +11232,9 @@ const SkPrint = {
 </head>
 <body class="sk-doc-root">
   <div class="sk-no-print">
-    <p id="sk-print-hint" class="sk-np-hint">Menyiapkan jendela cetak A4 Portrait otomatis...</p>
+    <p id="sk-print-hint" class="sk-np-hint">Menyiapkan jendela cetak ${pCfg.label} Portrait otomatis...</p>
     <div class="sk-np-actions">
-      <button type="button" id="sk-btn-do-print" class="sk-np-btn sk-np-print">Cetak / Simpan PDF (A4)</button>
+      <button type="button" id="sk-btn-do-print" class="sk-np-btn sk-np-print">Cetak / Simpan PDF (${pCfg.label})</button>
       <button type="button" id="sk-btn-do-close" class="sk-np-btn sk-np-close">Tutup</button>
     </div>
   </div>
